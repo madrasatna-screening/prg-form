@@ -497,6 +497,9 @@ async function loadSharedLists() {
       PRESENTERS.splice(0, PRESENTERS.length, ...x.presenters);
       $("dlPresenters").innerHTML = PRESENTERS.map(p => `<option value="${esc(p)}">`).join("");
     }
+    // directors and shooting producers, also kept in «القوائم»
+    if (Array.isArray(x.directors) && x.directors.length) DIRECTORS.splice(0, DIRECTORS.length, ...x.directors);
+    if (Array.isArray(x.shootProducers) && x.shootProducers.length) PRODUCERS.splice(0, PRODUCERS.length, ...x.shootProducers);
     if (Array.isArray(x.ptypes) && x.ptypes.length) {
       const base = PTYPES.slice(), out = [];
       x.ptypes.forEach(line => {
