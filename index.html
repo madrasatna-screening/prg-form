@@ -876,6 +876,16 @@ pdfBtn?.addEventListener("click", async () => {
   if (!u) { ov.hidden = false; form.hidden = false; return; }
   const d = collect();
   if (!d.code) { alert("الكود (DESCRIPTION) فاضي. اختار البرنامج والصف والمادة واكتب رقم الحلقة الأول."); return; }
+  /* every header field is mandatory except Broadcast Date and Duration PART 2 */
+  const REQ = [["recvDate","تاريخ الاستلام (Receiving Date)"],["producer","المنتج (Producer)"],["channel","القناة (Channel)"],["grade","الصف"],["subject","المادة"],["presenter","المقدم (Presenter)"],["episode","رقم الحلقة (Episode No.)"],["term","التيرم (TERM)"],["desc1","الوصف الأول (DESCRIPTION)"],["desc2","الوصف التاني (DESCRIPTION)"],["dur1","مدة الجزء الأول (Duration PART 1)"]];
+  document.querySelectorAll("[data-k]").forEach(el => { el.style.outline = ""; });
+  const miss = REQ.map(([k, nm]) => ({ el: document.querySelector('[data-k="' + k + '"]'), nm })).filter(x => x.el && !String(x.el.value || "").trim());
+  if (miss.length) {
+    miss.forEach(x => { x.el.style.outline = "2px solid #d22"; x.el.addEventListener("input", () => { x.el.style.outline = ""; }, { once: true }); });
+    try { miss[0].el.scrollIntoView({ block: "center" }); miss[0].el.focus(); } catch (e) {}
+    alert("لازم تكمّل البيانات دي قبل حفظ الـ PDF:\n\n- " + miss.map(x => x.nm).join("\n- "));
+    return;
+  }
   const done = t => { pdfBtn.textContent = t; setTimeout(() => { pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false; }, 2500); };
   pdfBtn.disabled = true; pdfBtn.textContent = "⏳ جاري تجهيز الـ PDF…";
   let blob;
