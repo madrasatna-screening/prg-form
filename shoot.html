@@ -180,7 +180,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, onSnapshot, doc, getDoc, setDoc, updateDoc, serverTimestamp, arrayUnion }
+import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -201,7 +201,9 @@ const pad = n => String(n).padStart(2, "0");
 /* ---------- fixed lists ---------- */
 const STUDIOS = [1, 2, 3];
 const DIRECTORS = ["محمد فتوح", "أيمن شاهين", "محمد طه", "عماد عبد الحميد"];
-const PRODUCERS = ["أحمد طه", "محمد العيسوي", "كريم عبد ربه", "مصطفي حاتم"];
+/* shooting producers: each one's own name fills in by itself from his account;
+   only the admin picks from the list, which is built from the shooting-producer accounts */
+const PRODUCERS = [];
 const PRESENTERS = ["عمر عادل","عبدالغني محمد","سارة مدحت","ايلاريا عاطف","رضا سعيد","ادوارد ايميل","دينا توفيق","سامي عبد الله","خلود اشرف","غاده رمضان","احمد طارق","منار مجدي","ندى الصفتي","داليا محمد","محمد صبحي","عبد الغني عاشور","محمد مختار"];
 /* same program types and codes as the delivery form */
 const PTYPES = [
@@ -243,7 +245,7 @@ let model = null, dirty = false;
 
 function blankEp() {
   return { ptype: PTYPES[0].name, grade: "", subject: "", episode: "", presenter: "", director: "",
-           producer: me && PRODUCERS.includes(me.name) ? me.name : "", retake: false, retakeOf: "", retakeNo: 0, savedBase: "" };
+           producer: me && !me.admin ? me.name : "", retake: false, retakeOf: "", retakeNo: 0, savedBase: "" };
 }
 function usedDays(studio) { return Object.values(shoots).filter(s => s.studio === studio).map(s => s.day); }
 function firstFreeDay(studio) { const u = new Set(usedDays(studio)); let d = 1; while (u.has(d)) d++; return d; }
@@ -330,7 +332,7 @@ function renderEps() {
       <td class="cd" data-l="الكود"><span class="code">${esc(code) || "—"}</span>${e.retake ? `<span class="badge" title="${esc(e.retakeOf)}">إعادة</span>` : ""}</td>
       <td data-l="المقدم"><select data-f="presenter" ${dis}>${opts(PRESENTERS, e.presenter)}</select></td>
       <td data-l="المخرج"><select data-f="director" ${dis}>${opts(DIRECTORS, e.director)}</select></td>
-      <td data-l="المنتج"><select data-f="producer" ${dis}>${opts(PRODUCERS, e.producer)}</select></td>
+      <td data-l="المنتج">${me && me.admin ? `<select data-f="producer" ${dis}>${opts(PRODUCERS, e.producer)}</select>` : `<select disabled title="اسم المنتج بيتكتب لوحده من حسابه"><option>${esc(e.producer || "—")}</option></select>`}</td>
       <td class="x">${readOnly ? "" : `<button type="button" class="del" data-del="${i}" title="امسح الصف" aria-label="امسح الصف">×</button>`}</td>
     </tr>`;
   }).join("");
@@ -394,7 +396,7 @@ $("eps").addEventListener("click", e => {
 });
 $("addEp").onclick = () => {
   const last = model.eps[model.eps.length - 1], n = blankEp();
-  if (last) { n.ptype = last.ptype; n.grade = last.grade; n.subject = last.subject; n.presenter = last.presenter; n.director = last.director; n.producer = last.producer || n.producer;
+  if (last) { n.ptype = last.ptype; n.grade = last.grade; n.subject = last.subject; n.presenter = last.presenter; n.director = last.director; n.producer = me.admin ? (last.producer || n.producer) : n.producer;
               if (/^\d+$/.test(last.episode)) n.episode = String(+last.episode + 1); }
   model.eps.push(n);
   markRetake(n);
@@ -475,7 +477,8 @@ onAuthStateChanged(auth, async u => {
   }
   readOnly = false;                       // the admin can add and edit days too
   document.body.classList.toggle("ro", readOnly);
-  me = { uid: u.uid, name: u.email === ADMIN ? "الأدمن" : (a.displayName || u.email.split("@")[0]).trim() };
+  me = { uid: u.uid, admin: u.email === ADMIN, name: u.email === ADMIN ? "الأدمن" : (a.displayName || u.email.split("@")[0]).trim() };
+  if (me.admin) loadProducers();
   $("meBtn").textContent = "👤 " + u.email.split("@")[0] + (readOnly ? " (عرض بس)" : "") + " ▾";
   $("login").hidden = true; $("app").hidden = false;
   if (a.mustChange === true) openPw(true);
@@ -488,6 +491,16 @@ onAuthStateChanged(auth, async u => {
   }, err => alert("مقدرتش أحمّل سجل التصوير (" + (err.code || err.message) + ")."));
 });
 
+/* admin only: the producer list = the names of the shooting-producer accounts */
+async function loadProducers() {
+  try {
+    const s = await getDocs(collection(db, "allowed"));
+    const names = s.docs.map(d => d.data()).filter(x => x.role === "shoot").map(x => (x.displayName || x.username || "").trim()).filter(Boolean);
+    PRODUCERS.splice(0, PRODUCERS.length, ...[...new Set(names)].sort((a, b) => a.localeCompare(b, "ar")));
+    try { renderEps(); } catch (e) {}
+  } catch (e) { /* the list stays empty; names already saved still show */ }
+}
+
 /* the presenters and programs the admin keeps in the admin page («القوائم») */
 async function loadSharedLists() {
   try {
@@ -497,9 +510,8 @@ async function loadSharedLists() {
       PRESENTERS.splice(0, PRESENTERS.length, ...x.presenters);
       $("dlPresenters").innerHTML = PRESENTERS.map(p => `<option value="${esc(p)}">`).join("");
     }
-    // directors and shooting producers, also kept in «القوائم»
+    // directors, also kept in «القوائم»
     if (Array.isArray(x.directors) && x.directors.length) DIRECTORS.splice(0, DIRECTORS.length, ...x.directors);
-    if (Array.isArray(x.shootProducers) && x.shootProducers.length) PRODUCERS.splice(0, PRODUCERS.length, ...x.shootProducers);
     if (Array.isArray(x.ptypes) && x.ptypes.length) {
       const base = PTYPES.slice(), out = [];
       x.ptypes.forEach(line => {
