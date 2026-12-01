@@ -15,18 +15,20 @@
   .btn:hover{filter:brightness(1.12)} .btn:disabled{opacity:.55;cursor:default}
   .btn.p{background:#1f5fbf} .btn.g{background:#1d7a3a}
   .btn.o{background:#fff;color:#1f5fbf;border:1px solid #1f5fbf}
-  .wrap{display:flex;flex-wrap:wrap;gap:16px;max-width:1320px;margin:0 auto;padding:18px 16px;align-items:flex-start}
-  aside{flex:1 1 220px;max-width:260px;background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:hidden}
-  aside .hd{padding:12px 14px;font-weight:700;font-size:14px;background:#cfd3d8}
-  .stabs{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid #e3e6ea}
-  .stabs button{flex:1;min-height:38px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer;border:1px solid #9aa4b0;background:#fff;color:#2f3a46}
+  .wrap{display:flex;flex-wrap:wrap;gap:14px;max-width:1600px;margin:0 auto;padding:16px;align-items:flex-start}
+  /* saved days: one strip across the top, so the episodes get the full width */
+  aside{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  aside .hd{font-weight:700;font-size:14px}
+  .stabs{display:flex;gap:6px}
+  .stabs button{flex:0 0 auto;padding:0 14px;min-height:38px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer;border:1px solid #9aa4b0;background:#fff;color:#2f3a46}
   .stabs button.on{border-color:#1f5fbf;background:#1f5fbf;color:#fff}
-  .dayrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:44px;padding:10px 14px;border:0;border-top:1px solid #e3e6ea;font:inherit;text-align:right;cursor:pointer;background:#fff}
-  .dayrow.on{background:#e3ecfa;box-shadow:inset -4px 0 0 #1f5fbf}
+  #days{display:flex;gap:8px;overflow-x:auto;flex:1 1 300px;padding:2px}
+  .dayrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:0 0 auto;min-height:44px;padding:6px 12px;border:1px solid #cfd3d8;border-radius:8px;font:inherit;text-align:right;cursor:pointer;background:#fff}
+  .dayrow.on{background:#e3ecfa;border-color:#1f5fbf}
   .dayrow b{font-size:15px;direction:ltr}
   .dayrow span{font-size:12.5px;color:#4a5562}
-  .empty{padding:14px;font-size:13px;color:#4a5562}
-  main{flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:14px}
+  .empty{padding:6px 0;font-size:13px;color:#4a5562}
+  main{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:14px}
   .head{background:#cfd3d8;padding:12px;border-radius:10px}
   .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
   @media (max-width:900px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -109,7 +111,7 @@
 
   <div class="wrap">
     <aside>
-      <div class="hd">أيام التصوير</div>
+      <div class="hd">الأيام المتسجّلة:</div>
       <div class="stabs" id="stabs"></div>
       <div id="days"></div>
     </aside>
@@ -326,7 +328,7 @@ function renderEps() {
       <td data-l="المادة"><select data-f="subject" ${dis}>${opts(subs, e.subject)}</select></td>
       <td data-l="الحلقة"><input data-f="episode" type="number" min="1" value="${esc(e.episode)}" ${dis}></td>
       <td class="cd" data-l="الكود"><span class="code">${esc(code) || "—"}</span>${e.retake ? `<span class="badge" title="${esc(e.retakeOf)}">إعادة</span>` : ""}</td>
-      <td data-l="المقدم"><input data-f="presenter" list="dlPresenters" value="${esc(e.presenter)}" ${dis}></td>
+      <td data-l="المقدم"><select data-f="presenter" ${dis}>${opts(PRESENTERS, e.presenter)}</select></td>
       <td data-l="المخرج"><select data-f="director" ${dis}>${opts(DIRECTORS, e.director)}</select></td>
       <td data-l="المنتج"><select data-f="producer" ${dis}>${opts(PRODUCERS, e.producer)}</select></td>
       <td class="x">${readOnly ? "" : `<button type="button" class="del" data-del="${i}" title="امسح الصف" aria-label="امسح الصف">×</button>`}</td>
@@ -377,7 +379,6 @@ $("fNotes").oninput = () => { model.notes = $("fNotes").value; touch(); };
 $("eps").addEventListener("change", e => {
   const el = e.target.closest("[data-f]"); if (!el) return;
   const i = +el.closest("tr").dataset.i, ep = model.eps[i];
-  if (el.dataset.f === "presenter" && !el.value.trim() && el.dataset.prev) el.value = el.dataset.prev;   // left empty: keep the old name
   if (el.value.trim() === (ep[el.dataset.f] || "")) return;                                              // nothing really changed
   ep[el.dataset.f] = el.value.trim();
   if (el.dataset.f === "ptype") { const t = PTYPES.find(p => p.name === ep.ptype); if (!t.extra && NMOZG_SUBJECTS.includes(ep.subject)) ep.subject = ""; }
@@ -390,16 +391,6 @@ $("eps").addEventListener("click", e => {
   if (codeOf(ep) && !confirm("تمسح الحلقة " + codeOf(ep) + " من اليوم ده؟")) return;
   model.eps.splice(i, 1); if (!model.eps.length) model.eps.push(blankEp());
   touch(); renderEps();
-});
-/* presenter box: empty it on focus so the list shows every name (a filled box filters the list down to its own name) */
-$("eps").addEventListener("focusin", e => {
-  const el = e.target.closest('[data-f="presenter"]'); if (!el || el.disabled) return;
-  el.dataset.prev = el.value; el.placeholder = el.value; el.value = "";
-});
-$("eps").addEventListener("focusout", e => {
-  const el = e.target.closest('[data-f="presenter"]'); if (!el) return;
-  if (!el.value.trim()) el.value = el.dataset.prev || "";
-  el.placeholder = "";
 });
 $("addEp").onclick = () => {
   const last = model.eps[model.eps.length - 1], n = blankEp();
