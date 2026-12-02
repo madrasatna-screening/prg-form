@@ -131,6 +131,7 @@
         <div class="meta"><span>أول حفظ: <b id="mFirst">—</b></span><span>آخر حفظ: <b id="mLast">—</b></span><span id="mState"></span></div>
       </section>
 
+      <div class="warn" id="conflict" hidden></div>
       <div class="warn" id="warn" hidden></div>
 
       <section class="card">
@@ -184,7 +185,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion }
+import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -245,6 +246,10 @@ const label = (s) => "استوديو " + s.studio + " · Day" + pad(s.day);
 let me = null, readOnly = false, shoots = {}, stopShoots = null;
 let tab = 1;                      // studio shown in the side list
 let curId = null;                 // saved day being edited, null = new day
+/* two people on the same day: remember which version of the day was opened, so a save can't wipe out
+   what someone else saved in the meantime (every save adds one line to the day's log) */
+let openedStamp = "", openedCodes = new Set();
+const stampOf = s => ((s && s.log) || []).length + "|" + ((s && s.lastByUid) || "");
 let model = null, dirty = false;
 
 function blankEp() {
@@ -257,7 +262,7 @@ function today() { const d = new Date(); return d.getFullYear() + "-" + pad(d.ge
 function fmtWho(name, ts) { if (!name) return "—"; const d = ts?.toDate?.(); return name + (d ? " · " + d.toLocaleString("ar-EG", { day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" }) : ""); }
 
 function newDay(studio) {
-  curId = null; dirty = false;
+  curId = null; dirty = false; openedStamp = ""; openedCodes = new Set(); $("conflict").hidden = true;
   // a new day starts on the term of the most recently shot day
   const last = Object.values(shoots).sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
   model = { studio, day: firstFreeDay(studio), date: today(), term: termOf(last), channel: "", notes: "", eps: [blankEp()] };
@@ -266,6 +271,8 @@ function newDay(studio) {
 function openDay(id) {
   const s = shoots[id]; if (!s) return;
   curId = id; dirty = false; tab = s.studio;
+  openedStamp = stampOf(s); openedCodes = new Set((s.eps || []).map(e => e.baseCode || e.code));
+  $("conflict").hidden = true;
   model = { studio: s.studio, day: s.day, date: s.date || "", term: termOf(s), channel: s.channel || "", notes: s.notes || "",
             eps: (s.eps || []).map(e => ({ ...e, savedBase: e.baseCode || e.code || "" })) };
   render();
@@ -413,6 +420,19 @@ $("newDay").onclick = () => { if (confirmLeave()) newDay(tab); };
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- save ---------- */
+/* someone else saved this day while it was open here: open their latest version and put back on it
+   the new episodes typed here (edits to episodes that were already there have to be done again) */
+function keepMineOnLatest(id, latest, myEps) {
+  const theirs = new Set((latest.eps || []).map(e => e.baseCode || e.code));
+  const mine = myEps.filter(e => codeOf(e) && !openedCodes.has(codeOf(e)) && !theirs.has(codeOf(e)));
+  shoots[id] = latest; openDay(id);
+  mine.forEach(e => { const n = { ...e, savedBase: "" }; markRetake(n, true); model.eps.push(n); });
+  if (mine.length) { dirty = true; render(); }
+  alert("⚠️ " + (latest.lastBy || "حد تاني") + " حفظ اليوم ده وإنت فاتحه، فالحفظ بتاعك ما تمّش عشان ما يمسحش شغله.\n\n" +
+    "فتحتلك آخر نسخة" + (mine.length ? "، وضفت عليها الحلقات الجديدة اللي إنت كتبتها (" + mine.length + "). راجعها ودوس «حفظ اليوم» تاني." : ".") +
+    "\nلو كنت عدّلت في حلقات كانت موجودة قبل كده، اعمل التعديل ده تاني.");
+}
+
 /* admin only: delete a saved day completely (a test day, or a day entered by mistake) */
 async function deleteDay(noEpisodesLeft) {
   const id = curId, s = id && shoots[id];
@@ -456,17 +476,29 @@ $("save").onclick = async () => {
     what: !prev ? "أنشأ اليوم (" + data.eps.length + " حلقات)" : changes.length ? "عدّل اليوم" : "حفظ من غير تغيير" };
   $("save").disabled = true; $("save").textContent = "⏳ جاري الحفظ…";
   try {
-    if (!curId) {
-      if ((await getDoc(doc(db, "shoots", id))).exists()) { alert("استوديو " + m.studio + " · Day" + pad(m.day) + " اتسجّل قبل كده. افتحه من «أيام التصوير» وكمّل عليه."); return; }
-      await setDoc(doc(db, "shoots", id), { ...data, log: [entry], createdBy: me.name, createdByUid: me.uid, createdAt: serverTimestamp() });
-    } else {
-      await updateDoc(doc(db, "shoots", id), { ...data, log: arrayUnion(entry) });
-    }
+    const ref = doc(db, "shoots", id), stop = (code, latest) => Object.assign(new Error(code), { code, latest });
+    // all-or-nothing: the day is read and written in one step, so two saves at the same moment can't overwrite each other
+    await runTransaction(db, async tx => {
+      const cur = await tx.get(ref);
+      if (!curId) {
+        if (cur.exists()) throw stop("exists");
+        tx.set(ref, { ...data, log: [entry], createdBy: me.name, createdByUid: me.uid, createdAt: serverTimestamp() });
+      } else {
+        if (!cur.exists()) throw stop("gone");
+        if (stampOf(cur.data()) !== openedStamp) throw stop("changed", cur.data());
+        tx.update(ref, { ...data, log: arrayUnion(entry) });
+      }
+    });
+    openedStamp = ((prev && prev.log) || []).length + 1 + "|" + me.uid; openedCodes = new Set(data.eps.map(e => e.baseCode));
+    $("conflict").hidden = true;
     curId = id; dirty = false; tab = m.studio;
     model.eps = data.eps.map(e => ({ ...e, savedBase: e.baseCode }));
     $("save").textContent = "✓ اتحفظ";
     setTimeout(() => { $("save").textContent = "💾 حفظ اليوم"; }, 2000);
   } catch (err) {
+    if (err.code === "exists") { alert("استوديو " + m.studio + " · Day" + pad(m.day) + " اتسجّل قبل كده. افتحه من «أيام التصوير» وكمّل عليه."); return; }
+    if (err.code === "gone") { alert("اليوم ده اتحذف وإنت فاتحه، فالحفظ ما تمّش."); dirty = false; newDay(m.studio); return; }
+    if (err.code === "changed") { keepMineOnLatest(id, err.latest, eps); return; }
     alert(err.code === "permission-denied" ? "مش مسموح لحسابك يحفظ في سجل التصوير. كلّم الأدمن." : "الحفظ ما تمّش (" + (err.code || err.message) + "). اتأكد من النت وجرّب تاني.");
   } finally {
     $("save").disabled = false; if ($("save").textContent === "⏳ جاري الحفظ…") $("save").textContent = "💾 حفظ اليوم";
@@ -505,6 +537,11 @@ onAuthStateChanged(auth, async u => {
   stopShoots = onSnapshot(collection(db, "shoots"), snap => {
     shoots = {}; snap.docs.forEach(d => { shoots[d.id] = d.data(); });
     if (first) { first = false; newDay(tab); if (readOnly) { const last = Object.keys(shoots).sort().pop(); if (last) openDay(last); } return; }
+    // someone else saved the day open here while it has unsaved changes: say so now, not only at save time
+    if (dirty && curId && shoots[curId] && stampOf(shoots[curId]) !== openedStamp && shoots[curId].lastByUid !== me.uid) {
+      $("conflict").textContent = "⚠️ " + (shoots[curId].lastBy || "حد تاني") + " حفظ اليوم ده دلوقتي. لما تدوس «حفظ اليوم» هفتحلك آخر نسخة وأضيف عليها الحلقات الجديدة اللي كتبتها.";
+      $("conflict").hidden = false;
+    }
     if (!dirty && curId && shoots[curId]) openDay(curId); else { renderSide(); if (!curId) renderHead(); else { const s = shoots[curId]; $("mLast").textContent = s ? fmtWho(s.lastBy, s.lastAt) : "—"; } }
   }, err => alert("مقدرتش أحمّل سجل التصوير (" + (err.code || err.message) + ")."));
 });
