@@ -285,7 +285,10 @@ function blankEp() {
 function usedDays(studio) { return Object.values(shoots).filter(s => s.studio === studio).map(s => s.day); }
 function firstFreeDay(studio) { const u = new Set(usedDays(studio)); let d = 1; while (u.has(d)) d++; return d; }
 function today() { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-function fmtWho(name, ts) { if (!name) return "—"; const d = ts?.toDate?.(); return name + (d ? " · " + d.toLocaleString("ar-EG", { day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" }) : ""); }
+// dates and times in English digits (02/12, 4:40 PM), kept left-to-right inside the Arabic line
+const enWhen = d => "\u2066" + d.toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }).replace(/\b(am|pm)\b/, m => m.toUpperCase()) + "\u2069";
+function fmtWho(name, ts) { if (!name) return "—"; const d = ts?.toDate?.(); return name + (d ? " · " + enWhen(d) : ""); }
+const nEps = n => n + (n >= 2 && n <= 10 ? " حلقات" : " حلقة");
 
 function newDay(studio) {
   curId = null; dirty = false; openedStamp = ""; openedCodes = new Set(); $("conflict").hidden = true;
@@ -331,7 +334,7 @@ function renderSide() {
   const list = Object.entries(shoots).filter(([, s]) => s.studio === tab).sort((a, b) => b[1].day - a[1].day);
   $("days").innerHTML = list.length ? list.map(([id, s]) => {
     const d = s.date ? s.date.split("-").reverse().slice(0, 2).map(Number).join("/") : "";
-    return `<button type="button" class="dayrow ${id === curId ? "on" : ""}" data-open="${id}"><b>Day${pad(s.day)}</b><span>${esc(d)} · ${esc(TERM_SHORT[termOf(s)] || termOf(s))} · ${(s.eps || []).length} حلقات</span></button>`;
+    return `<button type="button" class="dayrow ${id === curId ? "on" : ""}" data-open="${id}"><b>Day${pad(s.day)}</b><span>${esc(d)} · ${nEps((s.eps || []).length)}</span></button>`;
   }).join("") : `<div class="empty">لسه مفيش أيام متسجّلة في استوديو ${tab}.</div>`;
 }
 function renderHead() {
@@ -390,7 +393,7 @@ function renderLog() {
   const s = curId && shoots[curId], log = (s && s.log) || [];
   $("logCard").hidden = !log.length;
   $("logList").innerHTML = log.slice().reverse().map(x =>
-    `<li><b>${esc(x.by)}</b> · ${esc(new Date(x.at).toLocaleString("ar-EG", { day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" }))} — ${esc(x.what)}`
+    `<li><b>${esc(x.by)}</b> · ${esc(enWhen(new Date(x.at)))} — ${esc(x.what)}`
     + ((x.changes || []).length ? `<div class="ch">${x.changes.map(esc).join("<br>")}</div>` : "") + "</li>").join("");
 }
 /* what changed between the saved episodes and the ones being saved now */
