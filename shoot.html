@@ -409,7 +409,7 @@ function renderLog() {
   $("logCard").hidden = !log.length;
   $("logList").innerHTML = log.slice().reverse().map(x =>
     `<li><b>${esc(x.by)}</b> · ${esc(enWhen(new Date(x.at)))} — ${esc(x.what)}`
-    + ((x.changes || []).length ? `<div class="ch">${x.changes.map(esc).join("<br>")}</div>` : "") + "</li>").join("");
+    + ((x.changes || []).length ? `<div class="ch">${x.changes.map(c => esc(String(c).replace(/^➖ اتشالت /, "➖ حذف "))).join("<br>")}</div>` : "") + "</li>").join("");
 }
 /* what changed between the saved episodes and the ones being saved now */
 function diffEps(before, after) {
@@ -423,7 +423,7 @@ function diffEps(before, after) {
     if (b.code !== e.code) f.unshift("الكود: " + b.code + " ← " + e.code);
     if (f.length) ch.push("✏️ " + e.code + " — " + f.join("، "));
   });
-  B.forEach((e, k) => { if (!A.has(k)) ch.push("➖ اتشالت " + e.code); });
+  B.forEach((e, k) => { if (!A.has(k)) ch.push("➖ حذف " + e.code); });
   return ch;
 }
 const dmyS = ymd => ymd ? ymd.split("-").reverse().join("/") : "—";
