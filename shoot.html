@@ -146,7 +146,7 @@
         <div class="scroll">
           <table class="eps-t">
             <thead><tr>
-              <th style="width:28px">#</th><th style="width:150px">البرنامج</th><th style="width:150px">فرعي 1</th><th style="width:140px">فرعي 2</th>
+              <th style="width:28px">#</th><th style="width:150px">الفئة</th><th style="width:150px" id="thL1">الصف</th><th style="width:140px" id="thL2">المادة</th>
               <th style="width:64px">الحلقة</th><th>الكود</th><th style="width:130px">المقدم</th><th style="width:130px">المخرج</th><th style="width:130px">المنتج</th><th style="width:190px">الملاحظات</th><th style="width:40px"></th>
             </tr></thead>
             <tbody id="eps"></tbody>
@@ -374,6 +374,9 @@ const opts = (list, v, blank = true) => (blank ? `<option value=""></option>` : 
   + (v && !list.includes(v) ? `<option selected>${esc(v)}</option>` : "");
 function renderEps() {
   const ch = model.channel;
+  // the column titles follow the programs in the day: "الصف", or "الصف / اسم البرنامج" when the day mixes them
+  const heads = k => [...new Set(model.eps.map(e => (progOf(e) || PTYPES[0])[k]).filter(Boolean))].join(" / ") || "—";
+  $("thL1").textContent = heads("l1"); $("thL2").textContent = heads("l2");
   $("eps").innerHTML = model.eps.map((e, i) => {
     const t = progOf(e) || PTYPES[0], g = GRADES[ch];
     const grades = itemNames(t.i1).filter(o => !g || !ALL_GRADES.includes(o) || g.includes(o)), subs = itemNames(t.i2);
@@ -383,7 +386,7 @@ function renderEps() {
     const code = finalCode(e), dis = locked() ? "disabled" : "";
     return `<tr data-i="${i}" class="${e.retake ? "retake" : ""}">
       <td class="n">${i + 1}</td>
-      <td data-l="البرنامج"><select data-f="ptype" ${dis}>${opts(PTYPES.map(p => p.name), e.ptype, false)}</select></td>
+      <td data-l="الفئة"><select data-f="ptype" ${dis}>${opts(PTYPES.map(p => p.name), e.ptype, false)}</select></td>
       ${sub("grade", t.l1, grades, e.grade)}
       ${sub("subject", t.l2, subs, e.subject)}
       <td data-l="الحلقة"><input data-f="episode" type="number" min="1" value="${esc(e.episode)}" ${dis}></td>
@@ -514,7 +517,7 @@ $("save").onclick = async () => {
   if (!eps.length) miss.push("حلقة واحدة على الأقل");
   eps.forEach((e, i) => {
     const need = [];
-    if (!codeOf(e)) { const t = progOf(e) || PTYPES[0]; need.push(["البرنامج", t.l1, t.l2, "رقم الحلقة"].filter(Boolean).join(" و")); }
+    if (!codeOf(e)) { const t = progOf(e) || PTYPES[0]; need.push(["الفئة", t.l1, t.l2, "رقم الحلقة"].filter(Boolean).join(" و")); }
     if (!e.presenter) need.push("المقدم"); if (!e.director) need.push("المخرج"); if (!e.producer) need.push("المنتج");
     if (need.length) miss.push("الحلقة رقم " + (m.eps.indexOf(e) + 1) + ": " + need.join("، "));
   });
