@@ -8,9 +8,10 @@
   const css = document.createElement("style");
   css.textContent =
     ".dfw{position:relative;display:flex;min-width:0}" +
-    ".dfw>input[type=date]{flex:1 1 auto;width:100%;min-width:0;color:transparent!important}" +
-    ".dfw>input[type=date]::-webkit-datetime-edit{color:transparent!important}" +
-    ".dfw>.dft{position:absolute;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;" +
+    ".dfw>input[type=date]{flex:1 1 auto;width:100%;min-width:0}" +
+    /* the day/month/year text sits on top with the box's own background, covering the browser's text
+       but not the calendar icon (Firefox colours the icon like the text, so the text can't simply be made invisible) */
+    ".dfw>.dft{position:absolute;display:flex;align-items:center;pointer-events:none;box-sizing:border-box;" +
     "direction:ltr;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}" +
     "#sheet.pdfmode .dfw>.dft{display:none}" +
     "@media print{.dfw>.dft{display:none!important}}";
@@ -39,13 +40,15 @@
       const cs = getComputedStyle(el), rtl = cs.direction === "rtl";
       txt.style.font = cs.font;
       txt.style.color = cs.getPropertyValue("--df-color") || "#111";
-      const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
-      const pr = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth);
-      // the calendar icon sits on the left in a right-to-left page, on the right otherwise
-      if (rtl) { txt.style.right = pr + "px"; txt.style.left = "28px"; txt.style.justifyContent = "flex-end"; }
-      else { txt.style.left = pl + "px"; txt.style.right = "28px"; txt.style.justifyContent = "flex-start"; }
+      const bl = parseFloat(cs.borderLeftWidth), br = parseFloat(cs.borderRightWidth);
+      txt.style.top = cs.borderTopWidth; txt.style.bottom = cs.borderBottomWidth;
+      txt.style.background = cs.backgroundColor;
+      txt.style.borderRadius = cs.borderRadius;
+      // the calendar icon sits on the left in a right-to-left page, on the right otherwise: leave it uncovered
+      if (rtl) { txt.style.right = br + "px"; txt.style.left = "30px"; txt.style.paddingRight = cs.paddingRight; txt.style.justifyContent = "flex-end"; }
+      else { txt.style.left = bl + "px"; txt.style.right = "30px"; txt.style.paddingLeft = cs.paddingLeft; txt.style.justifyContent = "flex-start"; }
     };
-    const upd = () => { txt.textContent = show(desc.get.call(el)); };
+    const upd = () => { txt.textContent = show(desc.get.call(el)); txt.style.background = getComputedStyle(el).backgroundColor; };
 
     // also catch values set by the page's own code (el.value = "…"), which fire no event
     Object.defineProperty(el, "value", {
@@ -53,6 +56,7 @@
       get() { return desc.get.call(this); },
       set(v) { desc.set.call(this, v); upd(); }
     });
+    new MutationObserver(upd).observe(el, { attributes: true, attributeFilter: ["disabled", "readonly", "class"] });   // greyed-out boxes keep their grey
     el.addEventListener("input", upd);
     el.addEventListener("change", upd);
     // a click anywhere on the box opens the calendar (typing would be hidden under the day/month/year text)
