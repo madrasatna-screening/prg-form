@@ -108,7 +108,7 @@
     <h1>سجل التصوير – مدرستنا</h1>
     <button class="btn p edit-only" id="newDay">＋ يوم تصوير جديد</button>
     <button class="btn g edit-only" id="save">💾 حفظ اليوم</button>
-    <button class="btn" id="delDay" hidden style="background:#a33">🗑️ مسح اليوم</button>
+    <button class="btn" id="delDay" hidden style="background:#a33">🗑️ حذف اليوم</button>
     <span class="me" id="who"><button class="btn" id="meBtn" type="button" dir="ltr"></button>
       <span class="menu" id="meMenu" hidden><button class="btn" id="pwBtn" type="button">🔑 تغيير الباسورد</button><button class="btn" id="out" type="button">تسجيل خروج</button></span></span>
   </div>
@@ -418,10 +418,10 @@ async function deleteDay(noEpisodesLeft) {
   const id = curId, s = id && shoots[id];
   if (!s || !me || !me.admin) return;
   const n = (s.eps || []).length;
-  if (!confirm((noEpisodesLeft ? "اليوم ده مبقاش فيه حلقات.\n\n" : "") + "تمسح " + label(s) + (s.date ? " (" + s.date.split("-").reverse().join("/") + ")" : "") +
-    " كله، بحلقاته المتسجّلة (" + n + ") وسجل تغييراته؟\nالمسح نهائي ومش بيترجع.")) return;
+  if (!confirm((noEpisodesLeft ? "اليوم ده مبقاش فيه حلقات.\n\n" : "") + "تحذف " + label(s) + (s.date ? " (" + s.date.split("-").reverse().join("/") + ")" : "") +
+    " كله، بحلقاته المتسجّلة (" + n + ") وسجل تغييراته؟\nالحذف نهائي ومش بيترجع.")) return;
   try { await deleteDoc(doc(db, "shoots", id)); dirty = false; newDay(s.studio); }
-  catch (err) { alert("معرفتش أمسح اليوم: " + (err.code || err.message)); }
+  catch (err) { alert("معرفتش أحذف اليوم: " + (err.code || err.message)); }
 }
 $("delDay").onclick = () => deleteDay(false);
 
