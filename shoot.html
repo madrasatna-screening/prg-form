@@ -108,6 +108,7 @@
     <h1>سجل التصوير – مدرستنا</h1>
     <button class="btn p edit-only" id="newDay">＋ يوم تصوير جديد</button>
     <button class="btn g edit-only" id="save">💾 حفظ اليوم</button>
+    <button class="btn" id="delDay" hidden style="background:#a33">🗑️ مسح اليوم</button>
     <span class="me" id="who"><button class="btn" id="meBtn" type="button" dir="ltr"></button>
       <span class="menu" id="meMenu" hidden><button class="btn" id="pwBtn" type="button">🔑 تغيير الباسورد</button><button class="btn" id="out" type="button">تسجيل خروج</button></span></span>
   </div>
@@ -183,7 +184,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion }
+import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -314,6 +315,7 @@ function renderHead() {
   $("fDate").value = m.date; $("fNotes").value = m.notes; $("fTerm").value = m.term;
   ["fDate", "fNotes", "fTerm"].forEach(k => $(k).disabled = readOnly);
   const s = curId && shoots[curId];
+  $("delDay").hidden = !(me && me.admin && s);
   $("mFirst").textContent = s ? fmtWho(s.createdBy, s.createdAt) : "—";
   $("mLast").textContent = s ? fmtWho(s.lastBy, s.lastAt) : "—";
   $("mState").textContent = isNew ? "يوم جديد، لسه ما اتحفظش" : (dirty ? "فيه تعديلات لسه ما اتحفظتش" : "");
@@ -411,11 +413,24 @@ $("newDay").onclick = () => { if (confirmLeave()) newDay(tab); };
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- save ---------- */
+/* admin only: delete a saved day completely (a test day, or a day entered by mistake) */
+async function deleteDay(noEpisodesLeft) {
+  const id = curId, s = id && shoots[id];
+  if (!s || !me || !me.admin) return;
+  const n = (s.eps || []).length;
+  if (!confirm((noEpisodesLeft ? "اليوم ده مبقاش فيه حلقات.\n\n" : "") + "تمسح " + label(s) + (s.date ? " (" + s.date.split("-").reverse().join("/") + ")" : "") +
+    " كله، بحلقاته المتسجّلة (" + n + ") وسجل تغييراته؟\nالمسح نهائي ومش بيترجع.")) return;
+  try { await deleteDoc(doc(db, "shoots", id)); dirty = false; newDay(s.studio); }
+  catch (err) { alert("معرفتش أمسح اليوم: " + (err.code || err.message)); }
+}
+$("delDay").onclick = () => deleteDay(false);
+
 $("save").onclick = async () => {
   const m = model, miss = [];
   if (!m.date) miss.push("التاريخ");
   if (!m.term) miss.push("التيرم");
   const eps = m.eps.filter(e => codeOf(e) || e.presenter || e.director);   // ignore untouched empty rows
+  if (!eps.length && me && me.admin && curId && shoots[curId]) { deleteDay(true); return; }   // all episodes removed: offer to delete the day
   if (!eps.length) miss.push("حلقة واحدة على الأقل");
   eps.forEach((e, i) => {
     const need = [];
