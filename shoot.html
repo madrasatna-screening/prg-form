@@ -268,6 +268,8 @@ $("fStudio").innerHTML = STUDIOS.map(s => `<option value="${s}">استوديو $
 const idOf = (studio, day) => "S" + studio + "_D" + pad(day);
 const label = (s) => "استوديو " + s.studio + " · Day" + pad(s.day);
 let me = null, readOnly = false, shoots = {}, stopShoots = null;
+// the admin deletes any day; a shooting producer deletes the days he created himself
+const canDelete = s => !!(me && s && (me.admin || s.createdByUid === me.uid));
 let tab = 1;                      // studio shown in the side list
 let curId = null;                 // saved day being edited, null = new day
 /* two people on the same day: remember which version of the day was opened, so a save can't wipe out
@@ -346,7 +348,7 @@ function renderHead() {
   $("fDate").value = m.date; $("fNotes").value = m.notes; $("fTerm").value = m.term;
   ["fDate", "fNotes", "fTerm"].forEach(k => $(k).disabled = readOnly);
   const s = curId && shoots[curId];
-  $("delDay").hidden = !(me && me.admin && s);
+  $("delDay").hidden = !canDelete(s);
   $("mFirst").textContent = s ? fmtWho(s.createdBy, s.createdAt) : "—";
   $("mLast").textContent = s ? fmtWho(s.lastBy, s.lastAt) : "—";
   $("mState").textContent = isNew ? "يوم جديد، لسه ما اتحفظش" : (dirty ? "فيه تعديلات لسه ما اتحفظتش" : "");
@@ -469,7 +471,7 @@ function keepMineOnLatest(id, latest, myEps) {
 /* admin only: delete a saved day completely (a test day, or a day entered by mistake) */
 async function deleteDay(noEpisodesLeft) {
   const id = curId, s = id && shoots[id];
-  if (!s || !me || !me.admin) return;
+  if (!canDelete(s)) return;
   const n = (s.eps || []).length;
   if (!confirm((noEpisodesLeft ? "اليوم ده مبقاش فيه حلقات.\n\n" : "") + "تحذف " + label(s) + (s.date ? " (" + s.date.split("-").reverse().join("/") + ")" : "") +
     " كله، بحلقاته المتسجّلة (" + n + ") وسجل تغييراته؟\nالحذف نهائي ومش بيترجع.")) return;
@@ -483,7 +485,7 @@ $("save").onclick = async () => {
   if (!m.date) miss.push("التاريخ");
   if (!m.term) miss.push("التيرم");
   const eps = m.eps.filter(e => codeOf(e) || e.presenter || e.director);   // ignore untouched empty rows
-  if (!eps.length && me && me.admin && curId && shoots[curId]) { deleteDay(true); return; }   // all episodes removed: offer to delete the day
+  if (!eps.length && curId && canDelete(shoots[curId])) { deleteDay(true); return; }   // all episodes removed: offer to delete the day
   if (!eps.length) miss.push("حلقة واحدة على الأقل");
   eps.forEach((e, i) => {
     const need = [];
