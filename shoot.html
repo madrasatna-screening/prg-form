@@ -59,6 +59,7 @@
     .eps-t td.n::before{content:"#"}
     .eps-t tr.retake{background:#f3ecfb} .eps-t tr.retake td{background:transparent}
     .eps-t td.cd{grid-column:span 2;justify-content:flex-start}
+    .eps-t td.nt{grid-column:1/-1}
     .eps-t td.cd .code{display:flex;align-items:center;min-height:34px}
     .eps-t td.x{position:absolute;top:6px;left:4px}
   }
@@ -89,6 +90,8 @@
   .ov .box input{width:100%;margin-bottom:10px;padding:10px}
   [hidden]{display:none!important}
   .ro .edit-only{display:none!important}
+  .view .ed2{display:none!important}
+  td textarea.epn{width:100%;min-height:34px;resize:vertical;font:inherit;font-size:12.5px;padding:4px 6px}
 </style>
 </head>
 <body>
@@ -107,7 +110,8 @@
   <div class="toolbar">
     <h1>سجل التصوير – مدرستنا</h1>
     <button class="btn p edit-only" id="newDay">＋ يوم تصوير جديد</button>
-    <button class="btn g edit-only" id="save">💾 حفظ اليوم</button>
+    <button class="btn g edit-only ed2" id="save">💾 حفظ اليوم</button>
+    <button class="btn" id="editDay" hidden style="background:#b45309">✏️ تعديل اليوم</button>
     <button class="btn" id="delDay" hidden style="background:#a33">🗑️ حذف اليوم</button>
     <span class="me" id="who"><button class="btn" id="meBtn" type="button" dir="ltr"></button>
       <span class="menu" id="meMenu" hidden><button class="btn" id="pwBtn" type="button">🔑 تغيير الباسورد</button><button class="btn" id="out" type="button">تسجيل خروج</button></span></span>
@@ -137,21 +141,21 @@
       <section class="card">
         <div class="bar">
           <h2>الحلقات اللي اتصورت في اليوم ده</h2>
-          <button class="btn p edit-only" id="addEp" style="font-weight:700;padding:10px 18px">＋ إضافة حلقة</button>
+          <button class="btn p edit-only ed2" id="addEp" style="font-weight:700;padding:10px 18px">＋ إضافة حلقة</button>
         </div>
         <div class="scroll">
           <table class="eps-t">
             <thead><tr>
               <th style="width:28px">#</th><th style="width:150px">البرنامج</th><th style="width:150px">فرعي 1</th><th style="width:140px">فرعي 2</th>
-              <th style="width:64px">الحلقة</th><th>الكود</th><th style="width:130px">المقدم</th><th style="width:130px">المخرج</th><th style="width:130px">المنتج</th><th style="width:40px"></th>
+              <th style="width:64px">الحلقة</th><th>الكود</th><th style="width:130px">المقدم</th><th style="width:130px">المخرج</th><th style="width:130px">المنتج</th><th style="width:190px">الملاحظات</th><th style="width:40px"></th>
             </tr></thead>
             <tbody id="eps"></tbody>
           </table>
         </div>
       </section>
 
-      <section class="card notes">
-        <label class="fld" style="background:transparent;padding:0">ملاحظات اليوم
+      <section class="card notes" id="dayNotes" hidden>
+        <label class="fld" style="background:transparent;padding:0">ملاحظات اليوم (قديمة — الملاحظات بقت لكل حلقة في جدول الحلقات)
           <textarea id="fNotes" rows="3"></textarea>
         </label>
       </section>
@@ -277,10 +281,15 @@ let curId = null;                 // saved day being edited, null = new day
 let openedStamp = "", openedCodes = new Set();
 const stampOf = s => ((s && s.log) || []).length + "|" + ((s && s.lastByUid) || "");
 let model = null, dirty = false;
+/* a saved day opens to read; «✏️ تعديل اليوم» opens it for changes (a new day is in changes right away) */
+let editing = true;
+const locked = () => readOnly || (!!curId && !editing);
+// moving a day to another studio / day number = a new day + deleting the old one, so it's for whoever may delete it
+const canMove = s => canDelete(s);
 
 function blankEp() {
   return { ptype: PTYPES[0].name, grade: "", subject: "", episode: "", presenter: "", director: "",
-           producer: me && !me.admin ? me.name : "", retake: false, retakeOf: "", retakeNo: 0, savedBase: "" };
+           producer: me && !me.admin ? me.name : "", notes: "", retake: false, retakeOf: "", retakeNo: 0, savedBase: "" };
 }
 function usedDays(studio) { return Object.values(shoots).filter(s => s.studio === studio).map(s => s.day); }
 function firstFreeDay(studio) { const u = new Set(usedDays(studio)); let d = 1; while (u.has(d)) d++; return d; }
@@ -291,7 +300,7 @@ function fmtWho(name, ts) { if (!name) return "—"; const d = ts?.toDate?.(); r
 const nEps = n => n + (n >= 2 && n <= 10 ? " حلقات" : " حلقة");
 
 function newDay(studio) {
-  curId = null; dirty = false; openedStamp = ""; openedCodes = new Set(); $("conflict").hidden = true;
+  curId = null; dirty = false; editing = true; openedStamp = ""; openedCodes = new Set(); $("conflict").hidden = true;
   // a new day starts on the term of the most recently shot day
   const last = Object.values(shoots).sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
   model = { studio, day: firstFreeDay(studio), date: today(), term: termOf(last), channel: "", notes: "", eps: [blankEp()] };
@@ -299,7 +308,7 @@ function newDay(studio) {
 }
 function openDay(id) {
   const s = shoots[id]; if (!s) return;
-  curId = id; dirty = false; tab = s.studio;
+  curId = id; dirty = false; tab = s.studio; editing = false;
   openedStamp = stampOf(s); openedCodes = new Set((s.eps || []).map(e => e.baseCode || e.code));
   $("conflict").hidden = true;
   model = { studio: s.studio, day: s.day, date: s.date || "", term: termOf(s), channel: s.channel || "", notes: s.notes || "",
@@ -339,22 +348,27 @@ function renderSide() {
 }
 function renderHead() {
   const m = model, isNew = !curId;
-  $("fStudio").value = String(m.studio); $("fStudio").disabled = !isNew || readOnly;
+  const sv = curId && shoots[curId], moveOk = isNew || (editing && canMove(sv));
+  document.body.classList.toggle("view", locked());
+  $("fStudio").value = String(m.studio); $("fStudio").disabled = !moveOk || readOnly;
   const used = new Set(usedDays(m.studio));
   const max = Math.max(30, ...used, m.day) + 10;
   let o = "";
   for (let d = 1; d <= max; d++) {
-    const taken = used.has(d) && !(curId && d === m.day);
+    const taken = used.has(d) && !(curId && sv && sv.studio === m.studio && d === sv.day);
     o += `<option value="${d}" ${taken ? "disabled" : ""} ${d === m.day ? "selected" : ""}>Day ${pad(d)}${taken ? "  – اتسجّل" : ""}</option>`;
   }
-  $("fDay").innerHTML = o; $("fDay").disabled = !isNew || readOnly;
+  $("fDay").innerHTML = o; $("fDay").disabled = !moveOk || readOnly;
   $("fDate").value = m.date; $("fNotes").value = m.notes; $("fTerm").value = m.term;
-  ["fDate", "fNotes", "fTerm"].forEach(k => $(k).disabled = readOnly);
+  ["fDate", "fNotes", "fTerm"].forEach(k => $(k).disabled = locked());
+  $("dayNotes").hidden = !(m.notes || "").trim();          // the old day notes show only where something was written
   const s = curId && shoots[curId];
   $("delDay").hidden = !canDelete(s);
+  $("editDay").hidden = readOnly || !s;
+  $("editDay").textContent = editing ? "↩️ إلغاء التعديل" : "✏️ تعديل اليوم";
   $("mFirst").textContent = s ? fmtWho(s.createdBy, s.createdAt) : "—";
   $("mLast").textContent = s ? fmtWho(s.lastBy, s.lastAt) : "—";
-  $("mState").textContent = isNew ? "يوم جديد، لسه ما اتحفظش" : (dirty ? "فيه تعديلات لسه ما اتحفظتش" : "");
+  $("mState").textContent = isNew ? "يوم جديد، لسه ما اتحفظش" : (dirty ? "فيه تعديلات لسه ما اتحفظتش" : editing ? "بتعدّل اليوم" : "للعرض — دوس «✏️ تعديل اليوم» عشان تعدّل");
 }
 const opts = (list, v, blank = true) => (blank ? `<option value=""></option>` : "") + list.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("")
   + (v && !list.includes(v) ? `<option selected>${esc(v)}</option>` : "");
@@ -366,7 +380,7 @@ function renderEps() {
     // the two lists under the program take its titles; a program without one shows "—"
     const sub = (f, lb, list, v) => lb ? `<td data-l="${esc(lb)}"><select data-f="${f}" title="${esc(lb)}" ${dis}><option value="">${esc(lb)}…</option>${opts(list, v, false)}</select></td>`
                                      : `<td data-l="—"><select disabled><option>—</option></select></td>`;
-    const code = finalCode(e), dis = readOnly ? "disabled" : "";
+    const code = finalCode(e), dis = locked() ? "disabled" : "";
     return `<tr data-i="${i}" class="${e.retake ? "retake" : ""}">
       <td class="n">${i + 1}</td>
       <td data-l="البرنامج"><select data-f="ptype" ${dis}>${opts(PTYPES.map(p => p.name), e.ptype, false)}</select></td>
@@ -377,7 +391,8 @@ function renderEps() {
       <td data-l="المقدم"><select data-f="presenter" ${dis}>${opts(PRESENTERS, e.presenter)}</select></td>
       <td data-l="المخرج"><select data-f="director" ${dis}>${opts(DIRECTORS, e.director)}</select></td>
       <td data-l="المنتج">${me && me.admin ? `<select data-f="producer" ${dis}>${opts(PRODUCERS, e.producer)}</select>` : `<select disabled title="اسم المنتج بيتكتب لوحده من حسابه"><option>${esc(e.producer || "—")}</option></select>`}</td>
-      <td class="x">${readOnly ? "" : `<button type="button" class="del" data-del="${i}" title="امسح الصف" aria-label="امسح الصف">×</button>`}</td>
+      <td class="nt" data-l="الملاحظات"><textarea class="epn" data-f="notes" rows="1" placeholder="—" ${dis}>${esc(e.notes || "")}</textarea></td>
+      <td class="x">${locked() ? "" : `<button type="button" class="del" data-del="${i}" title="امسح الصف" aria-label="امسح الصف">×</button>`}</td>
     </tr>`;
   }).join("");
   renderWarn();
@@ -403,7 +418,7 @@ function diffEps(before, after) {
   A.forEach((e, k) => {
     const b = B.get(k);
     if (!b) { ch.push("➕ اتضافت " + e.code + (e.presenter ? " (" + e.presenter + ")" : "")); return; }
-    const f = [["presenter", "المقدم"], ["director", "المخرج"], ["producer", "المنتج"]]
+    const f = [["presenter", "المقدم"], ["director", "المخرج"], ["producer", "المنتج"], ["notes", "الملاحظات"]]
       .filter(([x]) => (b[x] || "") !== (e[x] || "")).map(([x, n]) => n + ": " + (b[x] || "—") + " ← " + (e[x] || "—"));
     if (b.code !== e.code) f.unshift("الكود: " + b.code + " ← " + e.code);
     if (f.length) ch.push("✏️ " + e.code + " — " + f.join("، "));
@@ -416,7 +431,8 @@ function render() { renderSide(); renderHead(); renderEps(); renderLog(); }
 
 /* ---------- editing ---------- */
 const touch = () => { dirty = true; $("mState").textContent = "فيه تعديلات لسه ما اتحفظتش"; };
-$("fStudio").onchange = () => { model.studio = +$("fStudio").value; model.day = firstFreeDay(model.studio); tab = model.studio; touch(); render(); };
+$("fStudio").onchange = () => { model.studio = +$("fStudio").value; const sv = curId && shoots[curId];
+  model.day = sv && sv.studio === model.studio ? sv.day : firstFreeDay(model.studio); tab = model.studio; touch(); render(); };
 $("fDay").onchange = () => { model.day = +$("fDay").value; touch(); };
 $("fDate").onchange = () => { model.date = $("fDate").value; touch(); };
 // another term: check every episode again against the days of that term
@@ -426,6 +442,7 @@ $("eps").addEventListener("change", e => {
   const el = e.target.closest("[data-f]"); if (!el) return;
   const i = +el.closest("tr").dataset.i, ep = model.eps[i];
   if (el.value.trim() === (ep[el.dataset.f] || "")) return;                                              // nothing really changed
+  if (el.dataset.f === "notes") { ep.notes = el.value.trim(); touch(); return; }
   const prev = progOf(ep);
   ep[el.dataset.f] = el.value.trim();
   if (el.dataset.f === "ptype") {   // a new program: drop a choice that belonged only to the previous one's list, or that it has no list for
@@ -463,7 +480,7 @@ window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); 
 function keepMineOnLatest(id, latest, myEps) {
   const theirs = new Set((latest.eps || []).map(e => e.baseCode || e.code));
   const mine = myEps.filter(e => codeOf(e) && !openedCodes.has(codeOf(e)) && !theirs.has(codeOf(e)));
-  shoots[id] = latest; openDay(id);
+  shoots[id] = latest; openDay(id); editing = true; render();
   mine.forEach(e => { const n = { ...e, savedBase: "" }; markRetake(n, true); model.eps.push(n); });
   if (mine.length) { dirty = true; render(); }
   alert("⚠️ " + (latest.lastBy || "حد تاني") + " حفظ اليوم ده وإنت فاتحه، فالحفظ بتاعك ما تمّش عشان ما يمسحش شغله.\n\n" +
@@ -482,6 +499,11 @@ async function deleteDay(noEpisodesLeft) {
   catch (err) { alert("معرفتش أحذف اليوم: " + (err.code || err.message)); }
 }
 $("delDay").onclick = () => deleteDay(false);
+$("editDay").onclick = () => {
+  if (!curId) return;
+  if (editing) { if (!confirmLeave()) return; openDay(curId); return; }   // cancel: back to the saved day
+  editing = true; render();
+};
 
 $("save").onclick = async () => {
   const m = model, miss = [];
@@ -500,15 +522,17 @@ $("save").onclick = async () => {
   const codes = eps.map(codeOf), dup = codes.find((c, i) => codes.indexOf(c) !== i);   // same episode twice in one day
   if (dup) { alert("الحلقة " + dup + " متكررة في نفس اليوم. امسح واحدة منهم."); return; }
   const id = curId || idOf(m.studio, m.day);
+  const moveTo = curId && idOf(m.studio, m.day) !== curId ? idOf(m.studio, m.day) : null;   // studio / day number changed
   const data = {
     studio: m.studio, day: m.day, date: m.date, term: m.term, notes: m.notes,
     eps: eps.map(e => ({ code: finalCode(e), baseCode: codeOf(e), retakeNo: e.retake ? e.retakeNo : 0, ptype: e.ptype, grade: e.grade, subject: e.subject, episode: String(e.episode),
-                         presenter: e.presenter, director: e.director, producer: e.producer, retake: !!e.retake, retakeOf: e.retakeOf || "" })),
+                         presenter: e.presenter, director: e.director, producer: e.producer, notes: e.notes || "", retake: !!e.retake, retakeOf: e.retakeOf || "" })),
     lastBy: me.name, lastByUid: me.uid, lastAt: serverTimestamp()
   };
   const prev = curId ? shoots[curId] : null, changes = prev ? diffEps(prev.eps, data.eps) : [];
   if (prev && (prev.date || "") !== m.date) changes.unshift("📅 التاريخ: " + dmyS(prev.date) + " ← " + dmyS(m.date));
   if (prev && termOf(prev) !== m.term) changes.unshift("🗓️ التيرم: " + termOf(prev) + " ← " + m.term);
+  if (moveTo) changes.unshift("📦 اتنقل من " + label(prev) + " ← استوديو " + m.studio + " · Day" + pad(m.day));
   if (prev && (prev.notes || "") !== (m.notes || "")) changes.push("📝 اتعدّلت ملاحظات اليوم");
   const entry = { by: me.name, uid: me.uid, at: Date.now(), changes: changes.slice(0, 80),
     what: !prev ? "أنشأ اليوم (" + data.eps.length + " حلقات)" : changes.length ? "عدّل اليوم" : "حفظ من غير تغيير" };
@@ -518,7 +542,15 @@ $("save").onclick = async () => {
     // all-or-nothing: the day is read and written in one step, so two saves at the same moment can't overwrite each other
     await runTransaction(db, async tx => {
       const cur = await tx.get(ref);
-      if (!curId) {
+      if (moveTo) {
+        const dest = doc(db, "shoots", moveTo), there = await tx.get(dest);
+        if (!cur.exists()) throw stop("gone");
+        if (stampOf(cur.data()) !== openedStamp) throw stop("changed", cur.data());
+        if (there.exists()) throw stop("exists");
+        const old = cur.data();
+        tx.set(dest, { ...data, log: [...(old.log || []), entry], createdBy: old.createdBy || me.name, createdByUid: me.uid, createdAt: old.createdAt || serverTimestamp() });
+        tx.delete(ref);
+      } else if (!curId) {
         if (cur.exists()) throw stop("exists");
         tx.set(ref, { ...data, log: [entry], createdBy: me.name, createdByUid: me.uid, createdAt: serverTimestamp() });
       } else {
@@ -529,8 +561,9 @@ $("save").onclick = async () => {
     });
     openedStamp = ((prev && prev.log) || []).length + 1 + "|" + me.uid; openedCodes = new Set(data.eps.map(e => e.baseCode));
     $("conflict").hidden = true;
-    curId = id; dirty = false; tab = m.studio;
+    curId = moveTo || id; dirty = false; tab = m.studio; editing = false;
     model.eps = data.eps.map(e => ({ ...e, savedBase: e.baseCode }));
+    render();
     $("save").textContent = "✓ اتحفظ";
     setTimeout(() => { $("save").textContent = "💾 حفظ اليوم"; }, 2000);
   } catch (err) {
