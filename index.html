@@ -887,21 +887,33 @@ pdfBtn?.addEventListener("click", async () => {
     return;
   }
   const done = t => { pdfBtn.textContent = t; setTimeout(() => { pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false; }, 2500); };
-  pdfBtn.disabled = true; pdfBtn.textContent = "⏳ جاري تجهيز الـ PDF…";
+  const reset = () => { pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false; };
+  pdfBtn.disabled = true; pdfBtn.textContent = "⏳ جاري التسجيل…";
+  /* 1) the delivery is recorded first: no PDF leaves the page unless it was recorded (and announced on Telegram) */
+  try {
+    const old = await getDoc(doc(db, "submissions", u.uid + "_" + encodeURIComponent(d.code)));
+    if (old.exists()) {
+      const t = old.data().ts?.toDate?.();
+      const when = t ? " يوم " + String(t.getDate()).padStart(2, "0") + "/" + String(t.getMonth() + 1).padStart(2, "0") + "/" + t.getFullYear() : "";
+      if (!confirm("الحلقة دي (" + d.code + ") إنت سلّمتها قبل كده" + when + ".\n\nلو كمّلت، التسليم القديم هيتحدّث بالبيانات اللي قدامك ومش هيطلع إشعار جديد على تيليجرام.\nلو دي حلقة تانية، راجع الكود (رقم الحلقة / التيرم).\n\nتكمّل؟")) { reset(); return; }
+    }
+    await record(u, d);
+  } catch (err) {
+    alert(err.code === "permission-denied"
+      ? "التسليم متسجلش: حسابك مش مفعّل أو موقوف. كلّم الأدمن."
+      : "التسليم متسجلش (" + (err.code || err.message) + "). اتأكد من النت ودوس «حفظ PDF» تاني.");
+    reset(); return;
+  }
+  /* 2) then the PDF */
+  pdfBtn.textContent = "⏳ جاري تجهيز الـ PDF…";
   let blob;
   try { blob = await makePdf(); }
-  catch (err) { alert("معرفتش أجهز الـ PDF. اتأكد من النت وجرّب تاني."); pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false; return; }
+  catch (err) { alert("التسليم اتسجّل ✓ بس الـ PDF معرفش يتعمل. اتأكد من النت ودوس «حفظ PDF» تاني عشان تنزّله (هيسألك إنها متسلّمة قبل كده، دوس موافق)."); reset(); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = d.code.replace(/[\\/:*?"<>|]+/g, "_") + ".pdf";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  try { await record(u, d); done("✓ اتحفظ واتسجّل"); setTimeout(() => document.getElementById("yesNew")?.click(), 400); }
-  catch (err) {
-    alert(err.code === "permission-denied"
-      ? "الـ PDF اتحفظ بس التسليم متسجلش: حسابك مش مفعّل أو موقوف. كلّم الأدمن."
-      : "الـ PDF اتحفظ بس التسليم متسجلش (" + (err.code || err.message) + "). اتأكد من النت ودوس حفظ PDF تاني.");
-    done(PDF_TXT);
-  }
+  done("✓ اتسجّل واتحفظ"); setTimeout(() => document.getElementById("yesNew")?.click(), 400);
 });
 </script>
 
