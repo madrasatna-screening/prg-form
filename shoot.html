@@ -142,7 +142,7 @@
         <div class="scroll">
           <table class="eps-t">
             <thead><tr>
-              <th style="width:28px">#</th><th style="width:150px">البرنامج</th><th style="width:150px">الصف</th><th style="width:140px">المادة</th>
+              <th style="width:28px">#</th><th style="width:150px">البرنامج</th><th style="width:150px">فرعي 1</th><th style="width:140px">فرعي 2</th>
               <th style="width:64px">الحلقة</th><th>الكود</th><th style="width:130px">المقدم</th><th style="width:130px">المخرج</th><th style="width:130px">المنتج</th><th style="width:40px"></th>
             </tr></thead>
             <tbody id="eps"></tbody>
@@ -210,13 +210,6 @@ const DIRECTORS = ["محمد فتوح", "أيمن شاهين", "محمد طه", 
    only the admin picks from the list, which is built from the shooting-producer accounts */
 const PRODUCERS = [];
 const PRESENTERS = ["عمر عادل","عبدالغني محمد","سارة مدحت","ايلاريا عاطف","رضا سعيد","ادوارد ايميل","دينا توفيق","سامي عبد الله","خلود اشرف","غاده رمضان","احمد طارق","منار مجدي","ندى الصفتي","داليا محمد","محمد صبحي","عبد الغني عاشور","محمد مختار"];
-/* same program types and codes as the delivery form */
-const PTYPES = [
-  {name:"دروس المنهج", prefix:"", ep:"Eps"},
-  {name:"النماذج الاسترشادية", prefix:"", ep:"Nmozg", extra:true},
-  {name:"دليل المعلم", prefix:"Daleel", ep:"Eps"},
-  {name:"أذاكر لأولادي ازاي", prefix:"Azaker", ep:"Eps"}
-];
 const GRADES = {
   "مدرستنا 1":["الصف الرابع الابتدائي","الصف الخامس الابتدائي","الصف السادس الابتدائي"],
   "مدرستنا 2":["الصف الأول الإعدادي","الصف الثاني الإعدادي","الصف الثالث الإعدادي"]
@@ -226,11 +219,42 @@ const SUBJECTS = ["لغة عربية","لغة إنجليزية","دراسات ا
 const NMOZG_SUBJECTS = ["لغة فرنسية","لغة ألمانية","علوم فرنساوي","رياضيات فرنساوي","حاسب آلى عربي","حاسب آلى إنجليزي","حاسب آلى فرنساوي","تربية دينية إسلامية","تربية دينية مسيحية","تربية فنية"];
 const GRADE_CODES = {"الصف الرابع الابتدائي":"Pri04","الصف الخامس الابتدائي":"Pri05","الصف السادس الابتدائي":"Pri06","الصف الأول الإعدادي":"Prep01","الصف الثاني الإعدادي":"Prep02","الصف الثالث الإعدادي":"Prep03"};
 const SUBJECT_CODES = {"لغة عربية":"Arabic","لغة إنجليزية":"English","دراسات اجتماعية":"Social","علوم عربي":"Science_AR","علوم إنجليزي":"Science_EN","رياضيات عربي":"Math_AR","رياضيات إنجليزي":"Math_EN","لغة فرنسية":"French","لغة ألمانية":"German","علوم فرنساوي":"Science_FR","رياضيات فرنساوي":"Math_FR","حاسب آلى عربي":"ICT_AR","حاسب آلى إنجليزي":"ICT_EN","حاسب آلى فرنساوي":"ICT_FR","تربية دينية إسلامية":"Islamic_Religion","تربية دينية مسيحية":"Christian_Religion","تربية فنية":"Art"};
+/* programs, same as the delivery form: the admin keeps them in «القوائم» (settings/lists.programs)
+   each: { name, l1, i1, l2, i2, tpl } — titles and choices of the two lists under the program, and the shape of the code
+   ({1} = code of sub 1, {2} = code of sub 2, {N} = episode number). The built-in four give the codes they always gave. */
+const itemsOf = (names, codes) => names.map(n => codes[n] ? n + " | " + codes[n] : n);
+const STD = { l1: "الصف", i1: itemsOf(ALL_GRADES, GRADE_CODES), l2: "المادة", i2: itemsOf(SUBJECTS, SUBJECT_CODES) };
+const BASE_PTYPES = [
+  Object.assign({}, STD, { name: "دروس المنهج", tpl: "{1}_{2}_Eps{N}" }),
+  Object.assign({}, STD, { name: "النماذج الاسترشادية", tpl: "{1}_{2}_Nmozg{N}", i2: itemsOf(SUBJECTS.concat(NMOZG_SUBJECTS), SUBJECT_CODES) }),
+  Object.assign({}, STD, { name: "دليل المعلم", tpl: "Daleel_{1}_{2}_Eps{N}" }),
+  Object.assign({}, STD, { name: "أذاكر لأولادي ازاي", tpl: "Azaker_{1}_{2}_Eps{N}" })
+];
+const PTYPES = BASE_PTYPES.slice();
+// an older list line "name | prefix": the lessons' lists, code = prefix_grade_subject_Eps01
+function fromLegacy(line) {
+  const [n, p] = String(line).split("|").map(x => x.trim());
+  if (!n) return null;
+  const b = BASE_PTYPES.find(t => t.name === n);
+  if (b && p === undefined) return b;
+  const ep = b ? (b.tpl.match(/_([A-Za-z]+)\{N\}$/) || [0, "Eps"])[1] : "Eps";
+  return Object.assign({}, b || STD, { name: n, tpl: (p ? p + "_" : "") + "{1}_{2}_" + ep + "{N}" });
+}
+const normProg = p => (p && String(p.name || "").trim()) ? { name: String(p.name).trim(), l1: String(p.l1 || ""), i1: Array.isArray(p.i1) ? p.i1 : [],
+                                  l2: String(p.l2 || ""), i2: Array.isArray(p.i2) ? p.i2 : [], tpl: String(p.tpl || "{1}_{2}_Eps{N}") } : null;
+const parseItem = x => { const [n, c] = String(x).split("|").map(y => y.trim()); return { n: n || "", c: c || "" }; };
+const itemNames = arr => (arr || []).map(x => parseItem(x).n).filter(Boolean);
+const itemCode = (arr, v, fallback) => { const it = (arr || []).map(parseItem).find(x => x.n === v); return (it && it.c) || fallback[v] || v; };
+function codeFor(t, v1, v2, ep) {
+  const tpl = t.tpl || "{1}_{2}_Eps{N}";
+  if (!ep || (tpl.includes("{1}") && !v1) || (tpl.includes("{2}") && !v2)) return "";
+  const num = String(parseInt(ep, 10) || ep).padStart(2, "0");
+  return tpl.replace(/\{1\}/g, () => itemCode(t.i1, v1, GRADE_CODES)).replace(/\{2\}/g, () => itemCode(t.i2, v2, SUBJECT_CODES)).replace(/\{N\}/g, () => num);
+}
+const progOf = e => PTYPES.find(p => p.name === e.ptype);
 function codeOf(e) {
-  const t = PTYPES.find(p => p.name === e.ptype);
-  if (!t || !e.grade || !e.subject || !e.episode) return "";
-  const num = String(parseInt(e.episode, 10) || e.episode).padStart(2, "0");
-  return [t.prefix, GRADE_CODES[e.grade] || e.grade, SUBJECT_CODES[e.subject] || e.subject].filter(Boolean).join("_") + "_" + t.ep + num;
+  const t = progOf(e);
+  return t ? codeFor(t, e.grade, e.subject, e.episode) : "";
 }
 $("dlPresenters").innerHTML = PRESENTERS.map(p => `<option value="${esc(p)}">`).join("");
 /* the same episode code comes back every term, so the term is part of what makes an episode unique */
@@ -332,14 +356,17 @@ const opts = (list, v, blank = true) => (blank ? `<option value=""></option>` : 
 function renderEps() {
   const ch = model.channel;
   $("eps").innerHTML = model.eps.map((e, i) => {
-    const t = PTYPES.find(p => p.name === e.ptype) || PTYPES[0];
-    const grades = GRADES[ch] || ALL_GRADES, subs = t.extra ? SUBJECTS.concat(NMOZG_SUBJECTS) : SUBJECTS;
+    const t = progOf(e) || PTYPES[0], g = GRADES[ch];
+    const grades = itemNames(t.i1).filter(o => !g || !ALL_GRADES.includes(o) || g.includes(o)), subs = itemNames(t.i2);
+    // the two lists under the program take its titles; a program without one shows "—"
+    const sub = (f, lb, list, v) => lb ? `<td data-l="${esc(lb)}"><select data-f="${f}" title="${esc(lb)}" ${dis}><option value="">${esc(lb)}…</option>${opts(list, v, false)}</select></td>`
+                                     : `<td data-l="—"><select disabled><option>—</option></select></td>`;
     const code = finalCode(e), dis = readOnly ? "disabled" : "";
     return `<tr data-i="${i}" class="${e.retake ? "retake" : ""}">
       <td class="n">${i + 1}</td>
       <td data-l="البرنامج"><select data-f="ptype" ${dis}>${opts(PTYPES.map(p => p.name), e.ptype, false)}</select></td>
-      <td data-l="الصف"><select data-f="grade" ${dis}>${opts(grades, e.grade)}</select></td>
-      <td data-l="المادة"><select data-f="subject" ${dis}>${opts(subs, e.subject)}</select></td>
+      ${sub("grade", t.l1, grades, e.grade)}
+      ${sub("subject", t.l2, subs, e.subject)}
       <td data-l="الحلقة"><input data-f="episode" type="number" min="1" value="${esc(e.episode)}" ${dis}></td>
       <td class="cd" data-l="الكود"><span class="code">${esc(code) || "—"}</span>${e.retake ? `<span class="badge" title="${esc(e.retakeOf)}">إعادة</span>` : ""}</td>
       <td data-l="المقدم"><select data-f="presenter" ${dis}>${opts(PRESENTERS, e.presenter)}</select></td>
@@ -394,8 +421,14 @@ $("eps").addEventListener("change", e => {
   const el = e.target.closest("[data-f]"); if (!el) return;
   const i = +el.closest("tr").dataset.i, ep = model.eps[i];
   if (el.value.trim() === (ep[el.dataset.f] || "")) return;                                              // nothing really changed
+  const prev = progOf(ep);
   ep[el.dataset.f] = el.value.trim();
-  if (el.dataset.f === "ptype") { const t = PTYPES.find(p => p.name === ep.ptype); if (!t.extra && NMOZG_SUBJECTS.includes(ep.subject)) ep.subject = ""; }
+  if (el.dataset.f === "ptype") {   // a new program: drop a choice that belonged only to the previous one's list, or that it has no list for
+    const t = progOf(ep) || PTYPES[0];
+    [["grade", "i1", "l1"], ["subject", "i2", "l2"]].forEach(([f, k, l]) => {
+      if (ep[f] && (!t[l] || (prev && itemNames(prev[k]).includes(ep[f]) && !itemNames(t[k]).includes(ep[f])))) ep[f] = "";
+    });
+  }
   markRetake(ep);
   touch(); renderEps();
 });
@@ -454,7 +487,7 @@ $("save").onclick = async () => {
   if (!eps.length) miss.push("حلقة واحدة على الأقل");
   eps.forEach((e, i) => {
     const need = [];
-    if (!codeOf(e)) need.push("البرنامج والصف والمادة ورقم الحلقة");
+    if (!codeOf(e)) { const t = progOf(e) || PTYPES[0]; need.push(["البرنامج", t.l1, t.l2, "رقم الحلقة"].filter(Boolean).join(" و")); }
     if (!e.presenter) need.push("المقدم"); if (!e.director) need.push("المخرج"); if (!e.producer) need.push("المنتج");
     if (need.length) miss.push("الحلقة رقم " + (m.eps.indexOf(e) + 1) + ": " + need.join("، "));
   });
@@ -567,16 +600,10 @@ async function loadSharedLists() {
     }
     // directors, also kept in «القوائم»
     if (Array.isArray(x.directors) && x.directors.length) DIRECTORS.splice(0, DIRECTORS.length, ...x.directors);
-    if (Array.isArray(x.ptypes) && x.ptypes.length) {
-      const base = PTYPES.slice(), out = [];
-      x.ptypes.forEach(line => {
-        const [n, p] = String(line).split("|").map(t => t.trim());
-        if (!n) return;
-        const b = base.find(t => t.name === n);
-        out.push(b ? Object.assign({}, b, p !== undefined ? { prefix: p } : {}) : { name: n, prefix: p || "", ep: "Eps" });
-      });
-      if (out.length) PTYPES.splice(0, PTYPES.length, ...out);
-    }
+    // the programs: the admin's full list, or the older "name | code" lines
+    const progs = (Array.isArray(x.programs) && x.programs.length ? x.programs.map(normProg)
+                 : Array.isArray(x.ptypes) && x.ptypes.length ? x.ptypes.map(fromLegacy) : []).filter(Boolean);
+    if (progs.length) PTYPES.splice(0, PTYPES.length, ...progs);
     try { renderEps(); } catch (e) {}
   } catch (e) { /* offline or no access: keep the built-in lists */ }
 }
