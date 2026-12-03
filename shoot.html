@@ -675,9 +675,9 @@ onAuthStateChanged(auth, async u => {
   if (u.email !== ADMIN) {
     try { const s = await getDoc(doc(db, "allowed", u.uid)); if (!s.exists()) throw 0; a = s.data(); }
     catch (e) { $("lm").textContent = "الحساب ده مش مفعّل. كلّم الأدمن."; await signOut(auth); return; }
-    if (a.role !== "shoot") { location.replace("index.html"); return; }
+    if (a.role !== "shoot" && a.role !== "sproducer") { location.replace("index.html"); return; }
   }
-  readOnly = false;                       // the admin can add and edit days too
+  readOnly = a.role === "sproducer";      // the admin can add and edit days too; the Senior Producer only looks (for now)
   document.body.classList.toggle("ro", readOnly);
   me = { uid: u.uid, admin: u.email === ADMIN, name: u.email === ADMIN ? "الأدمن" : (a.displayName || u.email.split("@")[0]).trim() };
   if (me.admin) loadProducers();
