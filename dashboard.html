@@ -43,7 +43,6 @@
   #login input{width:100%;margin-bottom:10px;padding:10px}
   .err{color:#b00020;font-size:13px;min-height:18px}
   [hidden]{display:none!important}
-  body.not-admin #wipe{display:none!important}   /* test-data wipe: admin only */
   .ptabs{display:flex;gap:8px}
   .ptabs button{border:1px solid #cfd3d8;background:#fff;color:#1d2733;border-radius:8px;padding:9px 18px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
   .ptabs button.on{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
@@ -76,7 +75,6 @@
   <div class="toolbar">
     <h1>متابعة الحلقات – من التصوير للإذاعة</h1>
     <button class="btn p" id="csv">⬇️ تنزيل Excel</button>
-    <button class="btn" id="wipe" hidden style="background:#a33">🗑️ مسح تسليمات التجربة</button>
     <button class="btn" id="out">خروج</button>
   </div>
   <div class="wrap">
@@ -247,35 +245,6 @@ $("cards").addEventListener("click", e => { const b = e.target.closest("[data-k]
 ["fTerm", "fStudio", "fChannel", "fFrom", "fTo"].forEach(k => $(k).addEventListener("change", render));
 $("fQ").addEventListener("input", render);
 $("fAll").onclick = () => { $("fFrom").value = ""; $("fTo").value = ""; render(); };
-/* ---------- test site only: wipe the test data (REMOVE THIS BLOCK WHEN MOVING TO THE LIVE SITE) ---------- */
-const IS_DEV = location.pathname.includes("prg-form-dev");
-if (IS_DEV) $("wipe").hidden = false;
-// live-site deliveries are saved as "<28-character user id>_<code>"; the test site saves them as "<code>"
-const isLiveSub = id => /^[A-Za-z0-9]{28}_/.test(id);
-$("wipe").onclick = async () => {
-  if (!IS_DEV) return;
-  $("msg").textContent = "بحسب البيانات…";
-  // the shooting log is live now (same database as the live site): its days are never wiped from here
-  let sb;
-  try { sb = await getDocs(collection(db, "submissions")); }
-  catch (err) { $("msg").textContent = "مقدرتش أقرا البيانات: " + (err.code || err.message); return; }
-  const subs = sb.docs.filter(d => !isLiveSub(d.id)), keep = sb.docs.length - subs.length;
-  $("msg").textContent = "";
-  if (!subs.length) { $("msg").textContent = "مفيش تسليمات تجربة تتمسح."; return; }
-  if (!confirm("هيتمسح نهائي:\n• " + subs.length + " تسليم من النسخة التجريبية (بملاحظاتها وصورها)\n\nأيام التصوير، وتسليمات الموقع الأصلي (" + keep + ")، والحسابات مش هيتلمسوا.\nالمسح ما بيترجعش. متأكد؟")) return;
-  if ((prompt("للتأكيد اكتب كلمة: امسح") || "").trim() !== "امسح") { $("msg").textContent = "اتلغى المسح."; return; }
-  let n = 0; const total = subs.length;
-  try {
-    for (const d of subs) {
-      for (const sub of ["notes", "attachments"]) {
-        const x = await getDocs(collection(db, "submissions", d.id, sub));
-        for (const y of x.docs) await deleteDoc(y.ref);
-      }
-      await deleteDoc(d.ref); $("msg").textContent = "جاري المسح… " + (++n) + " من " + total;
-    }
-    $("msg").textContent = "✓ اتمسحت بيانات التجربة.";
-  } catch (err) { $("msg").textContent = "المسح وقف بعد " + n + ": " + (err.code || err.message); }
-};
 
 
 /* Excel opens a UTF-8 CSV with a BOM, Arabic included */
@@ -340,12 +309,12 @@ const ORD = ["الأولى", "الثانية", "الثالثة", "الرابعة
 const RES = r => r === "approved" ? "صالحة للإذاعة" : "فيها ملاحظات";
 const ADMIN = "admin@prg.local";
 
-// the two tabs of the page; the status tab's own buttons (Excel, wipe) belong to it only
+// the two tabs of the page; the status tab's own button (Excel) belongs to it only
 document.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => {
   const rep = b.dataset.ptab === "report";
   document.querySelectorAll("[data-ptab]").forEach(x => x.classList.toggle("on", x === b));
   $("tabStatus").hidden = rep; $("tabReport").hidden = !rep;
-  $("csv").hidden = rep; $("wipe").hidden = rep || !location.pathname.includes("prg-form-dev");   // IS_DEV lives in the other script
+  $("csv").hidden = rep;
   if (rep && !RC && window.PRG_ROLE) loadReport();
 });
 
