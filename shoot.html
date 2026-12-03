@@ -610,7 +610,13 @@ onAuthStateChanged(auth, async u => {
   let first = true;
   stopShoots = onSnapshot(collection(db, "shoots"), snap => {
     shoots = {}; snap.docs.forEach(d => { shoots[d.id] = d.data(); });
-    if (first) { first = false; newDay(tab); if (readOnly) { const last = Object.keys(shoots).sort().pop(); if (last) openDay(last); } return; }
+    if (first) {                      // open on the latest saved day (to read); a new day only when there is none yet
+      first = false;
+      const ms = x => (x && x.toMillis ? x.toMillis() : 0);
+      const last = Object.keys(shoots).sort((x, y) => (shoots[y].date || "").localeCompare(shoots[x].date || "") || ms(shoots[y].lastAt) - ms(shoots[x].lastAt))[0];
+      if (last) openDay(last); else newDay(tab);
+      return;
+    }
     // someone else saved the day open here while it has unsaved changes: say so now, not only at save time
     if (dirty && curId && shoots[curId] && stampOf(shoots[curId]) !== openedStamp && shoots[curId].lastByUid !== me.uid) {
       $("conflict").textContent = "⚠️ " + (shoots[curId].lastBy || "حد تاني") + " حفظ اليوم ده دلوقتي. لما تدوس «حفظ اليوم» هفتحلك آخر نسخة وأضيف عليها الحلقات الجديدة اللي كتبتها.";
