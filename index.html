@@ -35,6 +35,9 @@
   try {
     const r = localStorage.getItem("prg2_role") || "";
     const HOME = { shoot: "shoot.html", sproducer: "dashboard.html", sscreener: "dashboard.html?p=review" };
+    // the admin's phone app always opens on «📊 متابعة الحلقات»: only when the app itself opens this page (no referrer),
+    // not when he taps «📝 الاستمارة» on another page, and never in a normal browser tab
+    if (r === "admin" && !document.referrer && (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true)) HOME.admin = "dashboard.html";
     // once per app session only: a page that sends a wrong role back here can never make a loop
     if (HOME[r] && !sessionStorage.getItem("prg2_jumped")) { sessionStorage.setItem("prg2_jumped", "1"); location.replace(HOME[r]); return; }
     if (r === "library" && !sessionStorage.getItem("prg2_libclean")) {
@@ -2285,7 +2288,16 @@ onAuthStateChanged(auth, u => {
   rows = []; ov.hidden = true; libMode = false; me = null; document.body.classList.remove("libmode"); setTitleFor(false); document.body.classList.remove("libhome"); bell.hidden = true; panel.hidden = true; document.title = baseTitle;
   btn.hidden = true; setBtn(0);
   if (!u) { if (stopSub) { stopSub(); stopSub = null; } if (stopNotes) { stopNotes(); stopNotes = null; } bar.hidden = true; try { localStorage.removeItem("prg2_role"); } catch (e) {} return; }
-  if (u.email === ADMIN) { try { localStorage.removeItem("prg2_role"); } catch (e) {} return; }   // the admin has his own dashboard
+  if (u.email === ADMIN) {   // the admin has his own dashboard
+    try { localStorage.setItem("prg2_role", "admin"); } catch (e) {}   // the fast start at the top of the page sends his phone app there
+    // he just signed in on this page inside the phone app (or the app opened it before the role was saved): go there now
+    try {
+      if (!document.referrer && (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) && !sessionStorage.getItem("prg2_jumped")) {
+        sessionStorage.setItem("prg2_jumped", "1"); location.replace("dashboard.html"); return;
+      }
+    } catch (e) {}
+    return;
+  }
   stopRole = onSnapshot(doc(db, "allowed", u.uid), s => {
     const a = s.data() || {};
     try { localStorage.setItem("prg2_role", a.role || "producer"); } catch (e) {}   // for the fast start at the top of the page
