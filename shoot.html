@@ -31,6 +31,21 @@
   .dayrow b{font-size:15px;direction:ltr}
   .dayrow span{font-size:12.5px;color:#4a5562}
   .empty{padding:6px 0;font-size:13px;color:#4a5562}
+  /* the page opens on the three studios side by side, each with its own days */
+  aside .hd{flex:1 1 100%}
+  #days.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;flex:1 1 100%;overflow:visible;padding:0}
+  @media (max-width:800px){#days.sgrid{grid-template-columns:minmax(0,1fr)}}
+  .scol{border-radius:10px;background:var(--sl);padding:10px 10px 12px;min-width:0}
+  .scol h3{margin:0 0 8px;font-size:15px;color:var(--sd);display:flex;align-items:center;gap:8px}
+  .scol h3 small{font-weight:400;font-size:12.5px;color:var(--sm)}
+  .scol h3 .snew{margin-right:auto;border:1px solid var(--sm);background:#fff;color:var(--sd);border-radius:6px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+  .scol .slist{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto}
+  .scol .dayrow{flex-direction:row;align-items:center;justify-content:space-between;width:100%;min-height:40px;border-color:transparent}
+  .scol .dayrow.on{background:#fff;border-color:var(--sm);box-shadow:inset -4px 0 0 var(--sm)}
+  .scol .empty{color:var(--sm)}
+  .s1{--sl:#E6F1FB;--sm:#185FA5;--sd:#0C447C}
+  .s2{--sl:#E1F5EE;--sm:#0F6E56;--sd:#085041}
+  .s3{--sl:#FAECE7;--sm:#993C1D;--sd:#712B13}
   main{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:14px}
   .head{background:#cfd3d8;padding:12px;border-radius:10px}
   .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -119,12 +134,12 @@
 
   <div class="wrap">
     <aside>
-      <div class="hd">أيام التصوير:</div>
-      <div class="stabs" id="stabs"></div>
-      <div id="days"></div>
+      <div class="hd">أيام التصوير</div>
+      <div class="stabs" id="stabs" hidden></div>
+      <div id="days" class="sgrid"></div>
     </aside>
 
-    <main>
+    <main id="dayArea" hidden>
       <section class="head">
         <div class="grid4">
           <label class="fld">الاستوديو<select id="fStudio"></select></label>
@@ -339,12 +354,17 @@ const finalCode = e => { const b = codeOf(e); return b && e.retake && e.retakeNo
 
 /* ---------- render ---------- */
 function renderSide() {
-  $("stabs").innerHTML = STUDIOS.map(s => `<button type="button" data-tab="${s}" class="${s === tab ? "on" : ""}">استوديو ${s}</button>`).join("");
-  const list = Object.entries(shoots).filter(([, s]) => s.studio === tab).sort((a, b) => b[1].day - a[1].day);
-  $("days").innerHTML = list.length ? list.map(([id, s]) => {
-    const d = s.date ? s.date.split("-").reverse().slice(0, 2).map(Number).join("/") : "";
-    return `<button type="button" class="dayrow ${id === curId ? "on" : ""}" data-open="${id}"><b>Day${pad(s.day)}</b><span>${esc(d)} · ${nEps((s.eps || []).length)}</span></button>`;
-  }).join("") : `<div class="empty">لسه مفيش أيام متسجّلة في استوديو ${tab}.</div>`;
+  $("days").innerHTML = STUDIOS.map(n => {
+    const list = Object.entries(shoots).filter(([, s]) => s.studio === n).sort((a, b) => b[1].day - a[1].day);
+    const eps = list.reduce((t, [, s]) => t + (s.eps || []).length, 0);
+    return `<div class="scol s${n}"><h3>استوديو ${n} <small>${list.length} ${list.length >= 2 && list.length <= 10 ? "أيام" : "يوم"} · ${nEps(eps)}</small>`
+      + (readOnly ? "" : `<button type="button" class="snew" data-new="${n}">＋ يوم جديد</button>`) + `</h3><div class="slist">`
+      + (list.length ? list.map(([id, s]) => {
+          const d = s.date ? s.date.split("-").reverse().slice(0, 2).map(Number).join("/") : "";
+          return `<button type="button" class="dayrow ${id === curId ? "on" : ""}" data-open="${id}"><b>Day${pad(s.day)}</b><span>${esc(d)} · ${nEps((s.eps || []).length)}</span></button>`;
+        }).join("") : `<div class="empty">لسه مفيش أيام متسجّلة.</div>`)
+      + `</div></div>`;
+  }).join("");
 }
 function renderHead() {
   const m = model, isNew = !curId;
@@ -430,7 +450,12 @@ function diffEps(before, after) {
   return ch;
 }
 const dmyS = ymd => ymd ? ymd.split("-").reverse().join("/") : "—";
-function render() { renderSide(); renderHead(); renderEps(); renderLog(); }
+function render() {
+  renderSide();
+  $("dayArea").hidden = !model;            // nothing open yet: only the studios show
+  if (!model) { document.body.classList.add("view"); $("editDay").hidden = $("delDay").hidden = true; return; }   // no «حفظ اليوم» with no day open
+  renderHead(); renderEps(); renderLog();
+}
 
 /* ---------- editing ---------- */
 const touch = () => { dirty = true; $("mState").textContent = "فيه تعديلات لسه ما اتحفظتش"; };
@@ -473,8 +498,15 @@ $("addEp").onclick = () => {
   touch(); renderEps();
 };
 $("stabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = +b.dataset.tab; renderSide(); });
-$("days").addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (!b || b.dataset.open === curId || !confirmLeave()) return; openDay(b.dataset.open); });
-$("newDay").onclick = () => { if (confirmLeave()) newDay(tab); };
+$("days").addEventListener("click", e => {
+  const nb = e.target.closest("[data-new]");
+  if (nb) { if (confirmLeave()) { tab = +nb.dataset.new; newDay(tab); $("dayArea").scrollIntoView({ behavior: "smooth" }); } return; }
+  const b = e.target.closest("[data-open]"); if (!b || b.dataset.open === curId || !confirmLeave()) return;
+  openDay(b.dataset.open); $("dayArea").scrollIntoView({ behavior: "smooth" });
+});
+$("newDay").onclick = () => { if (confirmLeave()) { newDay(tab); $("dayArea").scrollIntoView({ behavior: "smooth" }); } };
+// back to the studios only (after a day is deleted)
+function closeDay() { curId = null; model = null; editing = true; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- save ---------- */
@@ -498,7 +530,7 @@ async function deleteDay(noEpisodesLeft) {
   const n = (s.eps || []).length;
   if (!confirm((noEpisodesLeft ? "اليوم ده مبقاش فيه حلقات.\n\n" : "") + "تحذف " + label(s) + (s.date ? " (" + s.date.split("-").reverse().join("/") + ")" : "") +
     " كله، بحلقاته المتسجّلة (" + n + ") وسجل تغييراته؟\nالحذف نهائي ومش بيترجع.")) return;
-  try { await deleteDoc(doc(db, "shoots", id)); dirty = false; newDay(s.studio); }
+  try { await deleteDoc(doc(db, "shoots", id)); dirty = false; closeDay(); }
   catch (err) { alert("معرفتش أحذف اليوم: " + (err.code || err.message)); }
 }
 $("delDay").onclick = () => deleteDay(false);
@@ -571,7 +603,7 @@ $("save").onclick = async () => {
     setTimeout(() => { $("save").textContent = "💾 حفظ اليوم"; }, 2000);
   } catch (err) {
     if (err.code === "exists") { alert("استوديو " + m.studio + " · Day" + pad(m.day) + " اتسجّل قبل كده. افتحه من «أيام التصوير» وكمّل عليه."); return; }
-    if (err.code === "gone") { alert("اليوم ده اتحذف وإنت فاتحه، فالحفظ ما تمّش."); dirty = false; newDay(m.studio); return; }
+    if (err.code === "gone") { alert("اليوم ده اتحذف وإنت فاتحه، فالحفظ ما تمّش."); dirty = false; closeDay(); return; }
     if (err.code === "changed") { keepMineOnLatest(id, err.latest, eps); return; }
     alert(err.code === "permission-denied" ? "مش مسموح لحسابك يحفظ في سجل التصوير. كلّم الأدمن." : "الحفظ ما تمّش (" + (err.code || err.message) + "). اتأكد من النت وجرّب تاني.");
   } finally {
@@ -610,19 +642,13 @@ onAuthStateChanged(auth, async u => {
   let first = true;
   stopShoots = onSnapshot(collection(db, "shoots"), snap => {
     shoots = {}; snap.docs.forEach(d => { shoots[d.id] = d.data(); });
-    if (first) {                      // open on the latest saved day (to read); a new day only when there is none yet
-      first = false;
-      const ms = x => (x && x.toMillis ? x.toMillis() : 0);
-      const last = Object.keys(shoots).sort((x, y) => (shoots[y].date || "").localeCompare(shoots[x].date || "") || ms(shoots[y].lastAt) - ms(shoots[x].lastAt))[0];
-      if (last) openDay(last); else newDay(tab);
-      return;
-    }
+    if (first) { first = false; render(); return; }     // the page opens on the studios; a day opens when it's picked (or «يوم تصوير جديد»)
     // someone else saved the day open here while it has unsaved changes: say so now, not only at save time
     if (dirty && curId && shoots[curId] && stampOf(shoots[curId]) !== openedStamp && shoots[curId].lastByUid !== me.uid) {
       $("conflict").textContent = "⚠️ " + (shoots[curId].lastBy || "حد تاني") + " حفظ اليوم ده دلوقتي. لما تدوس «حفظ اليوم» هفتحلك آخر نسخة وأضيف عليها الحلقات الجديدة اللي كتبتها.";
       $("conflict").hidden = false;
     }
-    if (!dirty && curId && shoots[curId]) openDay(curId); else { renderSide(); if (!curId) renderHead(); else { const s = shoots[curId]; $("mLast").textContent = s ? fmtWho(s.lastBy, s.lastAt) : "—"; } }
+    if (!dirty && curId && shoots[curId]) openDay(curId); else { renderSide(); if (!curId) { if (model) renderHead(); } else { const s = shoots[curId]; $("mLast").textContent = s ? fmtWho(s.lastBy, s.lastAt) : "—"; } }
   }, err => alert("مقدرتش أحمّل سجل التصوير (" + (err.code || err.message) + ")."));
 });
 
