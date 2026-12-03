@@ -43,7 +43,11 @@ body.ro-subs [data-del]{display:none!important}
 </head>
 <body>
 
-<div id="login">
+<!-- while the sign-in is being checked: «جاري التحميل…» instead of the login box flashing on every page change -->
+<style>#bootload{text-align:center;margin:30vh auto 0;color:#4a5562;font-size:15px}
+body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{display:none}</style>
+<div id="bootload">جاري التحميل…</div>
+<div id="login" hidden>
   <h2 style="margin-top:0;text-align:center">تسجيل الدخول</h2>
   <form id="lf">
     <input id="lu" placeholder="اسم المستخدم" dir="ltr" value="admin" autocapitalize="none">
