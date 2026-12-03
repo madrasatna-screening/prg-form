@@ -130,6 +130,11 @@
   #sheet.pdfmode{margin:0;box-shadow:none;width:auto;min-height:0;padding:0}
   #sheet.pdfmode input,#sheet.pdfmode select{display:none!important}
   #sheet.pdfmode .pv{display:inline;font-size:10pt}
+  /* the header boxes in the PDF: each value sits where it sits on screen (Arabic on the right, the rest on the left, times centred) */
+  #sheet.pdfmode .f .pv{display:block;flex:1 1 auto;min-width:0;padding:0 7px;text-align:left;overflow:hidden;text-overflow:ellipsis}
+  #sheet.pdfmode .f .pv.pvr{text-align:right}
+  #sheet.pdfmode .f .pv.pvt{flex:0 0 24mm;text-align:center}
+  #sheet.pdfmode .f .dfw{display:none!important}
   #sheet.pdfmode .ck .lbl{background:transparent}
   #sheet.pdfmode .notes td .pv{display:block;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #sheet.pdfmode .notes td.desc .pv{white-space:normal;line-height:1.15;font-size:9pt;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -154,6 +159,10 @@
     .sheet{margin:0;box-shadow:none;width:auto;min-height:0;padding:0}
     input,select{display:none!important}
     .pv{display:inline;font-size:10pt}
+    #sheet .f .pv{display:block;flex:1 1 auto;min-width:0;padding:0 7px;text-align:left;overflow:hidden;text-overflow:ellipsis}
+    #sheet .f .pv.pvr{text-align:right}
+    #sheet .f .pv.pvt{flex:0 0 24mm;text-align:center}
+    #sheet .f .dfw{display:none!important}
     .ck .lbl{background:transparent}
     .notes td .pv{display:block;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .notes td.desc .pv{white-space:normal;line-height:1.15;font-size:9pt;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -594,6 +603,8 @@
     const s = document.createElement("span");
     s.className = "pv";
     if(el.classList.contains("ar")) s.style.direction = "rtl";
+    if(el.classList.contains("ar") || el.closest(".prog")) s.classList.add("pvr");   // right-aligned on screen → right-aligned in the PDF
+    if(el.classList.contains("time")) s.classList.add("pvt");
     el.after(s);
     el._pv = s;
   });
