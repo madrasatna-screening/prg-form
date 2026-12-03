@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة الأدمن – PRG</title>
+<title>التسليمات</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#eef0f3;color:#111}
@@ -15,6 +15,7 @@
   .card{background:#fff;border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
   label{font-size:13px;font-weight:600;display:block;margin-bottom:3px}
+  textarea{width:100%;padding:8px;border:1px solid #9aa4b0;border-radius:6px;font:inherit;font-size:14px;line-height:1.6;resize:vertical}
   input,select{padding:8px;border:1px solid #9aa4b0;border-radius:6px;font:inherit;font-size:14px;min-width:150px}
   table{border-collapse:collapse;width:100%;font-size:13px}
   th,td{border:1px solid #d0d5db;padding:6px 8px;text-align:right;white-space:nowrap}
@@ -28,12 +29,14 @@
   #login input{width:100%;margin-bottom:10px}
   .sum a{color:#1f5fbf;cursor:pointer;text-decoration:underline}
   [hidden]{display:none!important}
+/* «التسليمات» for the Senior Producer: he edits the delivery data, but never deletes */
+body.ro-subs [data-del]{display:none!important}
 </style>
 </head>
 <body>
 
 <div id="login">
-  <h2 style="margin-top:0;text-align:center">دخول الأدمن</h2>
+  <h2 style="margin-top:0;text-align:center">تسجيل الدخول</h2>
   <form id="lf">
     <input id="lu" placeholder="اسم المستخدم" dir="ltr" value="admin" autocapitalize="none">
     <input id="lp" type="password" placeholder="الباسورد" dir="ltr">
@@ -45,24 +48,26 @@
 <div id="app" hidden>
   <header>
     <h1>لوحة الأدمن – تسليمات الحلقات</h1>
-    <a class="btn" href="index.html">الاستمارة</a>
     <button class="btn" id="out">تسجيل خروج</button>
   </header>
   <main>
-    <div class="tabs">
+    <div class="tabs" id="tabsBar">
       <button class="btn on" data-tab="subs">التسليمات</button>
       <button class="btn" data-tab="users">المستخدمين</button>
+      <button class="btn" data-tab="lists">القوائم</button>
     </div>
 
     <section id="tab-subs">
       <div class="card">
         <div class="row">
-          <div><label>الشهر</label><input type="month" id="fm"></div>
+          <div><label>من تاريخ</label><input type="date" id="ff"></div>
+          <div><label>إلى تاريخ</label><input type="date" id="fto"></div>
           <div><label>المستخدم</label><select id="fu"><option value="">الكل</option></select></div>
           <div><label>بحث</label><input id="fq" placeholder="كود / منتج / مقدم"></div>
-          <button class="btn" id="fall">كل الشهور</button>
-          <button class="btn" id="reload">تحديث</button>
-          <button class="btn p" id="csv">تصدير CSV</button>
+          <div><label>الحالة</label><select id="fs"><option value="">الكل</option><option value="submitted">تم التسليم</option><option value="changes">فيها ملاحظات</option><option value="fixed">تم التعديل</option><option value="approved">صالحة للإذاعة</option></select></div>
+          <div><label>عدد المراجعات</label><select id="fr"><option value="">الكل</option><option value="0">من غير مراجعة</option><option value="1">مراجعة واحدة</option><option value="2">مراجعتين</option><option value="3">3 فأكتر</option></select></div>
+          <button class="btn" id="fall">كل التواريخ</button>
+          <button class="btn p" id="csv">⬇️ تنزيل Excel</button>
         </div>
         <div class="msg" id="sm"></div>
       </div>
@@ -78,17 +83,42 @@
         <form id="uf" class="row" style="margin-top:8px">
           <div><label>اسم المستخدم (إنجليزي)</label><input id="nu" dir="ltr" autocapitalize="none" placeholder="ahmed"></div>
           <div><label>الباسورد (6 حروف على الأقل)</label><input id="np" dir="ltr"></div>
-          <div><label>الاسم بالعربي (بيظهر في خانة المنتج)</label><input id="nn" placeholder="أحمد ضياء"></div>
+          <div><label>الاسم بالعربي (بيظهر في الاستمارة)</label><input id="nn" placeholder="أحمد ضياء"></div>
+          <div><label>الدور</label><select id="nr"><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option></select></div>
           <button class="btn p" type="submit">إضافة</button>
         </form>
         <div class="msg" id="um"></div>
         <div class="msg">لو الاسم موجود قبل كده وكان موقوف، اكتب نفس باسورده وهيتفعّل تاني. أول ما المستخدم يدخل بالباسورد اللي إنت كتبته، الاستمارة هتطلب منه يغيّره.</div>
       </div>
-      <div class="card"><b>المستخدمين المفعّلين</b>
+      <div class="card"><b>المستخدمين المفعّلين</b> <span id="uc"></span>
+        <div class="row" style="margin:8px 0"><div><label>عرض</label><select id="ufil"><option value="">الكل</option><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option></select></div></div>
         <div class="scroll"><table id="ut"></table></div>
         <div class="msg">لتغيير باسورد مستخدم: امسحه من Firebase Console (Authentication ← Users)، وأضفه هنا من جديد.</div>
       </div>
     </section>
+
+    <section id="tab-lists" hidden>
+      <div class="card">
+        <b>القوائم المنسدلة</b>
+        <div class="msg">اللي تحفظه هنا بيوصل لكل الناس على طول، في استمارة التسليم وفي سجل التصوير. اكتب كل اختيار في سطر لوحده.</div>
+        <div class="row" style="align-items:flex-start;margin-top:8px">
+          <div style="flex:1 1 280px"><label>المخرجين (سجل التصوير)</label><textarea id="lsDir" rows="8"></textarea></div>
+        </div>
+        <div class="row" style="align-items:flex-start;margin-top:8px">
+          <div style="flex:1 1 280px"><label>المقدمين</label><textarea id="lsPres" rows="16"></textarea></div>
+        </div>
+        <button class="btn p" id="lsSave" style="margin-top:8px">حفظ المقدمين والمخرجين</button>
+        <div class="msg" id="lsm"></div>
+      </div>
+      <div class="card">
+        <b>البرامج وشكل الكود</b>
+        <div class="msg">كل برنامج (القايمة الرئيسية) ليه قايمتين تحته: <b>فرعي 1</b> و<b>فرعي 2</b> (زي الصف والمادة، أو اسم البرنامج والموسم)، وشكل للكود اللي بيتكتب أوتوماتيك في الاستمارة. أي تعديل هنا بيتحفظ على طول ويوصل للكل.</div>
+        <div class="scroll" style="margin-top:8px"><table id="pgt"></table></div>
+        <button class="btn p" id="pgAdd" style="margin-top:8px">➕ برنامج جديد</button>
+        <div class="msg" id="pgm"></div>
+      </div>
+    </section>
+
   </main>
 </div>
 
@@ -96,8 +126,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, getDocs, doc, setDoc, deleteDoc, serverTimestamp }
+import { getFirestore, collection, query, orderBy, limit, getDocs, getDoc, onSnapshot, doc, setDoc, updateDoc, deleteDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBR-MeJoQ1MAIATbB9rW5ut14VXjixpM_c",
@@ -128,14 +159,29 @@ $("lf").addEventListener("submit", async e => {
 });
 $("out").onclick = () => signOut(auth);
 
+// a senior account that opens a page it doesn't have goes to its own first page
+const HOME = { sproducer: "dashboard.html", sscreener: "dashboard.html?p=review" };
+let myName = "الأدمن";
+async function roleOfUser(u) {
+  if (!u) return "";
+  if (u.email === ADMIN) { myName = "الأدمن"; return "admin"; }
+  try { const a = await getDoc(doc(db, "allowed", u.uid)); const x = a.exists() ? a.data() : {}; myName = (x.displayName || u.email.split("@")[0]).trim(); return x.role || "producer"; } catch (e) { return ""; }
+}
 onAuthStateChanged(auth, async u => {
-  if (u && u.email === ADMIN) {
+  const role = await roleOfUser(u);
+  if (auth.currentUser !== u) return;
+  // the admin opens both pages; the Senior Producer opens «التسليمات» only
+  if (u && (role === "admin" || (role === "sproducer" && SECTION === "subs"))) {
+    document.body.classList.toggle("ro-subs", role !== "admin");
     $("login").hidden = true; $("app").hidden = false;
-    if (!$("fm").value) $("fm").value = monthOf(new Date());
-    try { await loadSubs(); } catch (err) { $("sm").textContent = "مقدرتش أحمّل التسليمات: " + (err.code || err.message); }
+    if (!$("ff").value && !$("fto").value) $("ff").value = monthOf(new Date()) + "-01";   // opens on this month
+    startSubs();
+    document.querySelector('[data-tab="' + IN_SECTION[0] + '"]').click();   // the first tab of this page
   } else if (u) {
-    $("lm").textContent = "الحساب ده مش أدمن."; await signOut(auth);
+    if (HOME[role]) { location.replace(HOME[role]); return; }
+    $("lm").textContent = "الصفحة دي مش ضمن صلاحيات الحساب ده."; await signOut(auth);
   } else {
+    if (subsUnsub) { subsUnsub(); subsUnsub = null; }
     $("app").hidden = true; $("login").hidden = false;
   }
 });
@@ -145,28 +191,101 @@ document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click",
   document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
   $("tab-subs").hidden = b.dataset.tab !== "subs";
   $("tab-users").hidden = b.dataset.tab !== "users";
+  $("tab-lists").hidden = b.dataset.tab !== "lists";
+  if (b.dataset.tab === "lists") loadLists();
   if (b.dataset.tab === "users") loadUsers();
 }));
+/* two pages in one file: «📋 التسليمات» (admin.html) and «⚙️ الإدارة» (admin.html?p=manage: users and lists) */
+const SECTION = new URLSearchParams(location.search).get("p") === "manage" ? "manage" : "subs";
+const IN_SECTION = { subs: ["subs"], manage: ["users", "lists"] }[SECTION];
+document.querySelectorAll("[data-tab]").forEach(b => b.hidden = !IN_SECTION.includes(b.dataset.tab));
+$("tabsBar").hidden = IN_SECTION.length < 2;
+if (SECTION === "manage") document.title = document.title.replace("التسليمات", "الإعدادات");
 
-/* ---------- submissions ---------- */
-async function loadSubs() {
+/* ---------- submissions (live: the list updates by itself, no refresh button) ---------- */
+let subsUnsub = null, subsReadyDone;
+const subsReady = new Promise(r => subsReadyDone = r);
+function startSubs() {
+  if (subsUnsub) return;
   $("sm").textContent = "جاري التحميل…";
-  const snap = await getDocs(query(collection(db, "submissions"), orderBy("ts", "desc"), limit(5000)));
-  all = snap.docs.map(d => { const x = d.data(); return { id: d.id, ...x, date: x.ts?.toDate?.() || null }; });
-  const cur = $("fu").value;
-  const names = [...new Set(all.map(r => r.username))].sort();
-  $("fu").innerHTML = '<option value="">الكل</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
-  $("fu").value = names.includes(cur) ? cur : "";
+  subsUnsub = onSnapshot(query(collection(db, "submissions"), orderBy("ts", "desc"), limit(5000)), snap => {
+    all = snap.docs.map(d => { const x = d.data(); return { id: d.id, ...x, date: x.ts?.toDate?.() || null }; });
+    const cur = $("fu").value;
+    const names = [...new Set(all.map(r => r.username))].sort();
+    $("fu").innerHTML = '<option value="">الكل</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+    $("fu").value = names.includes(cur) ? cur : "";
+    render();
+    subsReadyDone();
+    openFromLink();
+  }, err => { $("sm").textContent = "مقدرتش أحمّل التسليمات: " + (err.code || err.message); });
+}
+async function loadSubs() { startSubs(); await subsReady; }
+
+/* opened from "متابعة الحلقات" with ?code=…: show that episode and its history */
+const LINK_CODE = new URLSearchParams(location.search).get("code"), LINK_TERM = new URLSearchParams(location.search).get("term");
+let linkDone = false;
+function openFromLink() {
+  if (!LINK_CODE || linkDone) return;
+  linkDone = true;
+  history.replaceState(null, "", location.pathname);
+  $("ff").value = ""; $("fto").value = ""; $("fu").value = ""; $("fs").value = ""; $("fr").value = ""; $("fq").value = LINK_CODE;
   render();
+  // the same code can exist in more than one term: open the one of that term
+  const hit = all.find(r => r.code === LINK_CODE && (!LINK_TERM || (r.term || "التيرم الأول") === LINK_TERM)) || all.find(r => r.code === LINK_CODE);
+  if (hit) showLog(hit.id).catch(() => {});
 }
 function filtered(withUser) {
-  const m = $("fm").value, u = $("fu").value, q = $("fq").value.trim().toLowerCase();
+  const u = $("fu").value, q = $("fq").value.trim().toLowerCase();
+  const from = $("ff").value ? new Date($("ff").value + "T00:00:00") : null, to = $("fto").value ? new Date($("fto").value + "T23:59:59.999") : null;
   return all.filter(r => {
-    if (m && monthOf(r.date) !== m) return false;
+    if ((from || to) && !r.date) return false;
+    if (from && r.date < from) return false;
+    if (to && r.date > to) return false;
     if (withUser && u && r.username !== u) return false;
     if (q && ![r.code, r.producer, r.presenter, r.username].join(" ").toLowerCase().includes(q)) return false;
+    const fs = $("fs").value, fr = $("fr").value;
+    if (fs && (r.status || "submitted") !== fs) return false;
+    if (fr !== "" && (fr === "3" ? (r.round || 0) < 3 : (r.round || 0) !== +fr)) return false;
     return true;
   });
+}
+/* minutes from the first delivery to the "approved" review */
+function durMin(r) {
+  if (r.status !== "approved") return null;
+  const end = r.lastReviewedAt?.toDate?.(), h0 = (r.history || [])[0];
+  const st = h0 ? new Date(h0.at?.toDate ? h0.at.toDate() : h0.at) : r.date;
+  if (!end || !st || isNaN(st)) return null;
+  const m = Math.round((end - st) / 60000);
+  return m < 0 ? null : m;
+}
+function fmtMin(m) {
+  if (m == null) return "";
+  const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
+  return d ? d + " يوم" + (h ? " و" + h + " ساعة" : "") : h ? h + " ساعة" + (mm ? " و" + mm + " دقيقة" : "") : mm + " دقيقة";
+}
+const ST = { submitted: "تم التسليم", changes: "فيها ملاحظات", fixed: "تم التعديل", approved: "صالحة للإذاعة" };
+const ORD = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"];
+async function showLog(id) {
+  const r = all.find(x => x.id === id); if (!r) return;
+  const ns = (await getDocs(collection(db, "submissions", id, "notes"))).docs.map(d => ({ id: d.id, ...d.data(), t: d.data().ts?.toMillis?.() || 0 }));
+  const ev = [];
+  (r.history || []).forEach(h => ev.push({ t: h.at, html: `📤 <b>التسليم ${ORD[h.n - 1] || h.n}</b> من ${esc(r.username)}` }));
+  if (!(r.history || []).length) ev.push({ t: r.date ? r.date.getTime() : 0, html: `📤 <b>التسليم الأول</b> من ${esc(r.username)} (قبل تفعيل السجل التفصيلي، إجمالي الحفظات: ${esc(r.prints || 1)})` });
+  ns.filter(n => n.kind === "round").forEach(n => {
+    const notes = ns.filter(x => x.kind === "note" && x.round === n.round).sort((p, q) => p.t - q.t);
+    ev.push({ t: n.t, html: `👁️ <b>المشاهدة ${ORD[n.round - 1] || n.round}</b> — ${esc(n.byName)} — ` + (n.result === "approved" ? "✅ صالحة للإذاعة" : "❌ فيها ملاحظات")
+      + (notes.length ? "<ul>" + notes.map(x => `<li>${x.tc ? '<span dir="ltr">' + esc(x.tc) + "</span> — " : "<i>عامة</i> — "}${esc(x.text)}${x.cats && x.cats.length ? " [" + esc(x.cats.join("، ")) + "]" : ""}${x.done ? " ✔ تم" : ""}</li>`).join("") + "</ul>" : "") });
+  });
+  // fixes by the Senior Screener / the admin from «الرقابة», and the last data edit by the Senior Producer
+  (r.audit || []).forEach(x => ev.push({ t: x.at, html: `🛠️ ${esc(x.what)} — <b>${esc(x.by)}</b>` }));
+  if (r.editedBy && r.editedAt) ev.push({ t: r.editedAt.toMillis ? r.editedAt.toMillis() : 0, html: `✏️ <b>${esc(r.editedBy)}</b> عدّل بيانات التسليم (آخر تعديل)` });
+  ev.sort((p, q) => p.t - q.t);
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;display:flex;align-items:center;justify-content:center";
+  box.innerHTML = `<div style="background:#fff;border-radius:10px;max-width:760px;width:94vw;max-height:86vh;overflow:auto;padding:16px;direction:rtl"><div style="display:flex;justify-content:space-between;gap:10px"><b dir="ltr">${esc(r.code)}</b><button class="btn">إغلاق</button></div><p>الحالة: <b>${esc(ST[r.status] || ST.submitted)}</b></p>`
+    + ev.map(e => `<div style="border-top:1px solid #ddd;padding:8px 0"><small style="color:#666">${e.t ? esc(new Date(e.t).toLocaleString("en-GB")) : ""}</small><div>${e.html}</div></div>`).join("") + "</div>";
+  box.onclick = x => { if (x.target === box || x.target.tagName === "BUTTON") box.remove(); };
+  document.body.appendChild(box);
 }
 function render() {
   const base = filtered(false), counts = {};
@@ -176,28 +295,72 @@ function render() {
     + names.map(n => `<tr><td><a data-u="${esc(n)}">${esc(n)}</a></td><td>${counts[n]}</td></tr>`).join("")
     + `<tr><th>الإجمالي</th><th>${base.length}</th></tr>`;
   const rows = filtered(true);
-  $("tb").innerHTML = "<tr><th>التاريخ</th><th>المستخدم</th><th>القناة</th><th>البرنامج</th><th>الصف</th><th>المادة</th><th>الحلقة</th><th>الكود</th><th>المنتج</th><th>المقدم</th><th>التيرم</th><th>طباعات</th><th></th></tr>"
-    + rows.map(r => `<tr><td>${esc(fmt(r.date))}</td><td>${esc(r.username)}</td><td>${esc(r.channel)}</td><td>${esc(r.programType)}</td><td>${esc(r.grade)}</td><td>${esc(r.subject)}</td><td>${esc(r.episode)}</td><td dir="ltr">${esc(r.code)}</td><td>${esc(r.producer)}</td><td>${esc(r.presenter)}</td><td>${esc(r.term)}</td><td>${esc(r.prints || 1)}</td><td><button class="btn d" data-del="${esc(r.id)}">مسح</button></td></tr>`).join("");
-  $("sm").textContent = rows.length + " تسليم";
+  $("tb").innerHTML = "<tr><th>التاريخ</th><th>المستخدم</th><th>الكود</th><th>المقدم</th><th>التيرم</th><th>التسليمات</th><th>الحالة</th><th>المراجعات</th><th>المدة لحد الاعتماد</th><th></th></tr>"
+    + rows.map(r => `<tr><td dir="ltr">${esc(fmt(r.date))}</td><td>${esc(r.username)}</td><td dir="ltr">${esc(r.code)}</td><td>${esc(r.presenter)}</td><td>${esc(r.term)}</td><td>${esc(r.prints || 1)}</td><td>${esc(ST[r.status] || ST.submitted)}</td><td>${esc(r.round || 0)}</td><td>${esc(fmtMin(durMin(r)))}</td><td><button class="btn p" data-log="${esc(r.id)}">السجل</button> <button class="btn" data-edit="${esc(r.id)}">تعديل</button> <button class="btn d" data-del="${esc(r.id)}">حذف</button></td></tr>`).join("");
+  const ap = rows.filter(r => r.status === "approved"), ms = ap.map(durMin).filter(m => m != null);
+  $("sm").textContent = rows.length + " تسليم" + (ap.length ? " — " + ap.length + " صالحة للإذاعة، متوسط عدد المراجعات لكل حلقة: " + (ap.reduce((s, r) => s + (r.round || 0), 0) / ap.length).toFixed(1)
+    + (ms.length ? "، متوسط المدة لحد الاعتماد: " + fmtMin(Math.round(ms.reduce((s, m) => s + m, 0) / ms.length)) : "") : "");
 }
-["fm", "fu", "fq"].forEach(id => $(id).addEventListener("input", render));
-$("fall").onclick = () => { $("fm").value = ""; render(); };
-$("reload").onclick = () => loadSubs().catch(err => $("sm").textContent = "خطأ: " + (err.code || err.message));
+["ff", "fto", "fu", "fq", "fs", "fr"].forEach(id => $(id).addEventListener("input", render));
+$("fall").onclick = () => { $("ff").value = ""; $("fto").value = ""; render(); };
 $("sum").addEventListener("click", e => { const a = e.target.closest("a[data-u]"); if (a) { $("fu").value = a.dataset.u; render(); } });
 $("tb").addEventListener("click", async e => {
+  const lg = e.target.closest("[data-log]");
+  if (lg) { try { await showLog(lg.dataset.log); } catch (err) { alert("معرفتش أجيب السجل: " + (err.code || err.message)); } return; }
+  const ed = e.target.closest("[data-edit]"); if (ed) { editSub(ed.dataset.edit); return; }
   const b = e.target.closest("[data-del]"); if (!b) return;
-  if (!confirm("تمسح التسليم ده؟")) return;
-  try { await deleteDoc(doc(db, "submissions", b.dataset.del)); await loadSubs(); }
-  catch (err) { alert("معرفتش أمسح: " + (err.code || err.message)); }
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "تأكيد الحذف؟"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "حذف"; } }, 4000); return; }
+  b.disabled = true; b.textContent = "جاري الحذف…";
+  try {
+    const sid = b.dataset.del;
+    for (const part of ["notes", "attachments"]) {
+      const qs = await getDocs(collection(db, "submissions", sid, part));
+      await Promise.all(qs.docs.map(d => deleteDoc(d.ref)));
+    }
+    await deleteDoc(doc(db, "submissions", sid)); await loadSubs();
+  }
+  catch (err) { b.disabled = false; b.textContent = "حذف"; delete b.dataset.armed; $("sm").textContent = "معرفتش أحذف: " + (err.code || err.message); }
 });
+function editSub(id) {
+  const r = all.find(x => x.id === id); if (!r) return;
+  const opt = (list, cur) => { const l = list.slice(); if (cur && !l.includes(cur)) l.push(cur); return l.map(o => '<option' + (o === cur ? " selected" : "") + ">" + esc(o) + "</option>").join(""); };
+  const rd = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "";
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;display:flex;align-items:center;justify-content:center";
+  box.innerHTML = '<div style="background:#fff;border-radius:10px;max-width:520px;width:94vw;max-height:90vh;overflow:auto;padding:16px;direction:rtl">'
+    + '<div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:10px"><b dir="ltr">' + esc(r.code) + '</b><button class="btn" data-x="1">إغلاق</button></div>'
+    + '<div style="display:grid;gap:10px">'
+    + '<div><label>القناة</label><select id="ed_channel" style="width:100%">' + opt(["مدرستنا 1", "مدرستنا 2", "مدرستنا 3"], r.channel) + '</select></div>'
+    + '<div><label>التيرم</label><select id="ed_term" style="width:100%"><option value="">—</option>' + opt(["التيرم الأول", "التيرم الثاني", "الصيف"], r.term) + '</select></div>'
+    + '<div><label>المنتج</label><input id="ed_producer" style="width:100%" value="' + esc(r.producer) + '"></div>'
+    + '<div><label>المقدم</label><input id="ed_presenter" style="width:100%" value="' + esc(r.presenter) + '"></div>'
+    + '<div><label>تاريخ الاستلام</label><input type="date" id="ed_recv" style="width:100%" value="' + esc(rd(r.receivingDate)) + '"></div>'
+    + '<div><label>تاريخ الإذاعة</label><input type="date" id="ed_bc" style="width:100%" value="' + esc(rd(r.broadcastDate)) + '"></div>'
+    + '<div class="msg" id="ed_msg"></div>'
+    + '<button class="btn p" data-save="1">حفظ التعديل</button>'
+    + '</div></div>';
+  box.onclick = async x => {
+    if (x.target === box || x.target.dataset.x) { box.remove(); return; }
+    if (!x.target.dataset.save) return;
+    const v = k => box.querySelector("#ed_" + k).value.trim(), msg = box.querySelector("#ed_msg");
+    const nv = { channel: v("channel"), term: v("term"), producer: v("producer"), presenter: v("presenter"), receivingDate: v("recv"), broadcastDate: v("bc") };
+    // who edited: the admin keeps its old mark; the Senior Producer's edits carry his name
+    const upd = Object.assign({}, nv, auth.currentUser.email === ADMIN ? { editedByAdmin: serverTimestamp() } : { editedBy: myName, editedAt: serverTimestamp() });
+    if (r.form) { upd["form.channel"] = nv.channel; upd["form.term"] = nv.term; upd["form.producer"] = nv.producer; upd["form.presenter"] = nv.presenter; upd["form.recvDate"] = nv.receivingDate; upd["form.bcDate"] = nv.broadcastDate; }
+    x.target.disabled = true; msg.className = "msg"; msg.textContent = "جاري الحفظ…";
+    try { await updateDoc(doc(db, "submissions", id), upd); box.remove(); await loadSubs(); }
+    catch (err) { x.target.disabled = false; msg.className = "msg err"; msg.textContent = "معرفتش أحفظ: " + (err.code || err.message); }
+  };
+  document.body.appendChild(box);
+}
 $("csv").onclick = () => {
   const rows = filtered(true), q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const head = ["التاريخ","المستخدم","القناة","نوع البرنامج","الصف","المادة","رقم الحلقة","الكود","المنتج","المقدم","التيرم","تاريخ الاستلام","تاريخ الإذاعة","عدد الطباعات"];
+  const head = ["التاريخ","المستخدم","القناة","نوع البرنامج","الصف","المادة","رقم الحلقة","الكود","المنتج","المقدم","التيرم","تاريخ الاستلام","تاريخ الإذاعة","عدد الطباعات","الحالة","عدد المشاهدات","المدة لحد الاعتماد (دقيقة)"];
   const lines = [head.map(q).join(",")].concat(rows.map(r =>
-    [fmt(r.date), r.username, r.channel, r.programType, r.grade, r.subject, r.episode, r.code, r.producer, r.presenter, r.term, r.receivingDate, r.broadcastDate, r.prints || 1].map(q).join(",")));
+    [fmt(r.date), r.username, r.channel, r.programType, r.grade, r.subject, r.episode, r.code, r.producer, r.presenter, r.term, r.receivingDate, r.broadcastDate, r.prints || 1, ST[r.status] || "", r.round || 0, durMin(r) ?? ""].map(q).join(",")));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
-  a.download = "submissions_" + ($("fm").value || "all") + ".csv";
+  a.download = "submissions_" + (($("ff").value || $("fto").value) ? ($("ff").value || "start") + "_to_" + ($("fto").value || "now") : "all") + ".csv";
   document.body.appendChild(a); a.click(); a.remove();
 };
 
@@ -205,15 +368,87 @@ $("csv").onclick = () => {
 async function loadUsers() {
   const snap = await getDocs(collection(db, "allowed"));
   const list = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => String(a.username).localeCompare(b.username));
-  $("ut").innerHTML = "<tr><th>المستخدم</th><th>الاسم</th><th>غيّر الباسورد المؤقت؟</th><th></th></tr>"
-    + list.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName || "")}</td><td>${u.mustChange ? "لسه" : "أيوه"}</td><td><button class="btn d" data-stop="${esc(u.uid)}">إيقاف</button></td></tr>`).join("");
+  USERS = Object.fromEntries(list.map(u => [u.uid, u]));
+  const f = $("ufil").value, shown = f ? list.filter(u => roleOf(u) === f) : list;
+  $("uc").textContent = "(" + shown.length + ")";
+  $("ut").innerHTML = "<tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>غيّر الباسورد المؤقت؟</th><th></th></tr>"
+    + shown.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName || "")}</td><td>${esc(ROLE_NAMES[roleOf(u)])}</td><td>${u.mustChange ? "لسه" : "أيوه"}</td><td><button class="btn" data-uedit="${esc(u.uid)}">تعديل</button> <button class="btn d" data-stop="${esc(u.uid)}">إيقاف</button></td></tr>`).join("");
 }
+$("ufil").addEventListener("change", loadUsers);
+/* the role is shown as text in the table; it changes only from «تعديل», with a save button and a confirmation */
+const ROLE_NAMES = { producer: "Post Producer", library: "Screener", shoot: "Producer", sproducer: "Senior Producer", sscreener: "Senior Screener" };
+const roleOf = u => ROLE_NAMES[u.role] ? u.role : "producer";
 $("ut").addEventListener("click", async e => {
+  const ue = e.target.closest("[data-uedit]"); if (ue) { editUser(ue.dataset.uedit); return; }
   const b = e.target.closest("[data-stop]"); if (!b) return;
   if (!confirm("توقف المستخدم ده؟ هيفضل حسابه موجود بس مش هيقدر يسجّل تسليمات.")) return;
   try { await deleteDoc(doc(db, "allowed", b.dataset.stop)); await loadUsers(); }
   catch (err) { alert("خطأ: " + (err.code || err.message)); }
 });
+/* edit a user: the Arabic name, and a new temporary password (for someone who forgot theirs) */
+let USERS = {};
+const setPassword = httpsCallable(getFunctions(app, "europe-west1"), "adminSetPassword");
+function editUser(uid) {
+  const u = USERS[uid]; if (!u) return;
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;display:flex;align-items:center;justify-content:center";
+  box.innerHTML = '<div style="background:#fff;border-radius:10px;max-width:460px;width:94vw;padding:16px;direction:rtl">'
+    + '<div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:12px"><b dir="ltr">' + esc(u.username) + '</b><button class="btn" data-x="1">إغلاق</button></div>'
+    + '<label>الاسم بالعربي (بيظهر في خانة المنتج)</label>'
+    + '<div class="row" style="flex-wrap:nowrap"><input id="eu_name" style="flex:1;min-width:0" value="' + esc(u.displayName || "") + '"><button class="btn p" data-savename="1">حفظ الاسم</button></div>'
+    + '<div class="msg" id="eu_nmsg"></div>'
+    + '<hr style="border:0;border-top:1px solid #ddd;margin:14px 0">'
+    + '<label>الدور</label>'
+    + '<div class="row" style="flex-wrap:nowrap"><select id="eu_role" style="flex:1;min-width:0">'
+    + Object.entries(ROLE_NAMES).map(([v, t]) => '<option value="' + v + '"' + (v === roleOf(u) ? " selected" : "") + '>' + t + '</option>').join("")
+    + '</select><button class="btn p" data-saverole="1">حفظ الدور</button></div>'
+    + '<div class="msg" id="eu_rmsg"></div>'
+    + '<hr style="border:0;border-top:1px solid #ddd;margin:14px 0">'
+    + '<label>باسورد مؤقت جديد (لو نسي الباسورد بتاعه)</label>'
+    + '<div class="row" style="flex-wrap:nowrap"><input id="eu_pw" dir="ltr" style="flex:1;min-width:0" placeholder="6 حروف على الأقل" autocomplete="off"><button class="btn p" data-setpw="1">تعيين</button></div>'
+    + '<div class="msg">ابعتله الباسورد ده، وأول ما يدخل بيه هيُطلب منه يغيّره.</div>'
+    + '<div class="msg" id="eu_pmsg"></div></div>';
+  const m = (id, t, ok) => { const el = box.querySelector(id); el.textContent = t; el.className = "msg " + (ok ? "ok" : "err"); };
+  box.onclick = async x => {
+    const t = x.target;
+    if (t === box || t.dataset.x) { box.remove(); return; }
+    if (t.dataset.savename) {
+      const name = box.querySelector("#eu_name").value.trim().replace(/\s+/g, " ");
+      if (!name) return m("#eu_nmsg", "اكتب الاسم.", false);
+      t.disabled = true;
+      try { await updateDoc(doc(db, "allowed", uid), { displayName: name }); m("#eu_nmsg", "✓ اتحفظ. التسليمات القديمة هتفضل بالاسم القديم.", true); loadUsers(); }
+      catch (err) { m("#eu_nmsg", "معرفتش أحفظ: " + (err.code || err.message), false); }
+      t.disabled = false;
+    }
+    if (t.dataset.saverole) {
+      const r = box.querySelector("#eu_role").value;
+      if (r === roleOf(u)) return m("#eu_rmsg", "ده نفس دوره الحالي.", false);
+      if (!confirm("تغيّر دور «" + u.username + "» من «" + ROLE_NAMES[roleOf(u)] + "» لـ «" + ROLE_NAMES[r] + "»؟\nالصفحات اللي بيدخلها هتتغيّر من أول ما يفتح الموقع تاني.")) return;
+      t.disabled = true;
+      try {
+        await updateDoc(doc(db, "allowed", uid), { role: r });
+        // a library account signs reviews with its own name (no shared list of screener names)
+        if (r === "library") await updateDoc(doc(db, "allowed", uid), { viewers: [] });
+        u.role = r; m("#eu_rmsg", "✓ اتغيّر الدور لـ «" + ROLE_NAMES[r] + "».", true); loadUsers();
+      } catch (err) { m("#eu_rmsg", "معرفتش أغيّر الدور: " + (err.code || err.message), false); }
+      t.disabled = false;
+    }
+    if (t.dataset.setpw) {
+      const pw = box.querySelector("#eu_pw").value;
+      if (pw.length < 6) return m("#eu_pmsg", "الباسورد لازم يكون 6 حروف على الأقل.", false);
+      if (!confirm("تغيّر باسورد «" + u.username + "» لباسورد مؤقت جديد؟ الباسورد القديم هيبطل يشتغل.")) return;
+      t.disabled = true; m("#eu_pmsg", "جاري التعيين…", true);
+      try { await setPassword({ uid, password: pw }); m("#eu_pmsg", "✓ اتغيّر. ابعتله الباسورد المؤقت، وهيغيّره أول ما يدخل.", true); box.querySelector("#eu_pw").value = ""; loadUsers(); }
+      catch (err) {
+        const c = String(err.code || "");
+        m("#eu_pmsg", /not-found|internal|unavailable/.test(c) ? "الخدمة دي لسه مش شغالة على السيرفر (محتاجة خطوة التيرمينال)." : "معرفتش أغيّره: " + (c || err.message), false);
+      }
+      t.disabled = false;
+    }
+  };
+  document.body.appendChild(box);
+}
+
 const umsg = (t, ok) => { $("um").textContent = t; $("um").className = "msg " + (ok ? "ok" : "err"); };
 $("uf").addEventListener("submit", async e => {
   e.preventDefault();
@@ -221,6 +456,7 @@ $("uf").addEventListener("submit", async e => {
   if (!/^[a-z0-9._-]{3,30}$/.test(name)) return umsg("اسم المستخدم: حروف إنجليزي صغيرة وأرقام و . _ - بس، من 3 لـ 30 حرف", false);
   if (name === "admin") return umsg("الاسم ده محجوز", false);
   if (pw.length < 6) return umsg("الباسورد لازم يكون 6 حروف على الأقل", false);
+  if (($("nr").value === "library" || $("nr").value === "sscreener") && !$("nn").value.trim()) return umsg("اكتب الاسم بالعربي: ده اللي بيظهر تحت SCREENER وفي رسالة «بتتشاهد مع…»", false);
   try {
     let uid, again = false;
     try { uid = (await createUserWithEmailAndPassword(secAuth, email, pw)).user.uid; }
@@ -228,10 +464,10 @@ $("uf").addEventListener("submit", async e => {
       if (err.code !== "auth/email-already-in-use") throw err;
       uid = (await signInWithEmailAndPassword(secAuth, email, pw)).user.uid; again = true;   // existing user: re-activate
     }
-    await setDoc(doc(db, "allowed", uid), { username: name, displayName: $("nn").value.trim(), createdAt: serverTimestamp(), mustChange: true });
+    await setDoc(doc(db, "allowed", uid), { username: name, displayName: $("nn").value.trim(), role: $("nr").value, createdAt: serverTimestamp(), mustChange: true });
     await signOut(secAuth);
     umsg(again ? "المستخدم اتفعّل تاني" : "المستخدم اتضاف", true);
-    $("nu").value = ""; $("np").value = ""; $("nn").value = "";
+    $("nu").value = ""; $("np").value = ""; $("nn").value = ""; $("nr").value = "producer";
     loadUsers();
   } catch (err) {
     umsg(err.code === "auth/invalid-credential" || err.code === "auth/wrong-password"
@@ -239,6 +475,211 @@ $("uf").addEventListener("submit", async e => {
       : "خطأ: " + (err.code || err.message), false);
   }
 });
+
+/* ---------- screener names = the names of the library accounts (each screener has his own account) ---------- */
+async function readViewers() {
+  const snap = await getDocs(collection(db, "allowed")), set = new Set();
+  snap.docs.forEach(d => { const x = d.data(); if (x.role === "library") { if (x.displayName) set.add(x.displayName.trim()); (x.viewers || []).forEach(n => set.add(n)); } });
+  return { list: [...set].sort((a, b) => a.localeCompare(b, "ar")) };
+}
+
+/* ---------- shared drop-down lists (presenters, programs) ----------
+   kept in settings/lists; the delivery form and the shooting log read them after login */
+const DEF_PRES = ["عمر عادل", "عبدالغني محمد", "سارة مدحت", "ايلاريا عاطف", "رضا سعيد", "ادوارد ايميل", "دينا توفيق", "سامي عبد الله", "خلود اشرف", "غاده رمضان", "احمد طارق", "منار مجدي", "ندى الصفتي", "داليا محمد", "محمد صبحي", "عبد الغني عاشور", "محمد مختار"];
+const DEF_DIR = ["محمد فتوح", "أيمن شاهين", "محمد طه", "عماد عبد الحميد"];
+const DEF_PT = ["دروس المنهج", "النماذج الاسترشادية", "دليل المعلم | Daleel", "أذاكر لأولادي ازاي | Azaker"];
+const lsmsg = (t, ok) => { $("lsm").textContent = t; $("lsm").className = "msg " + (ok ? "ok" : "err"); };
+const lsLines = id => [...new Set($(id).value.split("\n").map(s => s.trim().replace(/\s+/g, " ")).filter(Boolean))];
+async function loadLists() {
+  lsmsg("", true);
+  try {
+    const s = await getDoc(doc(db, "settings", "lists")), x = s.exists() ? s.data() : {};
+    // first time: start from the lists this browser had in the form's "تعديل القوائم"
+    let local = {}; try { local = JSON.parse(localStorage.getItem("prg2_lists_v1") || "{}") || {}; } catch (e) {}
+    const pick = (a, b, c) => (a && a.length ? a : b && b.length ? b : c);
+    $("lsPres").value = pick(x.presenters, local.presenters, DEF_PRES).join("\n");
+    PROGS = (x.programs && x.programs.length ? x.programs.map(normProg) : pick(x.ptypes, local.ptypes, DEF_PT).map(fromLegacy)).filter(Boolean);
+    renderProgs();
+    pgmsg(x.programs && x.programs.length ? "" : "البرامج لسه محفوظة بالشكل القديم. أول ما تعدّل أي برنامج هتتحفظ بالشكل الجديد (الأكواد الحالية مش هتتغيّر).", !!(x.programs && x.programs.length));
+    $("lsDir").value = pick(x.directors, null, DEF_DIR).join("\n");
+    if (!s.exists()) lsmsg("القوائم لسه ما اتحفظتش هنا. راجعها ودوس «حفظ القوائم» عشان توصل للكل.", false);
+  } catch (err) { lsmsg("خطأ: " + (err.code || err.message), false); }
+}
+
+/* ---------- programs editor (settings/lists.programs) ----------
+   the model below is the same as in the delivery form (index.html): keep the two in step */
+const GRADES = {
+  "مدرستنا 1":["الصف الرابع الابتدائي","الصف الخامس الابتدائي","الصف السادس الابتدائي"],
+  "مدرستنا 2":["الصف الأول الإعدادي","الصف الثاني الإعدادي","الصف الثالث الإعدادي"]
+};
+const ALL_GRADES = [].concat(...Object.values(GRADES));
+const SUBJECTS = ["لغة عربية","لغة إنجليزية","دراسات اجتماعية","علوم عربي","علوم إنجليزي","رياضيات عربي","رياضيات إنجليزي"];
+const NMOZG_SUBJECTS = ["لغة فرنسية","لغة ألمانية","علوم فرنساوي","رياضيات فرنساوي","حاسب آلى عربي","حاسب آلى إنجليزي","حاسب آلى فرنساوي","تربية دينية إسلامية","تربية دينية مسيحية","تربية فنية"];
+const GRADE_CODES = {
+  "الصف الرابع الابتدائي":"Pri04","الصف الخامس الابتدائي":"Pri05","الصف السادس الابتدائي":"Pri06",
+  "الصف الأول الإعدادي":"Prep01","الصف الثاني الإعدادي":"Prep02","الصف الثالث الإعدادي":"Prep03"
+};
+const SUBJECT_CODES = {
+  "لغة عربية":"Arabic","لغة إنجليزية":"English","دراسات اجتماعية":"Social",
+  "علوم عربي":"Science_AR","علوم إنجليزي":"Science_EN","رياضيات عربي":"Math_AR","رياضيات إنجليزي":"Math_EN",
+  "لغة فرنسية":"French","لغة ألمانية":"German","علوم فرنساوي":"Science_FR","رياضيات فرنساوي":"Math_FR",
+  "حاسب آلى عربي":"ICT_AR","حاسب آلى إنجليزي":"ICT_EN","حاسب آلى فرنساوي":"ICT_FR",
+  "تربية دينية إسلامية":"Islamic_Religion","تربية دينية مسيحية":"Christian_Religion","تربية فنية":"Art"
+};
+const itemsOf = (names, codes) => names.map(n => codes[n] ? n + " | " + codes[n] : n);
+const STD = { l1:"الصف", i1:itemsOf(ALL_GRADES, GRADE_CODES), l2:"المادة", i2:itemsOf(SUBJECTS, SUBJECT_CODES) };
+const BASE_PTYPES = [
+  Object.assign({}, STD, {name:"دروس المنهج",           tpl:"{1}_{2}_Eps{N}"}),
+  Object.assign({}, STD, {name:"النماذج الاسترشادية",    tpl:"{1}_{2}_Nmozg{N}", i2:itemsOf(SUBJECTS.concat(NMOZG_SUBJECTS), SUBJECT_CODES)}),
+  Object.assign({}, STD, {name:"دليل المعلم",           tpl:"Daleel_{1}_{2}_Eps{N}"}),
+  Object.assign({}, STD, {name:"أذاكر لأولادي ازاي",     tpl:"Azaker_{1}_{2}_Eps{N}"})
+];
+// an older list line "name | prefix": the lessons' lists, code = prefix_grade_subject_Eps01
+function fromLegacy(line){
+  const [n, p] = String(line).split("|").map(x=>x.trim());
+  if(!n) return null;
+  const b = BASE_PTYPES.find(t=>t.name===n);
+  if(b && p===undefined) return b;
+  const ep = b ? (b.tpl.match(/_([A-Za-z]+)\{N\}$/) || [0,"Eps"])[1] : "Eps";
+  return Object.assign({}, b || STD, {name:n, tpl:(p ? p+"_" : "")+"{1}_{2}_"+ep+"{N}"});
+}
+const normProg = p => (p && String(p.name||"").trim()) ? { name:String(p.name).trim(), l1:String(p.l1||""), i1:Array.isArray(p.i1)?p.i1:[],
+                                  l2:String(p.l2||""), i2:Array.isArray(p.i2)?p.i2:[], tpl:String(p.tpl||"{1}_{2}_Eps{N}") } : null;
+const parseItem = x => { const [n, c] = String(x).split("|").map(y=>y.trim()); return {n:n||"", c:c||""}; };
+const itemNames = arr => (arr||[]).map(x=>parseItem(x).n).filter(Boolean);
+const itemCode = (arr, v, fallback) => { const it = (arr||[]).map(parseItem).find(x=>x.n===v); return (it && it.c) || fallback[v] || v; };
+function codeFor(t, v1, v2, ep){
+  const tpl = t.tpl || "{1}_{2}_Eps{N}";
+  if(!ep || (tpl.includes("{1}") && !v1) || (tpl.includes("{2}") && !v2)) return "";
+  const num = String(parseInt(ep,10)||ep).padStart(2,"0");
+  return tpl.replace(/\{1\}/g, ()=>itemCode(t.i1, v1, GRADE_CODES)).replace(/\{2\}/g, ()=>itemCode(t.i2, v2, SUBJECT_CODES)).replace(/\{N\}/g, ()=>num);
+}
+let PROGS = [];
+const pgmsg = (t, ok) => { $("pgm").textContent = t; $("pgm").className = "msg " + (ok ? "ok" : "err"); };
+// the older one-line form ("name | prefix") still read by the shooting log
+function legacyLine(p) {
+  const b = BASE_PTYPES.find(t => t.name === p.name);
+  if (b && b.tpl === p.tpl) return p.name;
+  const m = p.tpl.match(/^(?:([A-Za-z0-9-]+)_)?\{1\}_\{2\}_(Eps|Nmozg)\{N\}$/);
+  return m && m[1] ? p.name + " | " + m[1] : p.name;
+}
+const sampleOf = p => codeFor(p, itemNames(p.i1)[0] || (p.l1 ? "…" : ""), itemNames(p.i2)[0] || (p.l2 ? "…" : ""), "1") || "—";
+function renderProgs() {
+  $("pgt").innerHTML = "<tr><th>#</th><th>البرنامج (رئيسي)</th><th>فرعي 1</th><th>فرعي 2</th><th>شكل الكود</th><th>مثال</th><th></th></tr>"
+    + PROGS.map((p, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + esc(p.name) + '</b></td>'
+      + '<td>' + (p.l1 ? esc(p.l1) + ' <span class="msg">(' + itemNames(p.i1).length + ')</span>' : '—') + '</td>'
+      + '<td>' + (p.l2 ? esc(p.l2) + ' <span class="msg">(' + itemNames(p.i2).length + ')</span>' : '—') + '</td>'
+      + '<td dir="ltr" style="text-align:left"><code>' + esc(p.tpl) + '</code></td><td dir="ltr" style="text-align:left">' + esc(sampleOf(p)) + '</td>'
+      + '<td><button class="btn" data-pgup="' + i + '" title="لفوق"' + (i ? '' : ' disabled') + '>▲</button> <button class="btn" data-pgdn="' + i + '" title="لتحت"' + (i < PROGS.length - 1 ? '' : ' disabled') + '>▼</button> '
+      + '<button class="btn" data-pged="' + i + '">تعديل</button> <button class="btn d" data-pgdel="' + i + '">حذف</button></td></tr>').join("");
+}
+async function saveProgs(okText) {
+  try {
+    await setDoc(doc(db, "settings", "lists"), { programs: PROGS, ptypes: PROGS.map(legacyLine), updatedAt: serverTimestamp() }, { merge: true });
+    pgmsg(okText || "✓ اتحفظ. هيظهر للناس أول ما يفتحوا الاستمارة.", true);
+    return true;
+  } catch (err) {
+    pgmsg(err.code === "permission-denied" ? "مش مسموح بالحفظ." : "معرفتش أحفظ: " + (err.code || err.message), false);
+    return false;
+  }
+}
+$("pgt").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if (!t || t.disabled) return;
+  if (t.dataset.pged !== undefined) return editProg(+t.dataset.pged);
+  const mv = t.dataset.pgup !== undefined ? [+t.dataset.pgup, -1] : t.dataset.pgdn !== undefined ? [+t.dataset.pgdn, 1] : null;
+  if (mv) { const [i, d] = mv; [PROGS[i], PROGS[i + d]] = [PROGS[i + d], PROGS[i]]; renderProgs(); await saveProgs("✓ اتحفظ الترتيب."); return; }
+  if (t.dataset.pgdel !== undefined) {
+    const i = +t.dataset.pgdel;
+    if (PROGS.length < 2) return pgmsg("لازم يفضل برنامج واحد على الأقل.", false);
+    if (!confirm("تحذف «" + PROGS[i].name + "» من القايمة؟\nالتسليمات القديمة بتاعته مش هتتأثر.")) return;
+    PROGS.splice(i, 1); renderProgs(); await saveProgs("✓ اتحذف.");
+  }
+});
+$("pgAdd").onclick = () => editProg(-1);
+function editProg(idx) {
+  const p = idx >= 0 ? PROGS[idx] : { name: "", l1: "الصف", i1: STD.i1.slice(), l2: "المادة", i2: STD.i2.slice(), tpl: "{1}_{2}_Eps{N}" };
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99;display:flex;align-items:center;justify-content:center";
+  const ta = (id, v) => '<textarea id="' + id + '" rows="8" dir="auto" placeholder="الاسم | الكود">' + esc((v || []).join("\n")) + '</textarea>';
+  box.innerHTML = '<div style="background:#fff;border-radius:10px;max-width:760px;width:96vw;max-height:94vh;overflow:auto;padding:16px;direction:rtl">'
+    + '<div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:10px"><b>' + (idx >= 0 ? "تعديل برنامج" : "برنامج جديد") + '</b><button class="btn" data-x="1">إلغاء</button></div>'
+    + '<label>اسم البرنامج (القايمة الرئيسية)</label><input id="pe_name" style="width:100%" value="' + esc(p.name) + '">'
+    + '<div class="row" style="margin-top:10px;align-items:center"><b style="font-size:13px">نوع القوايم:</b>'
+    + '<button class="btn" data-preset="std">الصف والمادة</button><button class="btn" data-preset="gen">اسم البرنامج والموسم (برامج عامة)</button></div>'
+    + '<div class="row" style="align-items:flex-start;margin-top:10px">'
+    + '<div style="flex:1 1 300px"><label>عنوان <span class="h1"></span></label><input id="pe_l1" style="width:100%" placeholder="مثلاً: الصف / اسم البرنامج" value="' + esc(p.l1) + '">' + ta("pe_i1", p.i1) + '</div>'
+    + '<div style="flex:1 1 300px"><label>عنوان <span class="h2"></span></label><input id="pe_l2" style="width:100%" placeholder="مثلاً: المادة / الموسم (فاضي = مفيش)" value="' + esc(p.l2) + '">' + ta("pe_i2", p.i2) + '</div>'
+    + '</div>'
+    + '<div class="msg">كل اختيار في سطر لوحده، والكود بتاعه بعد علامة | — مثال: <span dir="ltr">الصف الأول الإعدادي | Prep01</span>. اختيار من غير كود بيدخل الكود باسمه. لو العنوان فاضي، الخانة دي مش هتظهر في الاستمارة.</div>'
+    + '<div class="row" style="margin-top:6px"><div><label>انسخ القايمتين من برنامج تاني</label><select id="pe_from"><option value="">—</option>'
+    + PROGS.map((q, i) => i === idx ? "" : '<option value="' + i + '">' + esc(q.name) + '</option>').join("") + '</select></div><button class="btn" data-copy="1">نسخ</button></div>'
+    + '<label style="margin-top:12px">شكل الكود</label>'
+    + '<div class="row" style="flex-wrap:nowrap"><input id="pe_tpl" dir="ltr" style="flex:1;min-width:0;text-align:left;font-family:monospace" value="' + esc(p.tpl) + '">'
+    + '<button class="btn h1" data-tok="{1}"></button><button class="btn h2" data-tok="{2}"></button><button class="btn" data-tok="{N}">رقم الحلقة</button></div>'
+    + '<div class="msg"><span dir="ltr">{1}</span> = كود <span class="h1"></span>، <span dir="ltr">{2}</span> = كود <span class="h2"></span>، <span dir="ltr">{N}</span> = رقم الحلقة (01، 02 … 10). أي حاجة تانية بتتكتب زي ما هي. مثال: <span dir="ltr">{1}_{2}_Namozg-D{N}</span></div>'
+    + '<div style="margin-top:8px">مثال للكود: <b dir="ltr" id="pe_ex"></b></div>'
+    + '<div class="msg" id="pe_msg"></div>'
+    + '<button class="btn p" data-save="1" style="margin-top:8px">حفظ البرنامج</button>'
+    + '</div>';
+  document.body.appendChild(box);
+  const q = id => box.querySelector("#" + id);
+  const lines = id => [...new Set(q(id).value.split("\n").map(x => x.trim().replace(/\s+/g, " ")).filter(Boolean))];
+  const cur = () => ({ name: q("pe_name").value.trim().replace(/\s+/g, " "), l1: q("pe_l1").value.trim(), i1: lines("pe_i1"), l2: q("pe_l2").value.trim(), i2: lines("pe_i2"), tpl: q("pe_tpl").value.trim() });
+  // every "فرعي 1 / فرعي 2" in the window takes the lists' own titles (الصف / المادة, or اسم البرنامج / الموسم)
+  const ex = () => {
+    q("pe_ex").textContent = sampleOf(cur());
+    box.querySelectorAll(".h1").forEach(x => x.textContent = q("pe_l1").value.trim() || "فرعي 1");
+    box.querySelectorAll(".h2").forEach(x => x.textContent = q("pe_l2").value.trim() || "فرعي 2");
+  };
+  box.addEventListener("input", ex); ex();
+  const emsg = t => { q("pe_msg").textContent = t; q("pe_msg").className = "msg err"; };
+  box.addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.x) { box.remove(); return; }
+    if (b.dataset.tok) { const t = q("pe_tpl"), s0 = t.selectionStart ?? t.value.length; t.value = t.value.slice(0, s0) + b.dataset.tok + t.value.slice(t.selectionEnd ?? s0); t.focus(); ex(); return; }
+    if (b.dataset.preset) {
+      const gen = b.dataset.preset === "gen";
+      if ((q("pe_i1").value.trim() || q("pe_i2").value.trim()) && !confirm("هتتغيّر العناوين والقايمتين اللي مكتوبين. تكمّل؟")) return;
+      q("pe_l1").value = gen ? "اسم البرنامج" : "الصف"; q("pe_i1").value = gen ? "" : STD.i1.join("\n");
+      q("pe_l2").value = gen ? "الموسم" : "المادة";
+      q("pe_i2").value = gen ? ["الموسم الأول | S1", "الموسم الثاني | S2", "الموسم الثالث | S3"].join("\n") : STD.i2.join("\n");
+      if (gen) q("pe_i1").placeholder = "كل برنامج في سطر: الاسم | الكود — مثال: حكايات | Hekayat";
+      ex(); return;
+    }
+    if (b.dataset.copy) { const f = PROGS[+q("pe_from").value]; if (!f) return; q("pe_l1").value = f.l1; q("pe_i1").value = f.i1.join("\n"); q("pe_l2").value = f.l2; q("pe_i2").value = f.i2.join("\n"); ex(); return; }
+    if (b.dataset.save) {
+      const c = cur();
+      if (!c.name) return emsg("اكتب اسم البرنامج.");
+      if (PROGS.some((x, i) => i !== idx && x.name === c.name)) return emsg("فيه برنامج بنفس الاسم.");
+      if (!c.tpl.includes("{N}")) return emsg("شكل الكود لازم يكون فيه رقم الحلقة {N}، وإلا كل الحلقات هتاخد نفس الكود.");
+      if (c.tpl.includes("{1}") && !c.l1) return emsg("الكود فيه {1} بس فرعي 1 ملوش عنوان.");
+      if (c.tpl.includes("{2}") && !c.l2) return emsg("الكود فيه {2} بس فرعي 2 ملوش عنوان.");
+      if (/[\s\/\\:*?"<>|#%]/.test(c.tpl.replace(/\{[12N]\}/g, ""))) return emsg("شكل الكود فيه مسافة أو رمز مش مسموح (/ \\ : * ? \" < > | # %).");
+      if (idx >= 0 && PROGS[idx].name !== c.name && !confirm("هتغيّر اسم البرنامج من «" + PROGS[idx].name + "» لـ«" + c.name + "». التسليمات القديمة هتفضل بالاسم القديم. تكمّل؟")) return;
+      const keep = PROGS.slice();
+      if (idx >= 0) PROGS[idx] = c; else PROGS.push(c);
+      b.disabled = true;
+      if (await saveProgs()) { renderProgs(); box.remove(); } else { PROGS = keep; b.disabled = false; emsg(q("pe_msg").textContent || $("pgm").textContent); }
+    }
+  });
+}
+$("lsSave").onclick = async () => {
+  const presenters = lsLines("lsPres"), directors = lsLines("lsDir");
+  if (!presenters.length || !directors.length) return lsmsg("القايمة مينفعش تبقى فاضية.", false);
+  $("lsSave").disabled = true; lsmsg("جاري الحفظ…", true);
+  try {
+    await setDoc(doc(db, "settings", "lists"), { presenters, directors, updatedAt: serverTimestamp() }, { merge: true });   // the programs are saved by their own editor
+    $("lsPres").value = presenters.join("\n");
+    $("lsDir").value = directors.join("\n");
+    lsmsg("✓ اتحفظت. هتظهر للناس أول ما يفتحوا الاستمارة أو سجل التصوير.", true);
+  } catch (err) {
+    lsmsg(err.code === "permission-denied" ? "مش مسموح بالحفظ: محتاج تحدّث قواعد Firestore الأول." : "معرفتش أحفظ: " + (err.code || err.message), false);
+  }
+  $("lsSave").disabled = false;
+};
+
+/* the viewing report («تقرير المشاهدة») moved to «📊 متابعة الحلقات» (dashboard.html) */
 </script>
+<script type="module" src="adminnav.js"></script>
 </body>
 </html>
