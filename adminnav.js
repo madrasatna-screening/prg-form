@@ -169,12 +169,15 @@ onAuthStateChanged(auth, async u => {
   pushSetup(u, role === A ? A : (u ? (a.role || "producer") : ""), a.displayName).catch(e => console.warn("push:", e));
 });
 
-/* ---------- phone notifications (the Operation app): «new shooting day» goes to the Post Producers ----------
+/* ---------- phone notifications (the Operation app): shooting days, deliveries and review results, by role ----------
    The bar at the bottom asks once; after «فعّل الإشعارات» this phone's notification address is saved in
-   pushTokens/{address}, and the server (function notifyShootDay) sends to every saved Post Producer phone. */
+   pushTokens/{address}, and the server (functions notifyShootDay, notifySubmission) sends to the phones of the right roles. */
 // the project's PUBLIC Web Push key (Firebase → Project settings → Cloud Messaging → Web Push certificates)
 const VAPID = "BDbcMZMW5VHZrtI--mDgqhKboMAwJ96TxIyYlFx4TR8hfwI3Jb9E7iEs8NRzh3T0y44Npoks3R4pgbGc23Xk-D8";
-const PUSH_ROLES = [A, "producer"];      // Post Producers, and the admin so he can test it
+// who is asked to turn them on, and what each one gets (the functions notifyShootDay / notifySubmission send them)
+const PUSH_ROLES = [A, SP, SS, "producer", "library"];
+const PUSH_WHAT = { producer: "أول ما يوم تصوير جديد يتضاف، وأول ما نتيجة مشاهدة حلقتك تطلع", library: "أول ما حلقة تتسلّم", [SS]: "أول ما حلقة تتسلّم",
+                    [A]: "بأيام التصوير والتسليمات ونتايج المشاهدة", [SP]: "بأيام التصوير والتسليمات ونتايج المشاهدة" };
 const PUSH_LIVE = !location.pathname.includes("prg-form-dev") && window.top === window;   // test site: never (it shares this address)
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -216,7 +219,7 @@ async function pushSetup(u, role, name) {
   }
   if (Notification.permission === "granted") { await pushSave(u, name); return; }   // already on: keep this phone's address fresh, silently
   if (Notification.permission === "denied" || snoozed()) return;
-  bar("🔔 فعّل الإشعارات علشان يوصلك إشعار أول ما يوم تصوير جديد يتضاف.", "فعّل الإشعارات", async go => {
+  bar("🔔 فعّل الإشعارات علشان يوصلك إشعار " + PUSH_WHAT[role] + ".", "فعّل الإشعارات", async go => {
     const p = await Notification.requestPermission();      // first thing on the tap: iPhone asks only from a tap
     if (p !== "granted") { say("الإشعارات اتقفلت. تقدر تفتحها بعدين من إعدادات الموبايل للتطبيق ده."); go.remove(); return; }
     if (!(await pushSave(u, name))) throw new Error("المتصفح ده مش بيدعم الإشعارات");
