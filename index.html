@@ -4,6 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PRG Screening Report</title>
+<script>
+/* «📄 PDF» in «تسليماتي» loads this page in a hidden frame (?pdfonly=1) to draw one delivery's PDF.
+   The frame works on an in-memory copy of the saved data, so it never touches the real draft on screen. */
+(() => {
+  if (!/[?&]pdfonly=1/.test(location.search) || window.parent === window) return;
+  const mem = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); mem[k] = localStorage.getItem(k); } } catch (e) {}
+  Object.keys(mem).forEach(k => { if (/draft|_open$/.test(k)) delete mem[k]; });
+  let job = {}; try { job = window.parent.__prgPdf || {}; } catch (e) {}
+  if (job.form && job.key) mem[job.key] = JSON.stringify(job.form);
+  const fake = {
+    getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; },
+    key: i => Object.keys(mem)[i] ?? null, get length() { return Object.keys(mem).length; }, clear: () => { for (const k in mem) delete mem[k]; }
+  };
+  try { Object.defineProperty(window, "localStorage", { value: fake, configurable: true }); } catch (e) {}
+  window.PRG_PDF_ONLY = window.localStorage === fake;
+  if (!window.PRG_PDF_ONLY) window.stop();          // never run on the real storage
+})();
+</script>
 <style>
   :root{
     --band:#cfd3d8;      /* grey band like the paper form */
@@ -1065,9 +1084,11 @@ pdfBtn?.addEventListener("click", async () => {
   } catch (err) { alert("معرفتش أجهز الـ PDF. اتأكد من النت وجرّب تاني."); }
   pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false;
 });
-// «📄 PDF» in «تسليماتي» opened this delivery: download its PDF once the page has filled the form
-{ let want = ""; try { want = sessionStorage.getItem("prg2_pdf_next") || ""; sessionStorage.removeItem("prg2_pdf_next"); } catch (x) {}
-  if (want && pdfBtn) setTimeout(() => pdfBtn.click(), 1500); }
+// hidden PDF frame (see the top of the page): draw the PDF of the delivery it was given and hand it back
+if (window.PRG_PDF_ONLY) setTimeout(async () => {
+  let blob = null; try { blob = await makePdf(); } catch (e) {}
+  try { window.parent.__prgPdfDone && window.parent.__prgPdfDone(blob); } catch (e) {}
+}, 1200);
 /* ---------- link to the shooting log ---------- */
 let shootCache = null, shootAt = 0;
 async function shootEps(fresh) {          // "code|term" -> episode row of the shooting log
@@ -1375,6 +1396,7 @@ window.addEventListener("beforeprint", apply);
   .minebody th{background:#eef0f3}
   .minebody td.c{direction:ltr;text-align:left;white-space:nowrap}
   .minebody td button{border:0;border-radius:6px;padding:5px 12px;background:#1f5fbf;color:#fff;cursor:pointer;font:inherit}
+  .minebody td button[data-open],.minebody td button[data-pdf]{min-width:96px;text-align:center}
   .minebody td button[data-pdf]{background:#1d7a3a;margin-right:4px}
   .mine-empty{padding:30px;text-align:center;color:#555}
   .mine-tabs{display:flex;gap:8px;margin-bottom:10px}
@@ -1569,10 +1591,32 @@ document.getElementById("mineTabs").addEventListener("click", e => {
   renderList();
 });
 tbl.addEventListener("click", e => {
-  const p = e.target.closest("[data-pdf]");
-  if (p) { try { sessionStorage.setItem("prg2_pdf_next", p.dataset.pdf); } catch (x) {} openSub(p.dataset.pdf); return; }   // open it, then the PDF downloads by itself
+  const p = e.target.closest("[data-pdf]"); if (p) { subPdf(p); return; }
   const b = e.target.closest("[data-open]"); if (b) openSub(b.dataset.open);
 });
+/* «📄 PDF»: the delivery is drawn in a hidden frame and downloaded; the form on screen stays as it is */
+function subPdf(btn) {
+  const r = rows.find(x => x.id === btn.dataset.pdf); if (!r) return;
+  if (!r.form) { alert("الحلقة دي اتسجلت قبل نظام المراجعة ومفيهاش نسخة كاملة من الاستمارة."); return; }
+  if (window.__prgPdf) return;                          // one at a time
+  const txt = btn.textContent; btn.disabled = true; btn.textContent = "⏳ جاري التجهيز…";
+  const fr = document.createElement("iframe");
+  fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
+  fr.style.cssText = "position:fixed;left:-12000px;top:0;width:1100px;height:1600px;border:0;opacity:0;pointer-events:none";
+  const done = () => { clearTimeout(to); window.__prgPdf = null; window.__prgPdfDone = null; fr.remove(); btn.disabled = false; btn.textContent = txt; };
+  const to = setTimeout(() => { done(); alert("الـ PDF اتأخر. اتأكد من النت وجرّب تاني."); }, 40000);
+  window.__prgPdf = { form: r.form, key: LS_DRAFT };
+  window.__prgPdfDone = blob => {
+    done();
+    if (!blob) { alert("معرفتش أجهز الـ PDF. اتأكد من النت وجرّب تاني."); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = (r.code || "PRG").replace(/[\\/:*?"<>|]+/g, "_") + ".pdf";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+  fr.src = location.pathname + "?pdfonly=1";
+  document.body.appendChild(fr);
+}
 async function openSub(id) {
   const r = rows.find(x => x.id === id); if (!r) return;
   if (!r.form) { alert("الحلقة دي اتسجلت قبل نظام المراجعة ومفيهاش نسخة كاملة من الاستمارة."); return; }
