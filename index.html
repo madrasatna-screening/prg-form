@@ -76,7 +76,7 @@
   .cl li{padding:5px 10px;cursor:pointer;direction:rtl;text-align:right;font-size:10pt}
   .cl li:hover,.cl li.on{background:#e3ecfa}
   .time{width:auto;text-align:center;font-variant-numeric:tabular-nums}
-  .pv{display:none}
+  .pv{display:none;white-space:nowrap}
   /* empty date boxes: hide the dd/mm/yyyy hint until the field is clicked */
   input[type=date].empty:not(:focus){color:transparent}
   input[type=date].empty:not(:focus)::-webkit-datetime-edit{color:transparent}
@@ -637,7 +637,7 @@
   });
 
   /* ---------- sync print values ---------- */
-  function fmtDate(v){ if(!v) return ""; const [y,m,d] = v.split("-"); return `${d} / ${m} / ${y}`; }
+  function fmtDate(v){ if(!v) return ""; const [y,m,d] = v.split("-"); return `${d}/${m}/${y}`; }
   function sync(){
     updateProgram(); updateDesc();
     document.querySelectorAll('input[type=date]').forEach(d=> d.classList.toggle("empty", !d.value));
