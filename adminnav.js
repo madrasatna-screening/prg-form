@@ -81,6 +81,14 @@ css.textContent =
   "body.has-nav .toolbar a[href='admin.html'],body.has-nav .toolbar>span:has(>button[dir=ltr]){display:none!important}" +
   /* the bar already says which page is open: drop the big page titles (and the admin page's empty title strip) */
   "body.has-nav #app>header,body.has-nav #app>.toolbar>h1{display:none!important}" +
+  /* phones: the tabs sit in a fixed grid of 3 equal boxes, so the bar looks the same on every page
+     (in a free row, the open tab's bold title made the tabs wrap differently from page to page) */
+  "@media screen and (max-width:600px){" +
+  ".anav:has(#anavLinks>a:nth-child(3)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;padding:6px 8px}" +
+  ".anav:has(#anavLinks>a:nth-child(3)) a{justify-content:center;white-space:nowrap;overflow:hidden;padding:7px 4px}" +
+  ".anav:has(#anavLinks>a:nth-child(3)) .me{margin:0;grid-column:-2}" +
+  ".anav:has(#anavLinks>a:nth-child(3)) #anavMe{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}" +
+  "@media screen and (max-width:360px){.anav a{font-size:12.5px;white-space:normal!important;text-align:center;line-height:1.25}}" +
   "@media print{.anav,.asub{display:none!important}}";
 document.head.appendChild(css);
 
@@ -112,7 +120,13 @@ const auth = getAuth(app), db = getFirestore(app);
 const menu = nav.querySelector("#anavMenu");
 nav.querySelector("#anavMe").onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; };
 document.addEventListener("click", () => { menu.hidden = true; });
-nav.querySelector("#anavOut").onclick = () => { menu.hidden = true; const o = document.getElementById("out"); if (o) o.click(); else signOut(auth); };
+nav.querySelector("#anavOut").onclick = () => {
+  menu.hidden = true;
+  // forget the role this phone remembered, so the app's next start does not jump to this account's page
+  // (index.html saves it again at the next sign-in; the live and test sites share this storage and the sign-in)
+  try { localStorage.removeItem("prg2_role"); localStorage.removeItem("prgdev_role"); } catch (e) {}
+  const o = document.getElementById("out"); if (o) o.click(); else signOut(auth);
+};
 
 // change-password box, the same on every page
 const pw = document.createElement("div");
