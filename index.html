@@ -1084,11 +1084,9 @@ pdfBtn?.addEventListener("click", async () => {
   } catch (err) { alert("معرفتش أجهز الـ PDF. اتأكد من النت وجرّب تاني."); }
   pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false;
 });
-// hidden PDF frame (see the top of the page): draw the PDF of the delivery it was given and hand it back
-if (window.PRG_PDF_ONLY) setTimeout(async () => {
-  let blob = null; try { blob = await makePdf(); } catch (e) {}
-  try { window.parent.__prgPdfDone && window.parent.__prgPdfDone(blob); } catch (e) {}
-}, 1200);
+// «📄 PDF» in «تسليماتي» opened this delivery: download its PDF once the page has filled the form
+{ let want = ""; try { want = sessionStorage.getItem("prg2_pdf_next") || ""; sessionStorage.removeItem("prg2_pdf_next"); } catch (x) {}
+  if (want && pdfBtn) setTimeout(() => pdfBtn.click(), 1800); }
 /* ---------- link to the shooting log ---------- */
 let shootCache = null, shootAt = 0;
 async function shootEps(fresh) {          // "code|term" -> episode row of the shooting log
@@ -1598,24 +1596,9 @@ tbl.addEventListener("click", e => {
 function subPdf(btn) {
   const r = rows.find(x => x.id === btn.dataset.pdf); if (!r) return;
   if (!r.form) { alert("الحلقة دي اتسجلت قبل نظام المراجعة ومفيهاش نسخة كاملة من الاستمارة."); return; }
-  if (window.__prgPdf) return;                          // one at a time
-  const txt = btn.textContent; btn.disabled = true; btn.textContent = "⏳ جاري التجهيز…";
-  const fr = document.createElement("iframe");
-  fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
-  fr.style.cssText = "position:fixed;left:-12000px;top:0;width:1100px;height:1600px;border:0;opacity:0;pointer-events:none";
-  const done = () => { clearTimeout(to); window.__prgPdf = null; window.__prgPdfDone = null; fr.remove(); btn.disabled = false; btn.textContent = txt; };
-  const to = setTimeout(() => { done(); alert("الـ PDF اتأخر. اتأكد من النت وجرّب تاني."); }, 40000);
-  window.__prgPdf = { form: r.form, key: LS_DRAFT };
-  window.__prgPdfDone = blob => {
-    done();
-    if (!blob) { alert("معرفتش أجهز الـ PDF. اتأكد من النت وجرّب تاني."); return; }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = (r.code || "PRG").replace(/[\\/:*?"<>|]+/g, "_") + ".pdf";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  };
-  fr.src = location.pathname + "?pdfonly=1";
-  document.body.appendChild(fr);
+  btn.disabled = true; btn.textContent = "⏳ جاري التجهيز…";
+  try { sessionStorage.setItem("prg2_pdf_next", r.id); } catch (x) {}
+  openSub(r.id);                                         // the form opens on this delivery, then its PDF downloads by itself
 }
 async function openSub(id) {
   const r = rows.find(x => x.id === id); if (!r) return;
