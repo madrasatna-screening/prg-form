@@ -165,8 +165,8 @@
   <button class="btn" id="btnLists">⚙️ تعديل القوائم</button>
   <button class="btn" id="btnNew">🗒️ استمارة جديدة</button>
   <button class="btn primary" id="btnPrint" style="display:none">🖨️ طباعة</button>
-  <!-- a PDF copy to print and hand to the library; nothing is recorded -->
-  <button class="btn" id="btnSavePdf">📄 حفظ PDF</button>
+  <!-- the PDF is made from «📋 تسليماتي» (📄 PDF next to «فتح»); this hidden button does the work -->
+  <button class="btn" id="btnSavePdf" hidden>📄 حفظ PDF</button>
   <button class="btn" id="btnSubmit" style="background:#1d7a3a">📤 تسليم للمكتبة</button>
   
 </div>
@@ -1065,6 +1065,9 @@ pdfBtn?.addEventListener("click", async () => {
   } catch (err) { alert("معرفتش أجهز الـ PDF. اتأكد من النت وجرّب تاني."); }
   pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false;
 });
+// «📄 PDF» in «تسليماتي» opened this delivery: download its PDF once the page has filled the form
+{ let want = ""; try { want = sessionStorage.getItem("prg2_pdf_next") || ""; sessionStorage.removeItem("prg2_pdf_next"); } catch (x) {}
+  if (want && pdfBtn) setTimeout(() => pdfBtn.click(), 1500); }
 /* ---------- link to the shooting log ---------- */
 let shootCache = null, shootAt = 0;
 async function shootEps(fresh) {          // "code|term" -> episode row of the shooting log
@@ -1372,6 +1375,7 @@ window.addEventListener("beforeprint", apply);
   .minebody th{background:#eef0f3}
   .minebody td.c{direction:ltr;text-align:left;white-space:nowrap}
   .minebody td button{border:0;border-radius:6px;padding:5px 12px;background:#1f5fbf;color:#fff;cursor:pointer;font:inherit}
+  .minebody td button[data-pdf]{background:#1d7a3a;margin-right:4px}
   .mine-empty{padding:30px;text-align:center;color:#555}
   .mine-tabs{display:flex;gap:8px;margin-bottom:10px}
   .mine-tabs button{border:0;border-radius:6px;padding:6px 14px;background:#cfd5dc;cursor:pointer;font:inherit}
@@ -1555,7 +1559,7 @@ function renderList() {
       const s = LABEL[r.status] ? r.status : "submitted";
       return `<tr><td dir="ltr">${esc(fmt(r.last || r.date))}</td><td class="c">${esc(r.code)}${r.term && r.term !== "التيرم الأول" ? '<br><small dir="rtl">' + esc(r.term) + "</small>" : ""}</td><td>${esc(libMode ? r.producer : r.channel)}</td>`
            + `<td><span class="st ${s}">${LABEL[s]}</span></td><td>${esc(r.round || 0)}</td>`
-           + `<td>${libMode && LOCKS[r.id] ? '<span class="busy">👁️ بتتشاهد مع ' + esc(LOCKS[r.id]) + "</span>" : `<button type="button" data-open="${esc(r.id)}">${libMode && isWait(r) ? "مشاهدة" : "فتح"}</button>`}</td></tr>`;
+           + `<td>${libMode && LOCKS[r.id] ? '<span class="busy">👁️ بتتشاهد مع ' + esc(LOCKS[r.id]) + "</span>" : `<button type="button" data-open="${esc(r.id)}">${libMode && isWait(r) ? "مشاهدة" : "فتح"}</button>` + (libMode ? "" : ` <button type="button" data-pdf="${esc(r.id)}">📄 PDF</button>`)}</td></tr>`;
     }).join("") + "</table>";
 }
 document.getElementById("mineTabs").addEventListener("click", e => {
@@ -1564,11 +1568,14 @@ document.getElementById("mineTabs").addEventListener("click", e => {
   document.querySelectorAll("#mineTabs button").forEach(x => x.classList.toggle("on", x === b));
   renderList();
 });
-tbl.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openSub(b.dataset.open); });
+tbl.addEventListener("click", e => {
+  const p = e.target.closest("[data-pdf]");
+  if (p) { try { sessionStorage.setItem("prg2_pdf_next", p.dataset.pdf); } catch (x) {} openSub(p.dataset.pdf); return; }   // open it, then the PDF downloads by itself
+  const b = e.target.closest("[data-open]"); if (b) openSub(b.dataset.open);
+});
 async function openSub(id) {
   const r = rows.find(x => x.id === id); if (!r) return;
   if (!r.form) { alert("الحلقة دي اتسجلت قبل نظام المراجعة ومفيهاش نسخة كاملة من الاستمارة."); return; }
-  if (!libMode && !confirm("هتفتح الحلقة دي مكان الاستمارة اللي قدامك، وأي بيانات مش محفوظة هتتمسح. تكمّل؟")) return;
   if (libMode) { let o = null; try { o = (await freshLocks(r.id))[0]; } catch (x) {} if (o) { alert(lockMsg(o)); return; } }
   lsSet(LS_DRAFT, JSON.stringify(r.form)); lsSet(LS_OPEN, r.id);
   location.reload();
@@ -2183,7 +2190,7 @@ function applyMode() {
   document.body.classList.toggle("libmode", libMode);
   setTitleFor(libMode);
   document.querySelectorAll("[data-k]").forEach(el => { el.disabled = libMode; });
-  ["btnSavePdf", "btnSubmit"].forEach(i => { const x = document.getElementById(i); if (x) x.style.display = libMode ? "none" : ""; });
+  ["btnSubmit"].forEach(i => { const x = document.getElementById(i); if (x) x.style.display = libMode ? "none" : ""; });
   btn.hidden = false; setBtn(0);
   const home = libMode && !openId;
   document.body.classList.toggle("libhome", home);
