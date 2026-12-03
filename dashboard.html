@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متابعة الحلقات</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,"Noto Sans Arabic",sans-serif;background:#e6e8eb;color:#111}
+  .devbar{background:#b45309;color:#fff;text-align:center;font:600 13px "Segoe UI",Tahoma,Arial,sans-serif;padding:5px}
+  .toolbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:#1d2733;color:#fff}
+  .toolbar h1{font-size:17px;margin:0 0 0 auto;font-weight:600}
+  .btn{border:0;border-radius:6px;padding:9px 14px;min-height:40px;font:inherit;font-size:14px;cursor:pointer;background:#3a4756;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+  .btn.p{background:#1f5fbf}
+  .wrap{max-width:1320px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+  .cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+  @media (max-width:900px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .cards button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:84px;padding:12px 14px;border-radius:10px;font:inherit;text-align:right;cursor:pointer;border:1px solid #cfd3d8}
+  .cards button.on{border:2px solid #1f5fbf;box-shadow:0 0 0 2px #cfe0f7}
+  .cards .n{font-size:30px;font-weight:700;font-family:Consolas,Menlo,monospace}
+  .cards .l{font-size:13px;font-weight:600}
+  .filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  .filters label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+  input,select{font:inherit;font-size:14px;border:1px solid #9aa4b0;border-radius:4px;padding:6px 8px;background:#fff;min-height:36px;min-width:0}
+  .card{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:hidden}
+  .card .bar{padding:12px 14px;border-bottom:1px solid #dde1e6;background:#f4f5f6;font-size:14px;font-weight:700}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:1100px}
+  th{background:#eef0f2;text-align:right;padding:8px 10px}
+  td{padding:8px 10px;border-top:1px solid #e3e6ea;white-space:nowrap}
+  tr.late td{background:#fde8e6}
+  tr.late td:first-child{box-shadow:inset -4px 0 0 #b3261e}
+  .code{font-family:Consolas,Menlo,monospace;direction:ltr;unicode-bidi:isolate}
+  a.code{color:#1f5fbf;text-decoration:underline}
+  .badge{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;background:#6b2fb3;color:#fff}
+  .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .s-none{background:#eef0f2;color:#3a4552} .s-wait{background:#fdf1d6;color:#7a4a00}
+  .s-changes{background:#fbe3e1;color:#8f1f17} .s-ok{background:#ddf1e2;color:#14592a}
+  .age.late{color:#8f1f17;font-weight:700}
+  .mm{color:#8f1f17;font-size:12px;font-weight:600}
+  .msg{font-size:13px;color:#4a5562}
+  #login{max-width:340px;margin:12vh auto;background:#fff;padding:22px;border-radius:12px}
+  #login input{width:100%;margin-bottom:10px;padding:10px}
+  .err{color:#b00020;font-size:13px;min-height:18px}
+  [hidden]{display:none!important}
+  body.not-admin #wipe{display:none!important}   /* test-data wipe: admin only */
+  .ptabs{display:flex;gap:8px}
+  .ptabs button{border:1px solid #cfd3d8;background:#fff;color:#1d2733;border-radius:8px;padding:9px 18px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+  .ptabs button.on{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
+  .rcard{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:12px 14px}
+  .rcard b{display:block;margin-bottom:8px}
+  .rcard table{min-width:0}
+  .sx{display:flex;gap:4px;flex-wrap:wrap}
+  .sx button{border:1px solid #cfd3d8;background:#fff;border-radius:6px;padding:4px 8px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+  .sx button:hover{background:#eef2f7}
+  .sxdlg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9900;display:flex;align-items:center;justify-content:center}
+  .sxdlg>div{background:#fff;border-radius:10px;width:min(720px,94vw);max-height:86vh;overflow:auto;padding:16px;direction:rtl}
+  .sxdlg textarea{width:100%;font:inherit;font-size:14px;padding:6px;border:1px solid #9aa4b0;border-radius:6px;box-sizing:border-box}
+  .sxn{border-top:1px solid #e3e6ea;padding:10px 0}
+  #tabReport table.wide{min-width:1000px}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h2 style="margin-top:0;text-align:center">متابعة الحلقات – تسجيل الدخول</h2>
+  <form id="lf">
+    <input id="lu" placeholder="اسم المستخدم" dir="ltr" value="admin" autocapitalize="none">
+    <input id="lp" type="password" placeholder="الباسورد" dir="ltr" autocomplete="current-password">
+    <div class="err" id="lm"></div>
+    <button class="btn p" style="width:100%;justify-content:center" type="submit">دخول</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="toolbar">
+    <h1>متابعة الحلقات – من التصوير للإذاعة</h1>
+    <button class="btn p" id="csv">⬇️ تنزيل Excel</button>
+    <button class="btn" id="wipe" hidden style="background:#a33">🗑️ مسح تسليمات التجربة</button>
+    <button class="btn" id="out">خروج</button>
+  </div>
+  <div class="wrap">
+    <div class="ptabs" id="ptabs"><button type="button" class="on" data-ptab="status">حالة الحلقات</button><button type="button" data-ptab="report">تقرير المشاهدة</button></div>
+    <div id="tabStatus" style="display:contents">
+    <div class="cards" id="cards"></div>
+    <div class="filters">
+      <label>الاستوديو<select id="fStudio"><option value="">الكل</option><option value="1">استوديو 1</option><option value="2">استوديو 2</option><option value="3">استوديو 3</option></select></label>
+      <label>التيرم<select id="fTerm"><option value="">الكل</option><option>التيرم الأول</option><option>التيرم الثاني</option><option>الصيف</option></select></label>
+      <label>القناة<select id="fChannel"><option value="">الكل</option><option>مدرستنا 1</option><option>مدرستنا 2</option><option>مدرستنا 3</option></select></label>
+      <label>من تاريخ<input type="date" id="fFrom"></label>
+      <label>إلى تاريخ<input type="date" id="fTo"></label>
+      <button class="btn" id="fAll" type="button">كل التواريخ</button>
+      <label style="flex:1 1 220px">بحث<input type="search" id="fQ" placeholder="كود، مقدم، مخرج، منتج…" style="flex:1"></label>
+      <span class="msg" id="msg"></span>
+    </div>
+    <section class="card">
+      <div class="bar" id="title"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>الكود</th><th>التصوير</th><th>القناة</th><th>المقدم</th><th>المخرج</th><th>منتج التصوير</th><th>التسليم</th><th>المشاهد</th><th>الحالة</th><th>من التصوير</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table></div>
+    </section>
+    </div>
+    <div id="tabReport" hidden style="display:contents">
+      <div class="filters">
+        <label>من تاريخ<input type="date" id="rf"></label>
+        <label>إلى تاريخ<input type="date" id="rto"></label>
+        <label>المشاهد<select id="rv"><option value="">الكل</option></select></label>
+        <label>النتيجة<select id="rr"><option value="">الكل</option><option value="approved">صالحة للإذاعة</option><option value="changes">فيها ملاحظات</option></select></label>
+        <label style="flex:1 1 200px">بحث<input id="rq" placeholder="كود / منتج" style="flex:1"></label>
+        <button class="btn" id="rall" type="button">كل التواريخ</button>
+        <button class="btn" id="rreload" type="button">🔄 تحديث</button>
+        <button class="btn p" id="rcsv" type="button">⬇️ تنزيل Excel</button>
+        <span class="msg" id="rm"></span>
+      </div>
+      <div class="rcard" id="lockCard" hidden><b>🔒 الحلقات المفتوحة للمشاهدة دلوقتي</b><div class="scroll"><table id="lockT"></table></div></div>
+      <div class="rcard"><b>عدد المراجعات لكل مشاهد</b><div class="scroll"><table id="rs"></table></div></div>
+      <section class="card"><div class="scroll"><table id="rtb" class="wide"></table></div></section>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, getDocs, deleteDoc, onSnapshot, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBR-MeJoQ1MAIATbB9rW5ut14VXjixpM_c",
+  authDomain: "prg-screening.firebaseapp.com",
+  projectId: "prg-screening",
+  storageBucket: "prg-screening.firebasestorage.app",
+  messagingSenderId: "927135609781",
+  appId: "1:927135609781:web:c35a1027e813c8734f5ffc"
+};
+const ADMIN = "admin@prg.local", LATE_DAYS = 4;
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ST = { none: "اتصورت · لسه ماتسلّمتش", wait: "منتظرة المشاهدة", changes: "فيها ملاحظات", ok: "صالحة للإذاعة" };
+const CARDS = [["all", "كل الحلقات"], ["late", "متأخرة " + LATE_DAYS + " أيام أو أكتر"], ["none", "اتصورت ولسه ماتسلّمتش"], ["wait", "منتظرة المشاهدة"], ["changes", "فيها ملاحظات"], ["ok", "صالحة للإذاعة"], ["noshoot", "اتسلّمت من غير تسجيل تصوير"]];
+const CARD_COLORS = { all: ["#fff", "#1d2733"], late: ["#b3261e", "#fff"], none: ["#eef0f2", "#3a4552"], wait: ["#fdf1d6", "#7a4a00"], changes: ["#fbe3e1", "#8f1f17"], ok: ["#ddf1e2", "#14592a"], noshoot: ["#fff4e0", "#5c3a00"] };
+/* the channel follows from the grade (the shooting log has no channel) */
+const chOf = g => /الابتدائي/.test(g || "") ? "مدرستنا 1" : /الإعدادي/.test(g || "") ? "مدرستنا 2" : "";
+/* the same code comes back every term: an episode is a code + a term */
+const TERM1 = "التيرم الأول", termOf = x => (x && x.term) || TERM1;
+const ymdOf = d => d ? d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) : "";
+let rows = [], pick = "all";
+
+const dayStart = ymd => { const [y, m, d] = ymd.split("-").map(Number); return new Date(y, m - 1, d); };
+function daysSince(ymd) {      // negative = a shooting date that hasn't come yet
+  if (!ymd) return 0;
+  const now = new Date();
+  return Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - dayStart(ymd)) / 864e5);
+}
+const ageText = n => n < 0 ? (n === -1 ? "بكرة" : "بعد " + (-n) + " أيام") : n === 0 ? "النهارده" : n === 1 ? "يوم" : n === 2 ? "يومين" : n + " أيام";
+const dmy = ymd => ymd ? ymd.split("-").reverse().join("/") : "";
+const dShort = d => d ? d.getDate() + "/" + (d.getMonth() + 1) : "";
+
+/* live: the page updates by itself whenever a shooting day or a delivery changes */
+let SH = null, SB = null, unsubs = [];
+function startLive() {
+  stopLive();
+  $("msg").textContent = "جاري التحميل…";
+  const fail = err => { $("msg").textContent = "مقدرتش أحمّل: " + (err.code || err.message); };
+  unsubs = [
+    onSnapshot(collection(db, "shoots"), s => { SH = s; if (SB) build(SH, SB); }, fail),
+    onSnapshot(collection(db, "submissions"), s => { SB = s; if (SH) build(SH, SB); }, fail)
+  ];
+}
+function stopLive() { unsubs.forEach(f => f()); unsubs = []; SH = SB = null; }
+
+function build(sh, sb) {
+  // all deliveries of each code
+  const subs = {};
+  sb.docs.forEach(d => { const x = d.data(); if (x.code) { const k = x.code + "|" + termOf(x); (subs[k] = subs[k] || []).push(x); } });
+  // a delivery counts for a shoot only if it was sent on or after the shooting day,
+  // so a retake stays "not delivered" until it is delivered again
+  const deliveryFor = (code, term, ymd) => {
+    const from = ymd ? dayStart(ymd) : new Date(0);
+    let best = null;
+    (subs[code + "|" + term] || []).forEach(x => {
+      const ts = x.ts?.toDate?.() || null, last = x.lastPrintedAt?.toDate?.() || ts;
+      const at = ts && ts >= from ? ts : last && last >= from ? last : null;
+      if (!at) return;
+      if (!best || (!best.x.status && x.status) || (!!best.x.status === !!x.status && at < best.at)) best = { x, at };
+    });
+    return best;
+  };
+  rows = [];
+  sh.docs.forEach(d => {
+    const s = d.data();
+    (s.eps || []).forEach(e => {
+      const hit = deliveryFor(e.code, termOf(s), s.date), sub = hit && hit.x;
+      const st = !sub ? "none" : sub.status === "approved" ? "ok" : sub.status === "changes" ? "changes" : "wait";
+      const days = daysSince(s.date);
+      const subPres = (sub?.presenter || "").trim(), mismatch = !!(subPres && e.presenter && subPres !== e.presenter.trim());
+      rows.push({
+        code: e.code, term: termOf(s), retake: !!e.retake, studio: s.studio, day: s.day, date: s.date || "", channel: s.channel || chOf(e.grade),
+        presenter: e.presenter || "", director: e.director || "", producer: e.producer || "", mismatch, subPres,
+        delivered: hit ? hit.at : null, viewer: sub?.lastReviewerName || "",
+        st, days, late: st === "none" && days >= LATE_DAYS
+      });
+    });
+  });
+  // deliveries the producer confirmed although the episode is not in the shooting log
+  sb.docs.forEach(d => {
+    const x = d.data(); if (!x.noShoot || !x.code) return;
+    const at = x.ts?.toDate?.() || null;
+    rows.push({ noshoot: true, code: x.code, term: termOf(x), retake: /_R\d+$/.test(x.code), studio: 0, day: 0, date: ymdOf(at), channel: x.channel || "",
+      presenter: x.presenter || "", director: "", producer: x.producer || "", mismatch: false, subPres: "",
+      delivered: at, viewer: x.lastReviewerName || "",
+      st: x.status === "approved" ? "ok" : x.status === "changes" ? "changes" : "wait", days: 0, late: false });
+  });
+  rows.sort((a, b) => (b.date.localeCompare(a.date)) || (a.studio - b.studio) || (a.day - b.day));
+  if ($("msg").textContent === "جاري التحميل…") $("msg").textContent = "";
+  render();
+}
+
+function filtered() {
+  const tm = $("fTerm").value, st = $("fStudio").value, ch = $("fChannel").value, fr = $("fFrom").value, to = $("fTo").value, q = $("fQ").value.trim().toLowerCase();
+  return rows.filter(r => (!tm || r.term === tm) && (!st || (!r.noshoot && String(r.studio) === st)) && (!ch || r.channel === ch)
+    && (!fr || r.date >= fr) && (!to || r.date <= to)
+    && (!q || [r.code, r.presenter, r.director, r.producer, r.viewer].join(" ").toLowerCase().includes(q)));
+}
+function render() {
+  const base = filtered();
+  const match = (r, k) => k === "noshoot" ? !!r.noshoot : !r.noshoot && (k === "all" || (k === "late" ? r.late : r.st === k));
+  const count = k => base.filter(r => match(r, k)).length;
+  $("cards").innerHTML = CARDS.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === pick ? "on" : ""}" style="background:${CARD_COLORS[k][0]};color:${CARD_COLORS[k][1]}"><span class="n">${count(k)}</span><span class="l">${esc(l)}</span></button>`).join("");
+  const list = base.filter(r => match(r, pick));
+  $("title").textContent = CARDS.find(c => c[0] === pick)[1] + " (" + list.length + ")";
+  $("tb").innerHTML = list.length ? list.map(r => `<tr class="${r.late ? "late" : ""}">
+    <td>${r.delivered ? `<a class="code" href="admin.html?code=${encodeURIComponent(r.code)}&term=${encodeURIComponent(r.term)}" title="افتح التسليم وسجله في لوحة الأدمن">${esc(r.code)}</a>` : `<span class="code">${esc(r.code)}</span>`}${r.retake ? '<span class="badge">إعادة</span>' : ""}</td>
+    <td>${r.noshoot ? "— مش متسجلة في سجل التصوير" : `استوديو ${r.studio} · <span class="code">Day${pad(r.day)}</span> · ${esc(dmy(r.date))}`}<br><small>${esc(r.term)}</small></td>
+    <td>${esc(r.channel)}</td>
+    <td>${esc(r.presenter)}${r.mismatch ? `<br><span class="mm" title="اسم المقدم في التسليم مختلف عن سجل التصوير">⚠️ في التسليم: ${esc(r.subPres)}</span>` : ""}</td>
+    <td>${esc(r.director) || "—"}</td><td>${esc(r.producer)}</td>
+    <td>${r.delivered ? esc(dShort(r.delivered)) : "—"}</td><td>${esc(r.viewer) || "—"}</td>
+    <td><span class="chip s-${r.st}">${ST[r.st]}</span></td>
+    <td class="age ${r.late ? "late" : ""}">${r.noshoot ? "—" : ageText(r.days) + (r.late ? " ⚠️ متأخرة" : "")}</td>
+  </tr>`).join("") : `<tr><td colspan="10" style="text-align:center;color:#4a5562;padding:18px">مفيش حلقات بالفلتر ده.</td></tr>`;
+}
+$("cards").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return; pick = b.dataset.k; render(); });
+["fTerm", "fStudio", "fChannel", "fFrom", "fTo"].forEach(k => $(k).addEventListener("change", render));
+$("fQ").addEventListener("input", render);
+$("fAll").onclick = () => { $("fFrom").value = ""; $("fTo").value = ""; render(); };
+/* ---------- test site only: wipe the test data (REMOVE THIS BLOCK WHEN MOVING TO THE LIVE SITE) ---------- */
+const IS_DEV = location.pathname.includes("prg-form-dev");
+if (IS_DEV) $("wipe").hidden = false;
+// live-site deliveries are saved as "<28-character user id>_<code>"; the test site saves them as "<code>"
+const isLiveSub = id => /^[A-Za-z0-9]{28}_/.test(id);
+$("wipe").onclick = async () => {
+  if (!IS_DEV) return;
+  $("msg").textContent = "بحسب البيانات…";
+  // the shooting log is live now (same database as the live site): its days are never wiped from here
+  let sb;
+  try { sb = await getDocs(collection(db, "submissions")); }
+  catch (err) { $("msg").textContent = "مقدرتش أقرا البيانات: " + (err.code || err.message); return; }
+  const subs = sb.docs.filter(d => !isLiveSub(d.id)), keep = sb.docs.length - subs.length;
+  $("msg").textContent = "";
+  if (!subs.length) { $("msg").textContent = "مفيش تسليمات تجربة تتمسح."; return; }
+  if (!confirm("هيتمسح نهائي:\n• " + subs.length + " تسليم من النسخة التجريبية (بملاحظاتها وصورها)\n\nأيام التصوير، وتسليمات الموقع الأصلي (" + keep + ")، والحسابات مش هيتلمسوا.\nالمسح ما بيترجعش. متأكد؟")) return;
+  if ((prompt("للتأكيد اكتب كلمة: امسح") || "").trim() !== "امسح") { $("msg").textContent = "اتلغى المسح."; return; }
+  let n = 0; const total = subs.length;
+  try {
+    for (const d of subs) {
+      for (const sub of ["notes", "attachments"]) {
+        const x = await getDocs(collection(db, "submissions", d.id, sub));
+        for (const y of x.docs) await deleteDoc(y.ref);
+      }
+      await deleteDoc(d.ref); $("msg").textContent = "جاري المسح… " + (++n) + " من " + total;
+    }
+    $("msg").textContent = "✓ اتمسحت بيانات التجربة.";
+  } catch (err) { $("msg").textContent = "المسح وقف بعد " + n + ": " + (err.code || err.message); }
+};
+
+
+/* Excel opens a UTF-8 CSV with a BOM, Arabic included */
+$("csv").onclick = () => {
+  const list = filtered().filter(r => r.noshoot ? pick === "noshoot" : pick !== "noshoot" && (pick === "all" || (pick === "late" ? r.late : r.st === pick)));
+  const head = ["الكود", "إعادة", "الاستوديو", "اليوم", "تاريخ التصوير", "التيرم", "القناة", "المقدم", "المقدم في التسليم (لو مختلف)", "المخرج", "منتج التصوير", "تاريخ التسليم", "المشاهد", "الحالة", "أيام من التصوير"];
+  const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const lines = [head.map(q).join(",")].concat(list.map(r => [r.code, r.retake ? "إعادة" : "", r.noshoot ? "مش متسجلة" : "استوديو " + r.studio, r.noshoot ? "" : "Day" + pad(r.day), r.noshoot ? "" : dmy(r.date), r.term, r.channel, r.presenter, r.mismatch ? r.subPres : "", r.director, r.producer,
+    r.delivered ? r.delivered.toLocaleDateString("en-GB") : "", r.viewer, ST[r.st] + (r.late ? " (متأخرة)" : ""), r.days].map(q).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = "متابعة-الحلقات-" + new Date().toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+$("lf").addEventListener("submit", async e => {
+  e.preventDefault(); $("lm").textContent = "";
+  const name = $("lu").value.trim().toLowerCase().split("@")[0];
+  try { await signInWithEmailAndPassword(auth, name + "@prg.local", $("lp").value); $("lp").value = ""; }
+  catch (err) { $("lm").textContent = err.code === "auth/network-request-failed" ? "مفيش اتصال بالنت" : "اسم المستخدم أو الباسورد غلط"; }
+});
+$("out").onclick = () => signOut(auth);
+// a senior account that opens a page it doesn't have goes to its own first page
+const HOME = { sproducer: "dashboard.html", sscreener: "dashboard.html?p=review" };
+async function roleOfUser(u) {
+  if (!u) return "";
+  if (u.email === ADMIN) { window.PRG_NAME = "الأدمن"; return "admin"; }
+  try { const a = await getDoc(doc(db, "allowed", u.uid)); const x = a.exists() ? a.data() : {}; window.PRG_NAME = (x.displayName || u.email.split("@")[0]).trim(); return x.role || "producer"; } catch (e) { return ""; }
+}
+const REVIEW_PAGE = (q => q.get("p") === "review" || q.get("tab") === "report")(new URLSearchParams(location.search));
+onAuthStateChanged(auth, async u => {
+  const role = await roleOfUser(u);
+  if (auth.currentUser !== u) return;
+  // حالة الحلقات: admin + Senior Producer · تقرير المشاهدة: admin + Senior Producer + Senior Screener
+  const ok = role === "admin" || role === "sproducer" || (role === "sscreener" && REVIEW_PAGE);
+  window.PRG_ROLE = ok ? role : "";
+  document.body.classList.toggle("not-admin", role !== "admin");
+  if (u && ok) {
+    $("login").hidden = true; $("app").hidden = false;
+    if (!REVIEW_PAGE) startLive();
+    window.dispatchEvent(new Event("prg-role"));   // the report part loads now
+  } else if (u) {
+    stopLive();
+    if (HOME[role]) { location.replace(HOME[role]); return; }
+    $("lm").textContent = "الصفحة دي مش ضمن صلاحيات الحساب ده."; await signOut(auth);
+  }
+  else { stopLive(); $("app").hidden = true; $("login").hidden = false; }
+});
+</script>
+<script type="module">
+/* ---------- «تقرير المشاهدة»: who watched what (moved here from the admin page) ---------- */
+import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, onSnapshot, arrayUnion, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app = getApp(), db = getFirestore(app), auth = getAuth(app);
+// the Senior Screener (and the admin) fix reviews from here; the Senior Producer only looks
+const canFix = () => window.PRG_ROLE === "admin" || window.PRG_ROLE === "sscreener";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = d => d ? d.toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "";
+const ORD = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة", "التاسعة", "العاشرة"];
+const RES = r => r === "approved" ? "صالحة للإذاعة" : "فيها ملاحظات";
+const ADMIN = "admin@prg.local";
+
+// the two tabs of the page; the status tab's own buttons (Excel, wipe) belong to it only
+document.querySelectorAll("[data-ptab]").forEach(b => b.onclick = () => {
+  const rep = b.dataset.ptab === "report";
+  document.querySelectorAll("[data-ptab]").forEach(x => x.classList.toggle("on", x === b));
+  $("tabStatus").hidden = rep; $("tabReport").hidden = !rep;
+  $("csv").hidden = rep; $("wipe").hidden = rep || !location.pathname.includes("prg-form-dev");   // IS_DEV lives in the other script
+  if (rep && !RC && window.PRG_ROLE) loadReport();
+});
+
+let RC = null, loading = false, SUBS = {};
+async function viewerNames() {   // the library accounts' names (each screener has his own account) and older shared lists
+  const snap = await getDocs(collection(db, "allowed")), set = new Set();
+  snap.docs.forEach(d => { const x = d.data(); if (x.role === "library") { if (x.displayName) set.add(x.displayName.trim()); (x.viewers || []).forEach(n => set.add(n)); } });
+  return [...set];
+}
+async function loadReport() {
+  if (loading) return; loading = true;
+  $("rm").textContent = "جاري تحميل المراجعات…";
+  try {
+    const subs = (await getDocs(collection(db, "submissions"))).docs.map(d => ({ id: d.id, ...d.data() })).filter(r => (r.round || 0) > 0), out = [];
+    SUBS = {}; subs.forEach(s => SUBS[s.id] = s);
+    for (let i = 0; i < subs.length; i += 10) {
+      await Promise.all(subs.slice(i, i + 10).map(async s => {
+        try {
+          const ns = (await getDocs(collection(db, "submissions", s.id, "notes"))).docs.map(d => ({ id: d.id, ...d.data() }));
+          ns.filter(n => n.kind === "round").forEach(n => out.push({
+            at: n.ts?.toDate?.() || null, viewer: n.byName || "", round: n.round, result: n.result,
+            notes: ns.filter(x => x.kind === "note" && x.round === n.round).length,
+            sid: s.id, rid: n.id, list: ns.filter(x => x.kind === "note" && x.round === n.round).sort((a, b) => (a.ts?.toMillis?.() || 0) - (b.ts?.toMillis?.() || 0)),
+            code: s.code, producer: s.producer, grade: s.grade, subject: s.subject, episode: s.episode }));
+        } catch (err) {}
+      }));
+      $("rm").textContent = "جاري التحميل… " + Math.min(subs.length, i + 10) + " / " + subs.length;
+    }
+    out.sort((a, b) => (b.at || 0) - (a.at || 0));
+    RC = out;
+    let listed = []; try { listed = await viewerNames(); } catch (err) {}
+    const cur = $("rv").value, names = [...new Set([...listed, ...out.map(r => r.viewer).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "ar"));
+    $("rv").innerHTML = '<option value="">الكل</option>' + names.map(n => '<option value="' + esc(n) + '">' + esc(n) + "</option>").join("");
+    $("rv").value = names.includes(cur) ? cur : "";
+    renderReport();
+  } catch (err) { $("rm").textContent = "خطأ: " + (err.code || err.message); }
+  loading = false;
+}
+function reportRows() {
+  const v = $("rv").value, q = $("rq").value.trim().toLowerCase(), r = $("rr").value;
+  const f = $("rf").value ? new Date($("rf").value + "T00:00:00") : null, t = $("rto").value ? new Date($("rto").value + "T23:59:59.999") : null;
+  return (RC || []).filter(x => (!v || x.viewer === v) && (!r || (r === "approved" ? x.result === "approved" : x.result !== "approved"))
+    && (!f || (x.at && x.at >= f)) && (!t || (x.at && x.at <= t))
+    && (!q || [x.code, x.producer].join(" ").toLowerCase().includes(q)));
+}
+function renderReport() {
+  if (!RC) return;
+  const rows = reportRows(), by = {};
+  rows.forEach(x => { const k = x.viewer || "—"; (by[k] = by[k] || { n: 0, eps: new Set() }).n++; by[k].eps.add(x.code); });
+  $("rs").innerHTML = "<tr><th>المشاهد</th><th>عدد المراجعات</th><th>عدد الحلقات المختلفة</th></tr>"
+    + Object.keys(by).sort((a, b) => by[b].n - by[a].n).map(k => "<tr><td>" + esc(k) + "</td><td>" + by[k].n + "</td><td>" + by[k].eps.size + "</td></tr>").join("");
+  const fix = canFix();
+  $("rtb").innerHTML = "<tr><th>التاريخ</th><th>المشاهد</th><th>المشاهدة</th><th>النتيجة</th><th>الكود</th><th>المنتج</th><th>الصف</th><th>المادة</th><th>الحلقة</th><th>عدد الملاحظات</th>" + (fix ? "<th>تصليح</th>" : "") + "</tr>"
+    + rows.map((x, i) => '<tr><td dir="ltr">' + esc(fmt(x.at)) + "</td><td>" + esc(x.viewer) + "</td><td>" + esc(ORD[x.round - 1] || x.round) + "</td><td>" + RES(x.result) + '</td><td class="code">' + esc(x.code) + "</td><td>" + esc(x.producer) + "</td><td>" + esc(x.grade) + "</td><td>" + esc(x.subject) + "</td><td>" + esc(x.episode) + "</td><td>" + x.notes + "</td>"
+      + (fix ? '<td><div class="sx">' + fixButtons(x) + "</div></td>" : "") + "</tr>").join("");
+  $("rm").textContent = rows.length + " مراجعة";
+}
+["rv", "rf", "rto", "rr", "rq"].forEach(id => $(id).addEventListener("input", renderReport));
+
+/* ---------- Senior Screener tools: fix a result, fix / delete a note, send an episode back for review, unlock ---------- */
+const isLast = x => { const s = SUBS[x.sid]; return !!s && (s.round || 0) === x.round; };
+function fixButtons(x) {
+  const s = SUBS[x.sid] || {}, k = ' data-sid="' + esc(x.sid) + '" data-rid="' + esc(x.rid) + '"';
+  return '<button data-fx="flip"' + k + ' title="يقلب نتيجة المشاهدة دي">🔁 النتيجة</button>'
+    + (x.notes ? '<button data-fx="notes"' + k + '>📝 الملاحظات</button>' : "")
+    + (isLast(x) && s.status === "approved" ? '<button data-fx="back"' + k + ' title="ترجع لقايمة الحلقات المستنية مشاهدة">↩️ ترجيع للمراجعة</button>' : "");
+}
+// every fix goes into the episode's own record («السجل»), with the name and time
+const audit = what => arrayUnion({ by: window.PRG_NAME || "", uid: auth.currentUser.uid, at: Date.now(), what });
+async function doFix(btn) {
+  const x = (RC || []).find(r => r.sid === btn.dataset.sid && r.rid === btn.dataset.rid); if (!x) return;
+  const s = SUBS[x.sid] || {}, tag = x.code + " — المشاهدة " + (ORD[x.round - 1] || x.round);
+  if (btn.dataset.fx === "flip") {
+    const to = x.result === "approved" ? "changes" : "approved";
+    const last = isLast(x), st = to === "approved" ? "approved" : "changes";
+    if (!confirm("تغيّر نتيجة " + tag + "\nمن «" + RES(x.result) + "» لـ «" + RES(to) + "»؟" + (last ? "\n\nدي آخر مشاهدة للحلقة، فحالتها هتبقى «" + RES(to) + "»." : ""))) return;
+    const b = writeBatch(db);
+    b.update(doc(db, "submissions", x.sid, "notes", x.rid), { result: to, supEditedBy: window.PRG_NAME || "", supEditedAt: serverTimestamp() });
+    b.update(doc(db, "submissions", x.sid), last ? { status: st, audit: audit("🔁 غيّر نتيجة المشاهدة " + (ORD[x.round - 1] || x.round) + " لـ «" + RES(to) + "»") }
+                                                : { audit: audit("🔁 غيّر نتيجة المشاهدة " + (ORD[x.round - 1] || x.round) + " لـ «" + RES(to) + "»") });
+    await b.commit();
+    x.result = to; if (last) s.status = st;
+  } else if (btn.dataset.fx === "back") {
+    if (!confirm("ترجّع " + x.code + " للمراجعة؟\nهتختفي من «صالحة للإذاعة» وترجع لقايمة الحلقات المستنية مشاهدة.")) return;
+    await updateDoc(doc(db, "submissions", x.sid), { status: "fixed", audit: audit("↩️ رجّع الحلقة للمراجعة") });
+    s.status = "fixed";
+  } else if (btn.dataset.fx === "notes") { notesBox(x); return; }
+  renderReport();
+}
+function notesBox(x) {
+  const box = document.createElement("div"); box.className = "sxdlg";
+  const draw = () => {
+    box.innerHTML = '<div><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b dir="ltr">' + esc(x.code) + "</b><span>ملاحظات المشاهدة " + esc(ORD[x.round - 1] || x.round) + " — " + esc(x.viewer) + '</span><button class="btn" data-x="1">إغلاق</button></div>'
+      + (x.list.length ? x.list.map((n, i) => '<div class="sxn"><div style="font-size:13px;color:#4a5562;margin-bottom:4px">' + (n.tc ? '<span dir="ltr">' + esc(n.tc) + "</span>" : "<i>عامة</i>") + (n.cats && n.cats.length ? " · " + esc(n.cats.join("، ")) : "") + "</div>"
+          + '<textarea rows="2" data-i="' + i + '">' + esc(n.text) + '</textarea><div class="sx" style="margin-top:6px"><button data-save="' + i + '">💾 حفظ التعديل</button><button data-del="' + i + '" style="color:#a33">🗑️ حذف الملاحظة</button></div></div>').join("")
+        : '<p class="msg">مفيش ملاحظات.</p>') + '<div class="msg" id="sxm"></div></div>';
+  };
+  draw();
+  box.onclick = async e => {
+    if (e.target === box || e.target.dataset.x) { box.remove(); return; }
+    const t = e.target, m = box.querySelector("#sxm");
+    const i = t.dataset.save ?? t.dataset.del; if (i == null) return;
+    const n = x.list[+i], ref = doc(db, "submissions", x.sid, "notes", n.id), sref = doc(db, "submissions", x.sid);
+    try {
+      if (t.dataset.save != null) {
+        const v = box.querySelector('textarea[data-i="' + i + '"]').value.trim();
+        if (!v) { m.textContent = "الملاحظة فاضية. لو عايز تشيلها دوس «حذف الملاحظة»."; return; }
+        if (v === n.text) { m.textContent = "مفيش تغيير."; return; }
+        const b = writeBatch(db);
+        b.update(ref, { text: v, supEditedBy: window.PRG_NAME || "", supEditedAt: serverTimestamp() });
+        b.update(sref, { audit: audit("📝 عدّل ملاحظة في المشاهدة " + (ORD[x.round - 1] || x.round) + ": «" + n.text.slice(0, 60) + "» ← «" + v.slice(0, 60) + "»") });
+        await b.commit(); n.text = v; m.textContent = "✓ اتحفظ";
+      } else {
+        if (!confirm("تحذف الملاحظة دي؟\n«" + n.text + "»")) return;
+        const b = writeBatch(db);
+        b.delete(ref);
+        b.update(sref, { audit: audit("🗑️ حذف ملاحظة من المشاهدة " + (ORD[x.round - 1] || x.round) + ": «" + n.text.slice(0, 80) + "»") });
+        await b.commit(); x.list.splice(+i, 1); x.notes = x.list.length; draw(); renderReport();
+      }
+    } catch (err) { m.textContent = "معرفتش أحفظ: " + (err.code || err.message); }
+  };
+  document.body.appendChild(box);
+}
+$("rtb").addEventListener("click", async e => {
+  const b = e.target.closest("[data-fx]"); if (!b || !canFix()) return;
+  b.disabled = true;
+  try { await doFix(b); } catch (err) { alert("معرفتش أعمل التصليح: " + (err.code || err.message)); }
+  b.disabled = false;
+});
+// open viewing locks (one per open tab); a stuck one (the screener closed the page badly) is removed from here
+let stopLocks = null;
+function watchLocks(on) {
+  if (stopLocks) { stopLocks(); stopLocks = null; }
+  $("lockCard").hidden = !on;
+  if (!on) return;
+  stopLocks = onSnapshot(collection(db, "locks"), snap => {
+    const ls = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.at?.toMillis?.() || 0) - (b.at?.toMillis?.() || 0));
+    $("lockT").innerHTML = ls.length ? "<tr><th>الحلقة</th><th>فاتحها</th><th>من</th><th></th></tr>" + ls.map(l => {
+      const c = (SUBS[l.sub] && SUBS[l.sub].code) || l.code || l.sub, t = l.at?.toDate?.();
+      return '<tr><td class="code">' + esc(c) + "</td><td>" + esc(l.name || "") + '</td><td dir="ltr">' + esc(fmt(t)) + '</td><td><div class="sx"><button data-unlock="' + esc(l.id) + '" data-c="' + esc(c) + '" data-n="' + esc(l.name || "") + '">🔓 فك القفل</button></div></td></tr>';
+    }).join("") : '<tr><td style="color:#4a5562">مفيش حلقات مفتوحة دلوقتي.</td></tr>';
+  }, () => { $("lockT").innerHTML = '<tr><td style="color:#a33">مقدرتش أقرا الأقفال.</td></tr>'; });
+}
+$("lockT").addEventListener("click", async e => {
+  const b = e.target.closest("[data-unlock]"); if (!b) return;
+  if (!confirm("تفك قفل " + b.dataset.c + " اللي فاتحها " + b.dataset.n + "؟\nاعملها بس لو متأكد إنه مش بيشاهدها دلوقتي.")) return;
+  b.disabled = true;
+  try { await deleteDoc(doc(db, "locks", b.dataset.unlock)); } catch (err) { b.disabled = false; alert("معرفتش أفك القفل: " + (err.code || err.message)); }
+});
+window.addEventListener("prg-role", () => watchLocks(canFix()));
+$("rall").onclick = () => { $("rf").value = ""; $("rto").value = ""; renderReport(); };
+$("rreload").onclick = () => { RC = null; loadReport(); };
+$("rcsv").onclick = () => {
+  const rows = reportRows(), q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const head = ["التاريخ", "المشاهد", "المشاهدة", "النتيجة", "الكود", "المنتج", "الصف", "المادة", "رقم الحلقة", "عدد الملاحظات"];
+  const lines = [head.map(q).join(",")].concat(rows.map(x => [fmt(x.at), x.viewer, ORD[x.round - 1] || x.round, RES(x.result), x.code, x.producer, x.grade, x.subject, x.episode, x.notes].map(q).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = "reviews_" + ($("rv").value || "all") + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+};
+onAuthStateChanged(auth, u => { if (!u) { RC = null; watchLocks(false); } });
+window.addEventListener("prg-role", () => { if (window.PRG_ROLE && !$("tabReport").hidden && !RC) loadReport(); });
+// opened as dashboard.html?tab=report (e.g. from an old link): start on the report
+// two pages share this file: dashboard.html = حالة الحلقات (متابعة الحلقات), dashboard.html?p=review = تقرير المشاهدة (الرقابة).
+// the top bar picks the page, so the page's own tab buttons are hidden ("?tab=report" still works for old links)
+{ const q = new URLSearchParams(location.search);
+  if (q.get("p") === "review" || q.get("tab") === "report") document.querySelector('[data-ptab="report"]').click();
+  $("ptabs").style.display = "none"; }
+</script>
+<script type="module" src="adminnav.js"></script>
+</body>
+</html>
