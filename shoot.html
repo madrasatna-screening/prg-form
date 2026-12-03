@@ -141,11 +141,10 @@
 <div id="app" hidden>
   <div class="toolbar">
     <h1>سجل التصوير – مدرستنا</h1>
-    <button class="btn p edit-only" id="newDay">＋ يوم تصوير جديد</button>
     <button class="btn g edit-only ed2" id="save">💾 حفظ اليوم</button>
     <button class="btn" id="editDay" hidden style="background:#b45309">✏️ تعديل اليوم</button>
     <button class="btn" id="delDay" hidden style="background:#a33">🗑️ حذف اليوم</button>
-    <button class="btn" id="closeDay" hidden style="background:#4a5562">⬅ رجوع للاستوديوهات</button>
+    <button class="btn" id="closeDay" hidden style="background:#4a5562">✖ إلغاء اليوم الجديد</button>
     <span class="me" id="who"><button class="btn" id="meBtn" type="button" dir="ltr"></button>
       <span class="menu" id="meMenu" hidden><button class="btn" id="pwBtn" type="button">🔑 تغيير الباسورد</button><button class="btn" id="out" type="button">تسجيل خروج</button></span></span>
   </div>
@@ -377,12 +376,12 @@ function renderSide() {
     const list = Object.entries(shoots).filter(([, s]) => s.studio === n).sort((a, b) => b[1].day - a[1].day);
     const eps = list.reduce((t, [, s]) => t + (s.eps || []).length, 0);
     return `<div class="scol s${n}${sView === n ? " sel" : ""}" data-studio="${n}"><h3>استوديو ${n} <small>${list.length} ${list.length >= 2 && list.length <= 10 ? "أيام" : "يوم"} · ${nEps(eps)}</small>`
-      + (readOnly ? "" : `<button type="button" class="snew" data-new="${n}">＋ يوم جديد</button>`) + `</h3><div class="slist">`
+      + `</h3><div class="slist">`
       + (list.length ? list.map(([id, s]) => {
           const d = s.date ? s.date.split("-").reverse().slice(0, 2).map(Number).join("/") : "";
           return `<button type="button" class="dayrow ${id === curId ? "on" : ""}" data-open="${id}"><b>Day${pad(s.day)}</b><span>${esc(d)} · ${nEps((s.eps || []).length)}</span></button>`;
         }).join("") : `<div class="empty">لسه مفيش أيام متسجّلة.</div>`)
-      + `</div>${list.length ? '<div class="hint">دوس على المربع عشان تشوف كل أيام الاستوديو بحلقاتها</div>' : ""}</div>`;
+      + `</div>${list.length ? '<div class="hint">دوس على المربع عشان تشوف كل أيام الاستوديو بحلقاتها</div>' : '<div class="hint">دوس على المربع عشان تضيف يوم تصوير</div>'}</div>`;
   }).join("");
 }
 function renderHead() {
@@ -489,8 +488,7 @@ function renderStudio() {
 function render() {
   renderSide(); renderStudio();
   $("dayArea").hidden = !model;            // nothing open yet: only the studios show
-  $("closeDay").hidden = !model;
-  if (model) $("closeDay").textContent = curId ? "⬅ رجوع للاستوديوهات" : "✖ إلغاء اليوم الجديد";
+  $("closeDay").hidden = !model || !!curId;           // only a new day that isn't saved yet can be dropped from here
   if (!model) { document.body.classList.add("view"); $("editDay").hidden = $("delDay").hidden = true; return; }   // no «حفظ اليوم» with no day open
   renderHead(); renderEps(); renderLog();
 }
@@ -553,7 +551,6 @@ $("days").addEventListener("click", e => {
 });
 $("studioArea").addEventListener("click", onPick);
 $("closeDay").onclick = () => { if (confirmLeave()) { dirty = false; closeDay(); } };
-$("newDay").onclick = () => { if (confirmLeave()) { newDay(tab); $("dayArea").scrollIntoView({ behavior: "smooth" }); } };
 // back to the studios only (after a day is deleted)
 function closeDay() { curId = null; model = null; editing = true; sView = null; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
