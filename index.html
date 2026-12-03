@@ -2481,6 +2481,8 @@ onAuthStateChanged(auth, async u => {
   btn.hidden = admin || role !== "producer";
   $("sdRebuild").hidden = !admin;
   watchShoots(!admin && role === "producer");
+  // opened from the «🎬 يوم تصوير جديد» phone notification (index.html?shoots=1): straight to the shooting days
+  if (!admin && role === "producer" && new URLSearchParams(location.search).has("shoots")) { history.replaceState(null, "", location.pathname); openShoots(); }
 });
 </script>
 <script type="module" src="adminnav.js"></script>
