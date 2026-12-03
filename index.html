@@ -1084,9 +1084,7 @@ pdfBtn?.addEventListener("click", async () => {
   } catch (err) { alert("معرفتش أجهز الـ PDF. اتأكد من النت وجرّب تاني."); }
   pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false;
 });
-// «📄 PDF» in «تسليماتي» opened this delivery: download its PDF once the page has filled the form
-{ let want = ""; try { want = sessionStorage.getItem("prg2_pdf_next") || ""; sessionStorage.removeItem("prg2_pdf_next"); } catch (x) {}
-  if (want && pdfBtn) setTimeout(() => pdfBtn.click(), 1800); }
+
 /* ---------- link to the shooting log ---------- */
 let shootCache = null, shootAt = 0;
 async function shootEps(fresh) {          // "code|term" -> episode row of the shooting log
@@ -1579,7 +1577,7 @@ function renderList() {
       const s = LABEL[r.status] ? r.status : "submitted";
       return `<tr><td dir="ltr">${esc(fmt(r.last || r.date))}</td><td class="c">${esc(r.code)}${r.term && r.term !== "التيرم الأول" ? '<br><small dir="rtl">' + esc(r.term) + "</small>" : ""}</td><td>${esc(libMode ? r.producer : r.channel)}</td>`
            + `<td><span class="st ${s}">${LABEL[s]}</span></td><td>${esc(r.round || 0)}</td>`
-           + `<td>${libMode && LOCKS[r.id] ? '<span class="busy">👁️ بتتشاهد مع ' + esc(LOCKS[r.id]) + "</span>" : `<button type="button" data-open="${esc(r.id)}">${libMode && isWait(r) ? "مشاهدة" : "فتح"}</button>` + (libMode ? "" : ` <button type="button" data-pdf="${esc(r.id)}">📄 PDF</button>`)}</td></tr>`;
+           + `<td>${libMode && LOCKS[r.id] ? '<span class="busy">👁️ بتتشاهد مع ' + esc(LOCKS[r.id]) + "</span>" : `<button type="button" data-open="${esc(r.id)}">${libMode && isWait(r) ? "مشاهدة" : "فتح"}</button>`}</td></tr>`;
     }).join("") + "</table>";
 }
 document.getElementById("mineTabs").addEventListener("click", e => {
@@ -1589,7 +1587,6 @@ document.getElementById("mineTabs").addEventListener("click", e => {
   renderList();
 });
 tbl.addEventListener("click", e => {
-  const p = e.target.closest("[data-pdf]"); if (p) { subPdf(p); return; }
   const b = e.target.closest("[data-open]"); if (b) openSub(b.dataset.open);
 });
 /* «📄 PDF»: the delivery is drawn in a hidden frame and downloaded; the form on screen stays as it is */
@@ -2070,7 +2067,7 @@ function paintBar() {
             fixed: "✔ بعتّ التعديلات، منتظرة مراجعة المكتبة.",
             approved: "✅ صالحة للإذاعة. الحلقة دي اتقفلت ومينفعش تتعدّل." }[st];
   }
-  bar.innerHTML = `<span class="st ${st}">${LABEL[st]}</span><span class="ob-t"><b dir="ltr">${esc(sub.code)}</b> — ${txt}</span>${extra}<button type="button" id="obClose">إغلاق الاستمارة</button>`;
+  bar.innerHTML = `<span class="st ${st}">${LABEL[st]}</span><span class="ob-t"><b dir="ltr">${esc(sub.code)}</b> — ${txt}</span>${extra}${libMode ? "" : '<button type="button" class="ok" id="obPdf">📄 حفظ PDF</button>'}<button type="button" id="obClose">إغلاق الاستمارة</button>`;
   bar.hidden = false;
   if (rec) document.getElementById("lbMic")?.classList.add("rec");
 }
@@ -2127,6 +2124,11 @@ async function leaveOpen() { await releaseLock(); lsSet(LS_OPEN, ""); if (libMod
 bar.addEventListener("click", e => {
   const id = e.target.id;
   if (id === "obClose") { if (libMode) leaveOpen(); else { closeOpen(); document.getElementById("yesNew")?.click(); } }
+  else if (id === "obPdf") {                              // PDF of the delivery that is open (the hidden «حفظ PDF» button does the work)
+    const b = e.target, t = b.textContent; b.disabled = true; b.textContent = "⏳ جاري التجهيز…";
+    document.getElementById("btnSavePdf")?.click();
+    setTimeout(() => { b.disabled = false; b.textContent = t; }, 4000);
+  }
   else if (id === "lbMic") toggleMic();
   else if (id === "lbAdd") {
     const nxt = [...tbody.rows].find(tr => !tr.hasAttribute("data-ed") && !tr.cells[6].textContent.trim() && !tr.cells[1].textContent.trim());
