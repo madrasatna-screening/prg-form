@@ -502,6 +502,56 @@ window.addEventListener("prg-role", () => { if (window.PRG_ROLE && !$("tabReport
   if (q.get("p") === "review" || q.get("tab") === "report") document.querySelector('[data-ptab="report"]').click();
   $("ptabs").style.display = "none"; }
 </script>
+<!-- ---------- phones (screens up to 820px wide): the tables become cards that fit the screen ---------- -->
+<style>
+  @media screen and (max-width: 820px){
+    .wrap{padding:10px}
+    /* «حالة الحلقات»: one card per episode */
+    #tb,#tb tr,#tb td{display:block}
+    .scroll table:has(#tb){min-width:0;font-size:14px}
+    .scroll table:has(#tb) thead{display:none}
+    #tb tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;border:1px solid #d0d5db;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff}
+    #tb tr.late{border-color:#b3261e;border-right-width:5px;background:#fde8e6}
+    #tb tr.late td{background:transparent;box-shadow:none}
+    #tb td{border:0;padding:0;min-width:0;white-space:normal}
+    #tb td::before{display:block;font-size:11.5px;font-weight:700;color:#4a5562;margin-bottom:2px}
+    #tb td[colspan]{grid-column:1/-1}
+    #tb td[colspan]::before{content:none}
+    #tb td:nth-child(1){grid-column:1/-1;font-size:15px;font-weight:700;word-break:break-all}
+    #tb td:nth-child(2){grid-column:1/-1}
+    #tb td:nth-child(1)::before{content:"الكود"}
+    #tb td:nth-child(2)::before{content:"التصوير"}
+    #tb td:nth-child(3)::before{content:"القناة"}
+    #tb td:nth-child(4)::before{content:"المقدم"}
+    #tb td:nth-child(5)::before{content:"المخرج"}
+    #tb td:nth-child(6)::before{content:"منتج التصوير"}
+    #tb td:nth-child(7)::before{content:"التسليم"}
+    #tb td:nth-child(8)::before{content:"المشاهد"}
+    #tb td:nth-child(9)::before{content:"الحالة"}
+    #tb td:nth-child(10)::before{content:"من التصوير"}
+    /* «تقرير المشاهدة»: one card per review */
+    table#rtb.wide{min-width:0;font-size:14px}
+    #rtb,#rtb tbody,#rtb tr,#rtb td{display:block}
+    #rtb tr:first-child{display:none}
+    #rtb tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;border:1px solid #d0d5db;border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff}
+    #rtb td{border:0;padding:0;min-width:0;white-space:normal;text-align:right}
+    #rtb td::before{display:block;font-size:11.5px;font-weight:700;color:#4a5562;margin-bottom:2px}
+    #rtb td.code{grid-column:1/-1;font-size:15px;font-weight:700;word-break:break-all}
+    #rtb td.code::before{font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+    #rtb td:nth-child(1)::before{content:"التاريخ"}
+    #rtb td:nth-child(2)::before{content:"المشاهد"}
+    #rtb td:nth-child(3)::before{content:"المشاهدة"}
+    #rtb td:nth-child(4)::before{content:"النتيجة"}
+    #rtb td:nth-child(5)::before{content:"الكود"}
+    #rtb td:nth-child(6)::before{content:"المنتج"}
+    #rtb td:nth-child(7)::before{content:"الصف"}
+    #rtb td:nth-child(8)::before{content:"المادة"}
+    #rtb td:nth-child(9)::before{content:"الحلقة"}
+    #rtb td:nth-child(10)::before{content:"عدد الملاحظات"}
+    #rtb td:nth-child(11){grid-column:1/-1}
+    #rtb td:nth-child(11)::before{content:"تصليح"}
+  }
+</style>
 <script type="module" src="adminnav.js"></script>
 </body>
 </html>
