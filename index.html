@@ -2509,6 +2509,105 @@ onAuthStateChanged(auth, async u => {
   if (!admin && role === "producer" && new URLSearchParams(location.search).has("shoots")) { history.replaceState(null, "", location.pathname); openShoots(); }
 });
 </script>
+<!-- ---------- phones (screens up to 820px wide): every part of the form page fits the screen ----------
+     only on screen and only while working: the PDF (#sheet.pdfmode) and printing keep the paper layout -->
+<style>
+  /* a button the page hides stays hidden (the header buttons of «التصوير» set their own display) */
+  .sdov header button[hidden]{display:none!important}
+  @media screen and (max-width: 820px){
+    /* the top bar */
+    .toolbar{padding:8px 10px;gap:6px}
+    .toolbar h1{flex:1 1 100%;font-size:14px;margin:0}
+    .toolbar .btn{padding:8px 10px;font-size:13px}
+    /* the paper form becomes one column */
+    #sheet:not(.pdfmode){width:auto;min-height:0;margin:10px 8px;padding:10px 8px;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+    #sheet:not(.pdfmode) .frame{padding:8px}
+    #sheet:not(.pdfmode) .title{font-size:17px;padding:5px 0;margin-bottom:8px}
+    #sheet:not(.pdfmode) .grid,#sheet:not(.pdfmode) .dur{grid-template-columns:minmax(0,1fr);gap:6px}
+    #sheet:not(.pdfmode) .dur{margin-top:6px}
+    #sheet:not(.pdfmode) .f{min-height:46px;padding:6px 8px;gap:8px}
+    #sheet:not(.pdfmode) .f label{min-width:112px;font-size:13px}
+    #sheet:not(.pdfmode) .dur .f label{margin-left:-8px;padding:0 8px}
+    /* 16px text: the iPhone doesn't zoom the page in when a box is tapped */
+    #sheet:not(.pdfmode) input:not([type=checkbox]),#sheet:not(.pdfmode) select{font-size:16px;min-height:36px;padding:5px 8px}
+    #sheet:not(.pdfmode) .combo input{padding-left:22px}
+    #sheet:not(.pdfmode) .checks{grid-template-columns:repeat(2,minmax(0,1fr));border:0;margin-top:6px;gap:0;background:transparent}
+    #sheet:not(.pdfmode) .checks .ck{min-height:44px;font-size:14px;border:1px solid var(--line);margin:-1px 0 0 -1px;background:#dfe5f1}
+    /* the notes table: every note becomes a card — number, time code and its categories on top, the note under them.
+       Empty paper rows are hidden; the Screener's rows being written stay, with all four categories to tap */
+    #sheet:not(.pdfmode) table.notes,#sheet:not(.pdfmode) table.notes tbody{display:block;width:auto;margin-top:8px}
+    #sheet:not(.pdfmode) table.notes colgroup,#sheet:not(.pdfmode) table.notes thead{display:none}
+    #sheet:not(.pdfmode) .notes tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:6px;padding:8px 10px;border:1px solid #c9ced5;border-radius:8px;margin-bottom:8px;background:#fff}
+    #sheet:not(.pdfmode) .notes tbody tr:nth-child(even) td{background:transparent}
+    #sheet:not(.pdfmode) .notes tr:not([data-ed]):has(> td:nth-child(2):empty):has(> td.desc:empty){display:none}
+    /* the Screener's empty rows: only the first one shows; the next appears as soon as that one gets anything written */
+    #sheet:not(.pdfmode) .notes tr[data-ed]:has(input:placeholder-shown):has(> td.desc:empty):not(:has(> td.mark:not(:empty)))
+      ~ tr[data-ed]:has(input:placeholder-shown):has(> td.desc:empty):not(:has(> td.mark:not(:empty))){display:none}
+    #sheet:not(.pdfmode) .notes td{border:0;height:auto;padding:0;font-size:14px}
+    #sheet:not(.pdfmode) .notes td.ser{width:auto;font-weight:700;color:#4a5562}
+    #sheet:not(.pdfmode) .notes td:nth-child(2){grid-column:2/-1;font-family:Consolas,Menlo,monospace;direction:ltr;text-align:right}
+    #sheet:not(.pdfmode) .notes td:nth-child(2) input{width:110px;min-height:36px;font-size:16px;border:1px solid #9aa4b0;border-radius:6px;background:#fff;text-align:center}
+    #sheet:not(.pdfmode) .notes td.mark{border:1px solid #9aa4b0;border-radius:12px;padding:6px 2px;font-size:12.5px;line-height:1.3;text-align:center;cursor:pointer}
+    #sheet:not(.pdfmode) .notes td.mark:empty{display:none}
+    #sheet:not(.pdfmode) .notes tr[data-ed] td.mark:empty{display:block;color:#4a5562}
+    #sheet:not(.pdfmode) .notes td.mark:not(:empty){background:#e3ecfa;border-color:#1f5fbf;color:#0c3d8a;font-weight:700}
+    #sheet:not(.pdfmode) .notes td.mark:nth-child(3)::after{content:" Audio"}
+    #sheet:not(.pdfmode) .notes td.mark:nth-child(4)::after{content:" Video"}
+    #sheet:not(.pdfmode) .notes td.mark:nth-child(5)::after{content:" Content"}
+    #sheet:not(.pdfmode) .notes td.mark:nth-child(6)::after{content:" Graphic"}
+    #sheet:not(.pdfmode) .notes td.desc{grid-column:1/-1;font-size:15px;line-height:1.6;white-space:normal}
+    #sheet:not(.pdfmode) .notes td.desc[contenteditable=true]{min-height:64px;border:1px solid #9aa4b0;border-radius:6px;padding:6px 8px;background:#fff}
+    /* «تم» and the reply box sit under the note, full width, instead of floating over it */
+    #sheet:not(.pdfmode) .notes td.has-done{padding-left:0}
+    #sheet:not(.pdfmode) .notes .donewrap{position:static;transform:none;display:flex;width:fit-content;margin:8px 0 0;padding:6px 14px;font-size:14px}
+    #sheet:not(.pdfmode) .notes .donewrap input{width:18px;height:18px;margin:0}
+    #sheet:not(.pdfmode) .notes td input.rplyin,#sheet:not(.pdfmode) .notes td input.libreplyin{width:100%;margin:6px 0 0;min-height:38px;font-size:16px}
+    /* final report: the four viewings go under the screener's name and date */
+    #sheet:not(.pdfmode) .final{padding:8px}
+    #sheet:not(.pdfmode) .fr-acc .fa{gap:16px}
+    #sheet:not(.pdfmode) .fr-scr{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;min-height:0}
+    #sheet:not(.pdfmode) .fr-scr .c1{grid-column:1/-1}
+    #sheet:not(.pdfmode) .fr-scr .h{font-size:14px;padding:10px 0;background:#fff;border-radius:4px}
+
+    /* «تسليماتي» / «الحلقات للمشاهدة»: every delivery becomes a card */
+    .minebody,body.libhome .minebody{padding:10px}
+    .minebody table,.minebody tbody,.minebody tr,.minebody td{display:block;width:auto}
+    .minebody tr:first-child{display:none}                          /* the column titles: each card says them */
+    .minebody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;border:1px solid #d0d5db;border-radius:10px;
+                 padding:10px 12px;margin-bottom:10px;background:#fff}
+    .minebody td{border:0;padding:0;font-size:14px;min-width:0}
+    .minebody td::before{display:block;font-size:11.5px;font-weight:700;color:#4a5562;margin-bottom:2px}
+    .minebody td:nth-child(1)::before{content:"التاريخ"}
+    .minebody td:nth-child(2)::before{content:"الكود"}
+    .minebody td:nth-child(3)::before{content:"القناة"}
+    body.libmode .minebody td:nth-child(3)::before{content:"المنتج"}
+    .minebody td:nth-child(4)::before{content:"الحالة"}
+    .minebody td:nth-child(5)::before{content:"المراجعات"}
+    .minebody td[dir=ltr]{text-align:right}
+    .minebody td.c{grid-column:1/-1;font-size:15px;font-weight:700;white-space:normal;word-break:break-all;text-align:right}
+    .minebody td:last-child{grid-column:1/-1}
+    .minebody td:last-child button{width:100%;padding:10px;font-size:15px}
+
+    /* «التصوير» (shooting days): every episode becomes a small card */
+    .sdov header{padding:10px 12px;gap:8px;flex-wrap:wrap}
+    .sdov header h2{font-size:15px}
+    .sdbody{padding:10px}
+    .sdday table,.sdday tbody,.sdday tr,.sdday td{display:block;width:auto}
+    .sdday tr:first-child{display:none}
+    .sdday tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:10px 12px;border-top:1px solid #eef0f3}
+    .sdday td{border:0;padding:0;white-space:normal;overflow:visible}
+    .sdday td::before{display:block;font-size:11.5px;font-weight:700;color:#4a5562;margin-bottom:1px}
+    .sdday td:nth-child(1)::before{content:"الكود"}
+    .sdday td:nth-child(2)::before{content:"الفئة"}
+    .sdday td:nth-child(3)::before{content:"المقدم"}
+    .sdday td:nth-child(4)::before{content:"منتج التصوير"}
+    .sdday td:nth-child(5)::before{content:"الملاحظات"}
+    .sdday td:nth-child(6)::before{content:"الحالة"}
+    .sdday td.c{grid-column:1/-1;font-size:14px;font-weight:700;white-space:normal;word-break:break-all}
+    .sdday td.c::before{font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+    .sdday td.nt{grid-column:1/-1}
+  }
+</style>
 <script type="module" src="adminnav.js"></script>
 </body>
 </html>
