@@ -378,7 +378,7 @@ function renderSide() {
     return `<div class="scol s${n}${sView === n ? " sel" : ""}" data-studio="${n}"><h3>استوديو ${n} <small>${list.length} ${list.length >= 2 && list.length <= 10 ? "أيام" : "يوم"} · ${nEps(eps)}</small>`
       + `</h3><div class="slist">`
       + (list.length ? list.map(([id, s]) => {
-          const d = s.date ? s.date.split("-").reverse().slice(0, 2).map(Number).join("/") : "";
+          const d = s.date ? s.date.split("-").reverse().join("/") : "";   // 03/12/2026
           return `<button type="button" class="dayrow ${id === curId ? "on" : ""}" data-open="${id}"><b>Day${pad(s.day)}</b><span>${esc(d)} · ${nEps((s.eps || []).length)}</span></button>`;
         }).join("") : `<div class="empty">لسه مفيش أيام متسجّلة.</div>`)
       + `</div>${list.length ? '<div class="hint">دوس على المربع عشان تشوف كل أيام الاستوديو بحلقاتها</div>' : '<div class="hint">دوس على المربع عشان تضيف يوم تصوير</div>'}</div>`;
