@@ -7,6 +7,12 @@ import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebase
 import { getAuth, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+// the phone app (Operation): its background worker shows the push notifications.
+// Live site only: the test site shares the same address, and two workers would mean two notifications.
+if ("serviceWorker" in navigator && !location.pathname.includes("prg-form-dev")) {
+  navigator.serviceWorker.register("sw.js").catch(e => console.warn("sw:", e));
+}
+
 const ADMIN = "admin@prg.local";
 const app = getApps().length ? getApp() : initializeApp({
   apiKey: "AIzaSyBR-MeJoQ1MAIATbB9rW5ut14VXjixpM_c",
