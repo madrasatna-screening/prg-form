@@ -48,7 +48,11 @@
       if (rtl) { txt.style.right = br + "px"; txt.style.left = "30px"; txt.style.paddingRight = cs.paddingRight; txt.style.justifyContent = "flex-end"; }
       else { txt.style.left = bl + "px"; txt.style.right = "30px"; txt.style.paddingLeft = cs.paddingLeft; txt.style.justifyContent = "flex-start"; }
     };
-    const upd = () => { txt.textContent = show(desc.get.call(el)); txt.style.background = getComputedStyle(el).backgroundColor; };
+    const upd = () => {
+      txt.textContent = show(desc.get.call(el)); txt.style.background = getComputedStyle(el).backgroundColor;
+      // a locked box shows its date in grey, like the other locked boxes beside it
+      txt.style.color = el.disabled ? "#8a8f96" : (getComputedStyle(el).getPropertyValue("--df-color") || "#111");
+    };
 
     // also catch values set by the page's own code (el.value = "…"), which fire no event
     Object.defineProperty(el, "value", {
