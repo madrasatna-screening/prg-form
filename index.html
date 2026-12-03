@@ -2280,7 +2280,7 @@ onAuthStateChanged(auth, u => {
       stopList = onSnapshot(query(collection(db, "submissions"), where("uid", "==", u.uid)), snap => {
         rows = snap.docs.map(d => { const x = d.data(); return { id: d.id, ...x, date: x.ts && x.ts.toDate ? x.ts.toDate() : null }; })
           .sort((a, b) => (b.date || 0) - (a.date || 0));
-        setBtn(rows.filter(r => r.status === "changes").length);   /* red number = deliveries waiting for his fixes */ if (firstLoad) { firstLoad = false; if (!openId) { const cd = (document.querySelector('[data-k="desc1"]') || {}).value; const tm = ((document.querySelector('[data-k="term"]') || {}).value || "التيرم الأول"); if (cd && rows.some(r => r.code === cd && (r.term || "التيرم الأول") === tm)) document.getElementById("yesNew")?.click(); } }
+        setBtn(rows.filter(r => r.status === "changes").length);   /* red number = deliveries waiting for his fixes */ if (firstLoad) { firstLoad = false; if (!openId && !window.PRG_PDF_ONLY) { const cd = (document.querySelector('[data-k="desc1"]') || {}).value; const tm = ((document.querySelector('[data-k="term"]') || {}).value || "التيرم الأول"); if (cd && rows.some(r => r.code === cd && (r.term || "التيرم الأول") === tm)) document.getElementById("yesNew")?.click(); } }
         renderList(); notifRefresh();
       }, () => {});
     }
