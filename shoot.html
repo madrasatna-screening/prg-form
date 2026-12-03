@@ -322,7 +322,7 @@ const canMove = s => canDelete(s);
 
 function blankEp() {
   return { ptype: PTYPES[0].name, grade: "", subject: "", episode: "", presenter: "", director: "",
-           producer: me && !me.admin ? me.name : "", notes: "", retake: false, retakeOf: "", retakeNo: 0, savedBase: "" };
+           producer: me && !me.admin && !me.sup ? me.name : "", notes: "", retake: false, retakeOf: "", retakeNo: 0, savedBase: "" };
 }
 function usedDays(studio) { return Object.values(shoots).filter(s => s.studio === studio).map(s => s.day); }
 function firstFreeDay(studio) { const u = new Set(usedDays(studio)); let d = 1; while (u.has(d)) d++; return d; }
@@ -431,7 +431,7 @@ function renderEps() {
       <td class="cd" data-l="الكود"><span class="code">${esc(code) || "—"}</span>${e.retake ? `<span class="badge" title="${esc(e.retakeOf)}">إعادة</span>` : ""}</td>
       <td data-l="المقدم"><select data-f="presenter" ${dis}>${opts(PRESENTERS, e.presenter)}</select></td>
       <td data-l="المخرج"><select data-f="director" ${dis}>${opts(DIRECTORS, e.director)}</select></td>
-      <td data-l="المنتج">${me && me.admin ? `<select data-f="producer" ${dis}>${opts(PRODUCERS, e.producer)}</select>` : `<select disabled title="اسم المنتج بيتكتب لوحده من حسابه"><option>${esc(e.producer || "—")}</option></select>`}</td>
+      <td data-l="المنتج">${me && (me.admin || me.sup) ? `<select data-f="producer" ${dis}>${opts(PRODUCERS, e.producer)}</select>` : `<select disabled title="اسم المنتج بيتكتب لوحده من حسابه"><option>${esc(e.producer || "—")}</option></select>`}</td>
       <td class="nt" data-l="الملاحظات"><textarea class="epn" data-f="notes" rows="1" placeholder="—" ${dis}>${esc(e.notes || "")}</textarea></td>
       <td class="x">${locked() ? "" : `<button type="button" class="del" data-del="${i}" title="امسح الصف" aria-label="امسح الصف">×</button>`}</td>
     </tr>`;
@@ -477,7 +477,7 @@ function renderStudio() {
   a.className = "s" + n;
   const eps = list.reduce((t, [, s]) => t + (s.eps || []).length, 0);
   a.innerHTML = `<h2>استوديو ${n} <small>${list.length} ${list.length >= 2 && list.length <= 10 ? "أيام" : "يوم"} · ${nEps(eps)}</small>`
-    + (readOnly ? "" : `<button type="button" class="btn p" data-new="${n}">＋ يوم جديد في استوديو ${n}</button>`)
+    + (readOnly || (me && me.sup) ? "" : `<button type="button" class="btn p" data-new="${n}">＋ يوم جديد في استوديو ${n}</button>`)
     + `</h2>`
     + (list.length ? list.map(([id, s]) => `<div class="sday"><h4>Day${pad(s.day)} <small>${esc(s.date ? s.date.split("-").reverse().join("/") : "")} · ${esc(termOf(s))} · ${nEps((s.eps || []).length)}</small><button type="button" data-open="${id}">فتح اليوم</button></h4>`
         + `<table><tr><th style="width:24%">الكود</th><th style="width:24%">الفئة</th><th style="width:12%">المقدم</th><th style="width:12%">المخرج</th><th style="width:12%">المنتج</th><th>الملاحظات</th></tr>`
@@ -527,7 +527,7 @@ $("eps").addEventListener("click", e => {
 });
 $("addEp").onclick = () => {
   const last = model.eps[model.eps.length - 1], n = blankEp();
-  if (last) { n.ptype = last.ptype; n.grade = last.grade; n.subject = last.subject; n.presenter = last.presenter; n.director = last.director; n.producer = me.admin ? (last.producer || n.producer) : n.producer;
+  if (last) { n.ptype = last.ptype; n.grade = last.grade; n.subject = last.subject; n.presenter = last.presenter; n.director = last.director; n.producer = me.admin || me.sup ? (last.producer || n.producer) : n.producer;
               if (/^\d+$/.test(last.episode)) n.episode = String(+last.episode + 1); }
   model.eps.push(n);
   markRetake(n);
@@ -677,9 +677,10 @@ onAuthStateChanged(auth, async u => {
     catch (e) { $("lm").textContent = "الحساب ده مش مفعّل. كلّم الأدمن."; await signOut(auth); return; }
     if (a.role !== "shoot" && a.role !== "sproducer") { location.replace("index.html"); return; }
   }
-  readOnly = a.role === "sproducer";      // the admin can add and edit days too; the Senior Producer only looks (for now)
+  readOnly = false;                       // the admin can add and edit days too
+  // Senior Producer = supervisor: edits any saved day (and picks its producers), but no new days, no moving, no deleting
   document.body.classList.toggle("ro", readOnly);
-  me = { uid: u.uid, admin: u.email === ADMIN, name: u.email === ADMIN ? "الأدمن" : (a.displayName || u.email.split("@")[0]).trim() };
+  me = { uid: u.uid, admin: u.email === ADMIN, sup: a.role === "sproducer", name: u.email === ADMIN ? "الأدمن" : (a.displayName || u.email.split("@")[0]).trim() };
   if (me.admin) loadProducers();
   $("meBtn").textContent = "👤 " + u.email.split("@")[0] + (readOnly ? " (عرض بس)" : "") + " ▾";
   $("login").hidden = true; $("app").hidden = false;
@@ -688,6 +689,7 @@ onAuthStateChanged(auth, async u => {
   let first = true;
   stopShoots = onSnapshot(collection(db, "shoots"), snap => {
     shoots = {}; snap.docs.forEach(d => { shoots[d.id] = d.data(); });
+    if (me && me.sup) producersFromDays();
     if (first) { first = false; render(); return; }     // the page opens on the studios; a day opens when it's picked (or «يوم تصوير جديد»)
     // someone else saved the day open here while it has unsaved changes: say so now, not only at save time
     if (dirty && curId && shoots[curId] && stampOf(shoots[curId]) !== openedStamp && shoots[curId].lastByUid !== me.uid) {
@@ -699,6 +701,11 @@ onAuthStateChanged(auth, async u => {
 });
 
 /* admin only: the producer list = the names of the shooting-producer accounts */
+// the Senior Producer can't read the accounts list: his producer choices are the names already used in the days
+function producersFromDays() {
+  const names = Object.values(shoots).flatMap(s => (s.eps || []).map(e => (e.producer || "").trim())).filter(Boolean);
+  PRODUCERS.splice(0, PRODUCERS.length, ...[...new Set(names)].sort((a, b) => a.localeCompare(b, "ar")));
+}
 async function loadProducers() {
   try {
     const s = await getDocs(collection(db, "allowed"));
