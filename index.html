@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PRG Screening Report – استمارة تسليم الحلقات</title>
+<title>PRG Screening Report</title>
 <style>
   :root{
     --band:#cfd3d8;      /* grey band like the paper form */
@@ -38,7 +38,7 @@
   .dur{display:grid;grid-template-columns:1fr 1fr;gap:0 2mm;margin-top:1.5mm}
   .dur .f label{background:var(--head);align-self:stretch;display:flex;align-items:center;padding:0 2mm;margin-left:-2mm}
   .checks{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);margin-top:1mm;background:#dfe5f1;direction:rtl}
-  .checks .ck{display:flex;align-items:center;justify-content:center;gap:2mm;border-left:1px solid var(--line);min-height:7.5mm;font-size:10pt;cursor:pointer;user-select:none}
+  .checks .ck{display:flex;align-items:center;justify-content:center;gap:2mm;border-left:1px solid var(--line);min-height:7.5mm;font-size:10pt;cursor:default;user-select:none}
   .checks .ck:last-child{border-left:0}
   .box{width:6mm;height:6mm;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11pt;font-weight:700}
   .ck .lbl{outline:none;padding:0 1mm;border-radius:3px}
@@ -82,7 +82,7 @@
   .fr-acc{display:grid;grid-template-columns:1fr 1fr;background:var(--cell);padding:1.5mm 2mm;font-size:10pt}
   .fr-acc .fa{display:inline-flex;align-items:center;gap:20mm}
   .box.big{width:9mm;height:7mm}
-  .fr-scr{display:grid;grid-template-columns:22mm 1fr 1fr 1fr;background:var(--cell);padding:1.5mm 2mm 0;min-height:22mm}
+  .fr-scr{display:grid;grid-template-columns:22mm 1fr 1fr 1fr 1fr;background:var(--cell);padding:1.5mm 2mm 0;min-height:22mm}
   .fr-scr .u{text-decoration:underline;font-weight:600;font-size:10pt}
   .fr-scr .rl{direction:rtl;text-align:right;font-size:11pt;padding-right:4mm;line-height:1.5}
   .fr-scr .rl:first-of-type{margin-top:1mm}
@@ -105,7 +105,9 @@
   /* ---------- PRINT ---------- */
   @page{size:A4 portrait;margin:6mm}
   /* same look as print, used when building the PDF */
-  #sheet.pdfmode .cl,#sheet.pdfmode .combo::after{display:none!important}
+  #sheet.pdfmode .cl,#sheet.pdfmode .combo::after,#sheet.pdfmode .dauto{display:none!important}
+  .dauto{flex:0 0 auto;margin-right:4px;border:1px solid #9aa4b0;background:#fff;border-radius:4px;cursor:pointer;padding:2px 7px;font-size:12px}
+  @media print{.dauto{display:none!important}}
   #sheet.pdfmode{margin:0;box-shadow:none;width:auto;min-height:0;padding:0}
   #sheet.pdfmode input,#sheet.pdfmode select{display:none!important}
   #sheet.pdfmode .pv{display:inline;font-size:10pt}
@@ -161,9 +163,10 @@
   <h1>استمارة تسليم الحلقات – PRG Screening Report</h1>
   <span class="saved" id="savedNote"></span>
   <button class="btn" id="btnLists">⚙️ تعديل القوائم</button>
-  <button class="btn danger" id="btnNew">🗒️ استمارة جديدة</button>
+  <button class="btn" id="btnNew">🗒️ استمارة جديدة</button>
   <button class="btn primary" id="btnPrint" style="display:none">🖨️ طباعة</button>
-  <button class="btn" id="btnSavePdf" style="background:#1d7a3a">📄 حفظ PDF (تسليم)</button>
+  <button class="btn" id="btnSubmit" style="background:#1d7a3a">📤 تسليم للمكتبة</button>
+  
 </div>
 
 <div class="sheet" id="sheet">
@@ -182,13 +185,14 @@
         <div class="combo"><input class="ar" data-k="grade" data-nopv placeholder="الصف – اختر أو اكتب" autocomplete="off"><ul class="cl" hidden></ul></div>
         <div class="combo"><input class="ar" data-k="subject" data-nopv placeholder="المادة – اختر أو اكتب" autocomplete="off"><ul class="cl" hidden></ul></div>
         <input type="hidden" data-k="program">
+        <input type="hidden" data-k="pname" data-nopv>
       </div></div>
       <div class="f"><label>PRESENTER :</label><div class="val"><div class="combo"><input class="ar" data-k="presenter" data-list="presenters" placeholder="اختر أو اكتب" autocomplete="off"><ul class="cl" hidden></ul></div></div></div>
 
       <div class="f"><label>Episode No.:</label><div class="val"><input type="number" min="1" data-k="episode" style="width:30mm"></div></div>
       <div class="f"><label>TERM :</label><div class="val"><select class="ar" data-k="term" data-opts="terms"></select></div></div>
 
-      <div class="f"><label>DESCRIPTION :</label><div class="val"><input data-k="desc1" dir="auto" placeholder="بيتكتب تلقائي من الصف والمادة ورقم الحلقة"></div></div>
+      <div class="f"><label>DESCRIPTION :</label><div class="val"><input data-k="desc1" dir="auto" placeholder="بيتكتب تلقائي من البرنامج ورقم الحلقة"><button type="button" class="dauto" id="descAuto" title="رجّع الكود التلقائي" hidden>↺</button></div></div>
       <div class="f"><label>DESCRIPTION :</label><div class="val"><input class="ar" data-k="desc2" dir="auto"></div></div>
     </div>
 
@@ -231,13 +235,10 @@
         <div class="rl">الاسم</div>
         <div class="rl">التاريخ</div>
       </div>
-      <div class="h">مشاهد اولي</div>
-      <div class="h">مشاهد ثانيه</div>
-      <div class="h">مشاهد ثالثه</div>
-    </div>
-    <div class="fr-sig">
-      <span>Screener</span>
-      <span>Date:</span>
+      <div class="h">مشاهدة أولى</div>
+      <div class="h">مشاهدة ثانية</div>
+      <div class="h">مشاهدة ثالثة</div>
+      <div class="h">مشاهدة رابعة</div>
     </div>
   </div>
 </div>
@@ -252,9 +253,6 @@
   <div class="dlg-h">تعديل القوائم المنسدلة</div>
   <div class="dlg-b">
     <p class="hint">اكتب كل اختيار في سطر لوحده. القوائم بتتحفظ على الجهاز ده بس؛ علشان توصل لغيرك دوس «نزّل نسخة للمشاركة» وابعت الملف الجديد.</p>
-    <div><label>القنوات</label><textarea data-list-edit="channels"></textarea></div>
-    <div><label>التيرم</label><textarea data-list-edit="terms"></textarea></div>
-    <div><label>المنتجين</label><textarea data-list-edit="producers"></textarea></div>
     <div><label>المقدمين</label><textarea data-list-edit="presenters"></textarea></div>
   </div>
   <div class="dlg-f">
@@ -341,7 +339,7 @@
   const ROWS = 23;
   const CATS = ["Audio","Video","Content","Graphic"];
   const CHECKS_DEFAULT = ["تتر البداية","اسم المقدم","الرعاية","البجاية","تتر النهاية"];
-  const LS_LISTS = "prg_lists_v1", LS_DRAFT = "prg_draft_v1", LS_LABELS = "prg_labels_v1";
+  const LS_LISTS = "prg2_lists_v1", LS_DRAFT = "prg2_draft_v1", LS_LABELS = "prg2_labels_v1";
 
   // built-in lists live in the JSON block above, so a fresh copy of the app can carry updated lists
   const DEFAULT_LISTS = JSON.parse(document.getElementById("builtin-lists").textContent);
@@ -355,7 +353,7 @@
   // A list the person saved on this device wins: names they deleted stay deleted.
   // Only names that are NEW in this copy of the app (not seen here before) get added to it.
   const savedLists = store.get(LS_LISTS, {});
-  const seenBuiltin = store.get("prg_seen_builtin_v1", null) || DEFAULT_LISTS;
+  const seenBuiltin = store.get("prg2_seen_builtin_v1", null) || DEFAULT_LISTS;
   let lists = Object.assign({}, DEFAULT_LISTS, savedLists);
   ["producers","presenters","notes"].forEach(k=>{
     if(!Array.isArray(savedLists[k])) return;
@@ -363,14 +361,14 @@
     const fresh = (DEFAULT_LISTS[k]||[]).filter(x=>!seen.includes(x));
     lists[k] = [...new Set([...savedLists[k], ...fresh])];
   });
-  store.set("prg_seen_builtin_v1", DEFAULT_LISTS);
+  store.set("prg2_seen_builtin_v1", DEFAULT_LISTS);
   // rename "الترم" to "التيرم" in lists saved by older versions
   lists.terms = [...new Set((lists.terms||[]).map(t=>t.replace(/^الترم(?=\s|$)/,"التيرم")))];
   store.set(LS_LISTS, lists);
   // one-time cleanup: remove "مدرستنا 1-2" from lists saved by an older version
-  if(!store.get("prg_mig_ch12", false)){
+  if(!store.get("prg2_mig_ch12", false)){
     lists.channels = (lists.channels||[]).filter(c=>c!=="مدرستنا 1-2");
-    store.set(LS_LISTS, lists); store.set("prg_mig_ch12", true);
+    store.set(LS_LISTS, lists); store.set("prg2_mig_ch12", true);
   }
   let labels = store.get(LS_LABELS, CHECKS_DEFAULT);
   if(!Array.isArray(labels) || labels.length !== 5) labels = CHECKS_DEFAULT.slice();
@@ -380,7 +378,7 @@
   labels.forEach((t,i)=>{
     const d = document.createElement("div");
     d.className = "ck";
-    d.innerHTML = `<span class="lbl" contenteditable="true" spellcheck="false" title="اضغط لتعديل الاسم"></span><span class="box" data-check="${i}"></span>`;
+    d.innerHTML = `<span class="lbl" contenteditable="false" spellcheck="false"></span><span class="box" data-check="${i}"></span>`;
     d.querySelector(".lbl").textContent = t;
     d.querySelector(".box").addEventListener("click", e=>{ toggleCheck(i); });
     d.addEventListener("click", e=>{ if(!e.target.classList.contains("lbl") && !e.target.classList.contains("box")) toggleCheck(i); });
@@ -439,31 +437,13 @@
       ul.hidden = true;
     });
   }
-  // program types and how their DESCRIPTION code is built
-  //   lessons : Pri05_Arabic_Eps01          models : Prep03_Math_AR_Nmozg01
-  //   Daleel  : Daleel_Pri05_Arabic_Eps01   Azaker : Azaker_Prep03_Science_EN_Eps01
-  const PTYPES = [
-    {name:"دروس المنهج",            prefix:"",       ep:"Eps"},
-    {name:"النماذج الاسترشادية",     prefix:"",       ep:"Nmozg", extra:true},
-    {name:"دليل المعلم",            prefix:"Daleel", ep:"Eps"},
-    {name:"أذاكر لأولادي ازاي",      prefix:"Azaker", ep:"Eps"}
-  ];
-  ptypeSel.innerHTML = PTYPES.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join("");
-  const ptype = ()=> PTYPES[+ptypeSel.value] || PTYPES[0];
-  // extra subjects offered with the guidance models (on top of the usual ones)
+  /* ---------- programs: main list (البرنامج) + sub list 1 + sub list 2 + the shape of the code ----------
+     kept by the admin in «القوائم». Each program: { name, l1, i1, l2, i2, tpl }
+       l1 / l2 : the titles of the two boxes under the program ("الصف", "المادة", "اسم البرنامج", "الموسم"…); empty = no box
+       i1 / i2 : their choices, one per line as "name | code" (no code = the name itself goes into the code)
+       tpl     : the code, with {1} = code of sub 1, {2} = code of sub 2, {N} = episode number (01, 02 … 10, 100)
+     the four built-in programs give exactly the codes they always gave (Pri05_Arabic_Eps01, Daleel_…, …_Nmozg01) */
   const NMOZG_SUBJECTS = ["لغة فرنسية","لغة ألمانية","علوم فرنساوي","رياضيات فرنساوي","حاسب آلى عربي","حاسب آلى إنجليزي","حاسب آلى فرنساوي","تربية دينية إسلامية","تربية دينية مسيحية","تربية فنية"];
-  combo(gradeIn, ()=> GRADES[$k("channel").value] || ALL_GRADES);
-  combo(subjIn, ()=> ptype().extra ? SUBJECTS.concat(NMOZG_SUBJECTS) : SUBJECTS);
-  // producer / presenter use the same drop-down, filled from the lists
-  combo($k("producer"), ()=> lists.producers || []);
-  combo($k("presenter"), ()=> lists.presenters || []);
-
-  function updateGrades(){
-    // channel changed: clear a grade that belongs to the other channel's list
-    const g = GRADES[$k("channel").value];
-    if(g && ALL_GRADES.includes(gradeIn.value) && !g.includes(gradeIn.value)) gradeIn.value = "";
-  }
-  /* ---------- auto DESCRIPTION code ---------- */
   const GRADE_CODES = {
     "الصف الرابع الابتدائي":"Pri04","الصف الخامس الابتدائي":"Pri05","الصف السادس الابتدائي":"Pri06",
     "الصف الأول الإعدادي":"Prep01","الصف الثاني الإعدادي":"Prep02","الصف الثالث الإعدادي":"Prep03"
@@ -475,26 +455,116 @@
     "حاسب آلى عربي":"ICT_AR","حاسب آلى إنجليزي":"ICT_EN","حاسب آلى فرنساوي":"ICT_FR",
     "تربية دينية إسلامية":"Islamic_Religion","تربية دينية مسيحية":"Christian_Religion","تربية فنية":"Art"
   };
+  const itemsOf = (names, codes) => names.map(n => codes[n] ? n + " | " + codes[n] : n);
+  const STD = { l1:"الصف", i1:itemsOf(ALL_GRADES, GRADE_CODES), l2:"المادة", i2:itemsOf(SUBJECTS, SUBJECT_CODES) };
+  const BASE_PTYPES = [
+    Object.assign({}, STD, {name:"دروس المنهج",           tpl:"{1}_{2}_Eps{N}"}),
+    Object.assign({}, STD, {name:"النماذج الاسترشادية",    tpl:"{1}_{2}_Nmozg{N}", i2:itemsOf(SUBJECTS.concat(NMOZG_SUBJECTS), SUBJECT_CODES)}),
+    Object.assign({}, STD, {name:"دليل المعلم",           tpl:"Daleel_{1}_{2}_Eps{N}"}),
+    Object.assign({}, STD, {name:"أذاكر لأولادي ازاي",     tpl:"Azaker_{1}_{2}_Eps{N}"})
+  ];
+  // an older list line "name | prefix": the lessons' lists, code = prefix_grade_subject_Eps01
+  function fromLegacy(line){
+    const [n, p] = String(line).split("|").map(x=>x.trim());
+    if(!n) return null;
+    const b = BASE_PTYPES.find(t=>t.name===n);
+    if(b && p===undefined) return b;
+    const ep = b ? (b.tpl.match(/_([A-Za-z]+)\{N\}$/) || [0,"Eps"])[1] : "Eps";
+    return Object.assign({}, b || STD, {name:n, tpl:(p ? p+"_" : "")+"{1}_{2}_"+ep+"{N}"});
+  }
+  const normProg = p => (p && String(p.name||"").trim()) ? { name:String(p.name).trim(), l1:String(p.l1||""), i1:Array.isArray(p.i1)?p.i1:[],
+                                    l2:String(p.l2||""), i2:Array.isArray(p.i2)?p.i2:[], tpl:String(p.tpl||"{1}_{2}_Eps{N}") } : null;
+  const parseItem = x => { const [n, c] = String(x).split("|").map(y=>y.trim()); return {n:n||"", c:c||""}; };
+  const itemNames = arr => (arr||[]).map(x=>parseItem(x).n).filter(Boolean);
+  const itemCode = (arr, v, fallback) => { const it = (arr||[]).map(parseItem).find(x=>x.n===v); return (it && it.c) || fallback[v] || v; };
+  function codeFor(t, v1, v2, ep){
+    const tpl = t.tpl || "{1}_{2}_Eps{N}";
+    if(!ep || (tpl.includes("{1}") && !v1) || (tpl.includes("{2}") && !v2)) return "";
+    const num = String(parseInt(ep,10)||ep).padStart(2,"0");
+    return tpl.replace(/\{1\}/g, ()=>itemCode(t.i1, v1, GRADE_CODES)).replace(/\{2\}/g, ()=>itemCode(t.i2, v2, SUBJECT_CODES)).replace(/\{N\}/g, ()=>num);
+  }
+  // the list actually offered: the admin's programs (or older "name | code" lines, or the built-in four)
+  const PTYPES = [];
+  function loadPtypes(){
+    const keepName = (PTYPES[+ptypeSel.value] || {}).name;
+    const src = (lists.programs && lists.programs.length) ? lists.programs.map(normProg)
+              : (lists.ptypes && lists.ptypes.length) ? lists.ptypes.map(fromLegacy) : BASE_PTYPES;
+    PTYPES.length = 0;
+    src.filter(Boolean).forEach(t=>PTYPES.push(t));
+    if(!PTYPES.length) BASE_PTYPES.forEach(t=>PTYPES.push(t));
+    ptypeSel.innerHTML = PTYPES.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join("");
+    const i = PTYPES.findIndex(t=>t.name===keepName);
+    ptypeSel.value = i >= 0 ? String(i) : "0";   // an empty value would leave the box blank
+  }
+  loadPtypes();
+  const ptype = ()=> PTYPES[+ptypeSel.value] || PTYPES[0];
+  combo(gradeIn, ()=>{ const all = itemNames(ptype().i1), g = GRADES[$k("channel").value]; return g ? all.filter(o=> !ALL_GRADES.includes(o) || g.includes(o)) : all; });
+  combo(subjIn, ()=> itemNames(ptype().i2));
+  // the two boxes under the program take its titles; a program without a second list hides that box
+  function applyLabels(){
+    const t = ptype();
+    [[gradeIn, t.l1], [subjIn, t.l2]].forEach(([el, lb])=>{
+      el.placeholder = (lb || "") + " – اختر أو اكتب"; el.dataset.lbl = lb || "";
+      const box = el.closest(".combo"); box.hidden = !lb;
+      if(!lb && el.value) el.value = "";
+    });
+  }
+  // a new program: drop a choice that belonged only to the previous one's list
+  let prevT = ptype();
+  ptypeSel.addEventListener("change", ()=>{
+    const t = ptype();
+    [[gradeIn,"i1"],[subjIn,"i2"]].forEach(([el,k])=>{
+      if(el.value && itemNames(prevT[k]).includes(el.value) && !itemNames(t[k]).includes(el.value)) el.value = "";
+    });
+    prevT = t; applyLabels();
+  });
+  // producer / presenter use the same drop-down, filled from the lists
+  combo($k("producer"), ()=> lists.producers || []);
+  combo($k("presenter"), ()=> lists.presenters || []);
+
+  function updateGrades(){
+    // channel changed: clear a grade that belongs to the other channel's list
+    const g = GRADES[$k("channel").value];
+    if(g && ALL_GRADES.includes(gradeIn.value) && !g.includes(gradeIn.value)) gradeIn.value = "";
+  }
+  /* ---------- auto DESCRIPTION code ---------- */
   let lastAuto = null;
   function autoDesc(){
-    const g = gradeIn.value.trim(), sb = subjIn.value.trim(), ep = $k("episode").value.trim();
-    if(!g || !sb || !ep) return "";
-    const t = ptype(), num = String(parseInt(ep,10)||ep).padStart(2,"0");
-    return [t.prefix, GRADE_CODES[g]||g, SUBJECT_CODES[sb]||sb].filter(Boolean).join("_") + `_${t.ep}${num}`;
+    return codeFor(ptype(), gradeIn.value.trim(), subjIn.value.trim(), $k("episode").value.trim());
   }
   function updateDesc(){
     const d = $k("desc1"), a = autoDesc();
     // only overwrite if the field is empty or still holds the previous automatic value
     if(d.value === "" || d.value === lastAuto) d.value = a;
     lastAuto = a;
+    // the code was changed by hand: offer to put the automatic one back
+    const rb = document.getElementById("descAuto"); if(rb) rb.hidden = !a || d.value === a;
   }
   function updateProgram(){
     const g = gradeIn.value.trim(), sb = subjIn.value.trim(), t = ptype();
     const parts = [g, sb].filter(Boolean);
     if(+ptypeSel.value !== 0 && parts.length) parts.unshift(t.name);   // lessons are shown as "grade – subject"
     $k("program").value = parts.join(" – ");
+    $k("pname").value = t.name; applyLabels();
   }
   $k("channel").addEventListener("change", updateGrades);
+  // the channel follows from the grade (primary = مدرستنا 1, preparatory = مدرستنا 2), unless a channel was picked by hand
+  let autoCh = "";
+  function chFromGrade(){
+    const ch = $k("channel"), g = gradeIn.value;
+    const want = /الابتدائي/.test(g) ? "مدرستنا 1" : /الإعدادي/.test(g) ? "مدرستنا 2" : "";
+    if(!want || ch.value === want) return;
+    if(ch.value && ch.value !== autoCh) return;
+    if(![...ch.options].some(o=> o.value === want)) return;
+    ch.value = want; autoCh = want;
+    ch.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  gradeIn.addEventListener("change", chFromGrade);
+  gradeIn.addEventListener("input", chFromGrade);
+  document.getElementById("descAuto").addEventListener("click", ()=>{
+    const d = $k("desc1"); d.value = autoDesc(); lastAuto = d.value;
+    d.dispatchEvent(new Event("input", {bubbles:true}));
+  });
 
   /* ---------- add print-value spans after every field ---------- */
   const fields = [...document.querySelectorAll("[data-k]")];
@@ -563,7 +633,7 @@
     t = setTimeout(()=>{
       const data = {checks};
       fields.forEach(el=> data[el.dataset.k] = el.value);
-      if(store.set(LS_DRAFT, data)) note.textContent = "✔ محفوظ تلقائيًا";
+      store.set(LS_DRAFT, data);
     }, 300);
   }
   function load(){
@@ -584,6 +654,10 @@
       const old = {"الصف الثالث الإعدادي-النماذج الاسترشادية":[1,"الصف الثالث الإعدادي"],"دليل المعلم":[2,""],"أذاكر لأولادي ازاي":[3,""]}[data.grade];
       if(old){ ptypeSel.value = String(old[0]); gradeIn.value = old[1]; }
     }
+    // the program is found by its name (the list can be reordered by the admin); older copies only have the position
+    if(data && data.pname){ const i = PTYPES.findIndex(t=> t.name === data.pname); if(i >= 0) ptypeSel.value = String(i); }
+    if(ptypeSel.selectedIndex < 0) ptypeSel.value = "0";        // older copies saved with an empty program
+    prevT = ptype();
     lastAuto = autoDesc();
     ["grade","subject"].forEach(k=>{ if($k(k).value==="__m") $k(k).value = (data && data[k+"Manual"]) || ""; });
     renderChecks(); sync();
@@ -686,18 +760,21 @@
   window.addEventListener("beforeprint", sync);
 
   const dlgC = document.getElementById("dlgConfirm");
-  document.getElementById("btnNew").onclick = ()=> dlgC.showModal();
+  // nothing typed yet (only what fills itself in): start fresh without asking
+  const formEmpty = ()=> fields.every(el=> ["producer","term","pname"].includes(el.dataset.k) || (el.dataset.k === "ptype" && el.value === "0") || !String(el.value||"").trim())
+    && checks.every(c=> !c);
+  document.getElementById("btnNew").onclick = ()=> { if(formEmpty()) document.getElementById("yesNew").click(); else dlgC.showModal(); };
   document.getElementById("noNew").onclick = ()=> dlgC.close();
   document.getElementById("yesNew").onclick = ()=>{
     fields.forEach(el=> el.value = ""); ptypeSel.value = "0"; updateGrades();
-    checks = [false,false,false,false,false];
-    renderChecks(); sync(); save(); dlgC.close();
+    checks = [false,false,false,false,false]; autoCh = "";
+    renderChecks(); fillTerm(); sync(); save(); dlgC.close();
     window.scrollTo(0,0);
   };
 
   const dlgL = document.getElementById("dlgLists");
   document.getElementById("btnLists").onclick = ()=>{
-    dlgL.querySelectorAll("[data-list-edit]").forEach(ta=> ta.value = (lists[ta.dataset.listEdit]||[]).join("\n"));
+    dlgL.querySelectorAll("[data-list-edit]").forEach(ta=> ta.value = (ta.dataset.listEdit === "ptypes" ? PTYPES.map(t=> t.prefix ? t.name+" | "+t.prefix : t.name) : (lists[ta.dataset.listEdit]||[])).join("\n"));
     dlgL.showModal();
   };
   document.getElementById("closeLists").onclick = ()=> dlgL.close();
@@ -705,7 +782,22 @@
     dlgL.querySelectorAll("[data-list-edit]").forEach(ta=>{
       lists[ta.dataset.listEdit] = ta.value.split("\n").map(s=>s.trim()).filter(Boolean);
     });
-    store.set(LS_LISTS, lists); fillOptions(); sync(); dlgL.close();
+    store.set(LS_LISTS, lists); loadPtypes(); fillOptions(); sync(); dlgL.close();
+  };
+
+  /* lists the admin keeps in the admin page («القوائم»): they reach everyone and replace the ones on this device */
+  window.applySharedLists = shared => {
+    if (!shared) return;
+    let changed = false;
+    ["presenters", "ptypes", "programs"].forEach(k => {
+      if (Array.isArray(shared[k]) && shared[k].length && JSON.stringify(lists[k] || []) !== JSON.stringify(shared[k])) { lists[k] = shared[k].slice(); changed = true; }
+    });
+    if (!changed) return;
+    const curName = (ptype() || {}).name;          // keep the program already picked in an open form
+    store.set(LS_LISTS, lists); loadPtypes();
+    const i = PTYPES.findIndex(t => t.name === curName);
+    if (i >= 0) ptypeSel.value = String(i);
+    fillOptions(); sync();
   };
 
   /* ---------- export a new copy of the app with the current lists built in ---------- */
@@ -730,7 +822,14 @@
     }
   };
 
+  /* the term starts on the last one picked on this device (it can still be changed) */
+  function fillTerm(){
+    const t = $k("term"), v = store.get("prg2_last_term", "");
+    if(t && !t.value && v && [...t.options].some(o=> o.value === v)){ t.value = v; sync(); save(); }
+  }
+  $k("term").addEventListener("change", ()=>{ if($k("term").value) store.set("prg2_last_term", $k("term").value); });
   load();
+  fillTerm();
 })();
 </script>
   <!-- ===== تسجيل الدخول وتسجيل التسليمات (Firebase) ===== -->
@@ -763,7 +862,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, increment }
+import { getFirestore, collection, getDocs, doc, getDoc, setDoc, updateDoc, serverTimestamp, increment, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -787,6 +886,15 @@ const timer = setTimeout(() => { load.textContent = "مش قادر أوصل لخ
 /* toolbar items shown after login */
 const bar = document.querySelector(".toolbar");
 const who = document.createElement("span"); who.className = "saved";
+const whoWrap = document.createElement("span"); whoWrap.style.cssText = "position:relative;display:inline-block";
+const whoBtn = document.createElement("button"); whoBtn.className = "btn"; whoBtn.setAttribute("dir", "ltr");
+const menu = document.createElement("div"); menu.hidden = true;
+menu.style.cssText = "position:absolute;top:calc(100% + 4px);left:0;min-width:170px;background:#1d2733;border:1px solid #3a4756;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:4px;z-index:9800;direction:rtl";
+function mi(t, fn){ const b = document.createElement("button"); b.className = "btn"; b.textContent = t; b.style.cssText = "display:block;width:100%;text-align:right;background:transparent"; b.onclick = () => { menu.hidden = true; fn(); }; return b; }
+menu.append(mi("🔑 تغيير الباسورد", () => document.getElementById("pwBtn")?.click()), mi("تسجيل خروج", () => signOut(auth)));
+whoBtn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; };
+document.addEventListener("click", () => { menu.hidden = true; });
+whoWrap.append(whoBtn, menu);
 const outBtn = document.createElement("button"); outBtn.className = "btn"; outBtn.textContent = "تسجيل خروج";
 const adminLink = document.createElement("a"); adminLink.className = "btn"; adminLink.href = "admin.html"; adminLink.textContent = "لوحة الأدمن";
 outBtn.onclick = () => signOut(auth);
@@ -795,12 +903,12 @@ onAuthStateChanged(auth, u => {
   clearTimeout(timer); load.hidden = true;
   if (u) {
     ov.hidden = true;
-    who.textContent = "👤 " + u.email.split("@")[0];
-    bar.append(who);
+    whoBtn.textContent = "👤 " + u.email.split("@")[0] + " ▾";
+    bar.append(whoWrap);
     if (u.email === ADMIN) bar.append(adminLink); else adminLink.remove();
-    bar.append(outBtn);
+    /* logout lives in the user menu */
   } else {
-    who.remove(); adminLink.remove(); outBtn.remove();
+    whoWrap.remove(); menu.hidden = true; adminLink.remove();
     ov.hidden = false; form.hidden = false;
   }
 });
@@ -816,27 +924,74 @@ form.addEventListener("submit", async e => {
 
 /* read what's written in the form */
 const val = k => (document.querySelector('[data-k="' + k + '"]')?.value || "").trim();
+/* the title the program gives a box under it ("الصف", "الموسم"…) */
+const lbl = k => document.querySelector('[data-k="' + k + '"]')?.dataset.lbl || (k === "grade" ? "الصف" : "المادة");
 function collect() {
   const pt = document.querySelector('[data-k="ptype"]');
   return {
     code: val("desc1"), channel: val("channel"),
-    programType: pt && pt.selectedIndex >= 0 ? pt.options[pt.selectedIndex].text : "",
+    programType: pt && pt.selectedIndex >= 0 ? pt.options[pt.selectedIndex].text : (pt && pt.options[0] ? pt.options[0].text : ""),
     grade: val("grade"), subject: val("subject"), episode: val("episode"),
     producer: val("producer"), presenter: val("presenter"), term: val("term"),
-    receivingDate: val("recvDate"), broadcastDate: val("bcDate")
+    receivingDate: val("recvDate"), broadcastDate: val("bcDate"),
+    form: fullForm()
   };
 }
+/* the whole form, in the same shape as the local draft, so a delivery can be reopened and edited later */
+function fullForm() {
+  const f = { checks: [...document.querySelectorAll("[data-check]")].map(b => b.textContent.trim() === "✓") };
+  document.querySelectorAll("[data-k]").forEach(el => { f[el.dataset.k] = el.value; });
+  return f;
+}
+
+/* the same code comes back every term, so the term is part of the record's id:
+   first term (and older deliveries) = the code itself, second term = code~T2, summer = code~S */
+const TERM1 = "التيرم الأول";
+const termKey = t => t === "التيرم الثاني" ? "T2" : t === "الصيف" ? "S" : "";
+const subId = (code, term) => encodeURIComponent(code) + (termKey(term) ? "~" + termKey(term) : "");
 
 /* one record per person per code; printing again only bumps the counter */
 async function record(u, d) {
   const username = u.email.split("@")[0];
-  const ref = doc(db, "submissions", u.uid + "_" + encodeURIComponent(d.code));
+  const ref = doc(db, "submissions", subId(d.code, d.term));
   const snap = await getDoc(ref);
   if (!snap.exists()) {
-    await setDoc(ref, { ...d, uid: u.uid, username, ts: serverTimestamp(), lastPrintedAt: serverTimestamp(), prints: 1 });
+    await setDoc(ref, { ...d, uid: u.uid, username, ts: serverTimestamp(), lastPrintedAt: serverTimestamp(), prints: 1, status: "submitted", round: 0, history: [{ n: 1, at: Date.now() }] });
   } else {
-    await updateDoc(ref, { ...d, uid: u.uid, username, lastPrintedAt: serverTimestamp(), prints: increment(1) });
+    const upd = { ...d, uid: u.uid, username, lastPrintedAt: serverTimestamp(), prints: increment(1), history: arrayUnion({ n: (snap.data().prints || 1) + 1, at: Date.now() }) };
+    if ((snap.data().status || "submitted") === "changes") upd.status = "fixed";
+    await updateDoc(ref, upd);
   }
+}
+/* returns a message when this delivery can't be saved right now, "" when it can */
+/* a retake is delivered under a new code: CODE_R1, CODE_R2, … (the first one not delivered yet) */
+async function nextRetakeCode(code, term) {
+  const base = code.replace(/_R\d+$/, "");
+  for (let n = 1; n <= 50; n++) {
+    const c = base + "_R" + n;
+    try { if (!(await getDoc(doc(db, "submissions", subId(c, term)))).exists()) return c; }
+    catch (e) { if (!e || e.code !== "permission-denied") throw e; }   // someone else's delivery: taken
+  }
+  throw new Error("too many retakes");
+}
+async function precheck(u, d) {
+  const ref = doc(db, "submissions", subId(d.code, d.term));
+  let snap;
+  try { snap = await getDoc(ref); }
+  catch (e) { if (e && e.code === "permission-denied") return "RETAKE|⚠️ الكود ده اتسلّم قبل كده من منتج تاني، ومينفعش يتسلّم تاني.\n" + d.code; throw e; }
+  if (!snap.exists()) return "";
+  const st = snap.data().status || "submitted";
+  const names = { submitted: "منتظرة المشاهدة", fixed: "اتعدّلت وبتنتظر المشاهدة", approved: "صالحة للإذاعة" };
+  if (st !== "changes")
+    return "RETAKE|⚠️ الكود ده اتسلّم قبل كده للمكتبة (حالته: " + (names[st] || st) + ") ومينفعش تتبعت تاني من استمارة جديدة. لو المكتبة رجّعتها بملاحظات هتقدر تعدّلها من «📋 تسليماتي».";
+  let opened = ""; try { opened = localStorage.getItem("prg2_open") || ""; } catch (e) {}
+  if (opened !== ref.id) return "المكتبة سابت ملاحظات على الحلقة دي. افتحها من «📋 تسليماتي» وعدّل عليها، مش من استمارة جديدة.";
+  {
+    const ns = await getDocs(collection(db, "submissions", ref.id, "notes"));
+    if (ns.docs.some(x => x.data().kind === "note" && !x.data().done))
+      return "لسه فيه ملاحظات من المكتبة ماعلّمتهاش «تم». علّمها الأول، وبعدين سلّم.";
+  }
+  return "";
 }
 
 /* intercept the print button: record first, then let the normal print continue */
@@ -863,57 +1018,126 @@ async function makePdf() {
     const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
     const M = 6, maxW = 210 - 2 * M, maxH = 297 - 2 * M;
     let w = maxW, h = img.height * w / img.width;
-    if (h > maxH) { h = maxH; w = img.width * h / img.height; }
-    pdf.addImage(url, "JPEG", (210 - w) / 2, M, w, h);
+    if (h <= maxH * 1.04) {                                          // normal form: one page (shrunk a hair if needed)
+      if (h > maxH) { h = maxH; w = img.width * h / img.height; }
+      pdf.addImage(url, "JPEG", (210 - w) / 2, M, w, h);
+      return pdf.output("blob");
+    }
+    // many notes: the form is taller than one page, so cut it into pages (at row borders when possible)
+    const sr = sheet.getBoundingClientRect(), ratio = img.width / sr.width;
+    const cand = [...sheet.querySelectorAll(".notes tbody tr")].map(tr => Math.round((tr.getBoundingClientRect().bottom - sr.top) * ratio));
+    const pageH = maxH * img.width / maxW, cuts = [0];
+    let start = 0;
+    while (img.height - start > pageH + 2) {
+      const lim = start + pageH;
+      const c = cand.filter(y => y > start + pageH * 0.4 && y <= lim).pop();
+      start = c || Math.round(lim); cuts.push(start);
+    }
+    cuts.push(img.height);
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const sh = cuts[i + 1] - cuts[i];
+      const cv = document.createElement("canvas"); cv.width = img.width; cv.height = sh;
+      const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(img, 0, cuts[i], img.width, sh, 0, 0, img.width, sh);
+      if (i) pdf.addPage();
+      pdf.addImage(cv.toDataURL("image/jpeg", 0.95), "JPEG", M, M, maxW, sh * maxW / img.width);
+    }
     return pdf.output("blob");
   } finally {
     sheet.classList.remove("pdfmode");
     window.dispatchEvent(new Event("afterprint"));
   }
 }
+const subBtn = document.getElementById("btnSubmit");
+const SUB_TXT = subBtn ? subBtn.textContent : "";
+/* "حفظ PDF": only downloads a copy for the producer, nothing is recorded */
 pdfBtn?.addEventListener("click", async () => {
+  const d = collect();
+  pdfBtn.disabled = true; pdfBtn.textContent = "⏳ جاري تجهيز الـ PDF…";
+  try {
+    const blob = await makePdf();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = (d.code || "PRG").replace(/[\\/:*?"<>|]+/g, "_") + ".pdf";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch (err) { alert("معرفتش أجهز الـ PDF. اتأكد من النت وجرّب تاني."); }
+  pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false;
+});
+/* ---------- link to the shooting log ---------- */
+let shootCache = null, shootAt = 0;
+async function shootEps(fresh) {          // "code|term" -> episode row of the shooting log
+  if (!fresh && shootCache && Date.now() - shootAt < 60000) return shootCache;
+  const snap = await getDocs(collection(db, "shoots"));
+  const m = {};
+  snap.docs.forEach(x => { const t = x.data().term || TERM1; (x.data().eps || []).forEach(e => { if (e.code) m[e.code + "|" + t] = e; }); });
+  shootCache = m; shootAt = Date.now(); return m;
+}
+/* fill the presenter from the shooting log once the code is known (only when the box is empty or was filled by us) */
+let autoPres = "", lastLook = "";
+async function prefillPresenter() {
+  const code = (document.querySelector('[data-k="desc1"]')?.value || "").trim();
+  const key = code + "|" + ((document.querySelector('[data-k="term"]')?.value || "").trim() || TERM1);
+  const pIn = document.querySelector('[data-k="presenter"]');
+  if (!code || !pIn || pIn.disabled || key === lastLook || !auth.currentUser) return;
+  let m; try { m = await shootEps(); } catch (e) { return; }
+  lastLook = key;
+  const e = m[key]; if (!e || !e.presenter) return;
+  const cur = pIn.value.trim();
+  if (cur && cur !== autoPres) return;
+  pIn.value = e.presenter; autoPres = e.presenter;
+  pIn.dispatchEvent(new Event("input", { bubbles: true }));
+}
+document.addEventListener("change", e => { if (e.target.closest && e.target.closest('[data-k="ptype"],[data-k="grade"],[data-k="subject"],[data-k="episode"],[data-k="desc1"],[data-k="term"]')) setTimeout(prefillPresenter, 0); });
+document.addEventListener("input", e => { if (e.target.closest && e.target.closest('[data-k="grade"],[data-k="subject"],[data-k="episode"],[data-k="desc1"]')) setTimeout(prefillPresenter, 300); });
+
+/* "تسليم للمكتبة": this is what counts as a delivery and sends it to the library */
+subBtn?.addEventListener("click", async () => {
   const u = auth.currentUser;
   if (!u) { ov.hidden = false; form.hidden = false; return; }
   const d = collect();
   if (!d.code) { alert("الكود (DESCRIPTION) فاضي. اختار البرنامج والصف والمادة واكتب رقم الحلقة الأول."); return; }
   /* every header field is mandatory except Broadcast Date and Duration PART 2 */
-  const REQ = [["recvDate","تاريخ الاستلام (Receiving Date)"],["producer","المنتج (Producer)"],["channel","القناة (Channel)"],["grade","الصف"],["subject","المادة"],["presenter","المقدم (Presenter)"],["episode","رقم الحلقة (Episode No.)"],["term","التيرم (TERM)"],["desc1","الوصف الأول (DESCRIPTION)"],["desc2","الوصف التاني (DESCRIPTION)"],["dur1","مدة الجزء الأول (Duration PART 1)"]];
+  const REQ = [["recvDate","تاريخ الاستلام (Receiving Date)"],["producer","المنتج (Producer)"],["channel","القناة (Channel)"],["grade",lbl("grade")],["subject",lbl("subject")],["presenter","المقدم (Presenter)"],["episode","رقم الحلقة (Episode No.)"],["term","التيرم (TERM)"],["desc1","الوصف الأول (DESCRIPTION)"],["desc2","الوصف التاني (DESCRIPTION)"],["dur1","مدة الجزء الأول (Duration PART 1)"]];
   document.querySelectorAll("[data-k]").forEach(el => { el.style.outline = ""; });
-  const miss = REQ.map(([k, nm]) => ({ el: document.querySelector('[data-k="' + k + '"]'), nm })).filter(x => x.el && !String(x.el.value || "").trim());
+  const miss = REQ.map(([k, nm]) => ({ el: document.querySelector('[data-k="' + k + '"]'), nm })).filter(x => x.el && !x.el.closest("[hidden]") && !String(x.el.value || "").trim());
   if (miss.length) {
     miss.forEach(x => { x.el.style.outline = "2px solid #d22"; x.el.addEventListener("input", () => { x.el.style.outline = ""; }, { once: true }); });
     try { miss[0].el.scrollIntoView({ block: "center" }); miss[0].el.focus(); } catch (e) {}
-    alert("لازم تكمّل البيانات دي قبل حفظ الـ PDF:\n\n- " + miss.map(x => x.nm).join("\n- "));
+    alert("لازم تكمّل البيانات دي قبل التسليم:\n\n- " + miss.map(x => x.nm).join("\n- "));
     return;
   }
-  const done = t => { pdfBtn.textContent = t; setTimeout(() => { pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false; }, 2500); };
-  const reset = () => { pdfBtn.textContent = PDF_TXT; pdfBtn.disabled = false; };
-  pdfBtn.disabled = true; pdfBtn.textContent = "⏳ جاري التسجيل…";
-  /* 1) the delivery is recorded first: no PDF leaves the page unless it was recorded (and announced on Telegram) */
-  try {
-    const old = await getDoc(doc(db, "submissions", u.uid + "_" + encodeURIComponent(d.code)));
-    if (old.exists()) {
-      const t = old.data().ts?.toDate?.();
-      const when = t ? " يوم " + String(t.getDate()).padStart(2, "0") + "/" + String(t.getMonth() + 1).padStart(2, "0") + "/" + t.getFullYear() : "";
-      if (!confirm("الحلقة دي (" + d.code + ") إنت سلّمتها قبل كده" + when + ".\n\nلو كمّلت، التسليم القديم هيتحدّث بالبيانات اللي قدامك ومش هيطلع إشعار جديد على تيليجرام.\nلو دي حلقة تانية، راجع الكود (رقم الحلقة / التيرم).\n\nتكمّل؟")) { reset(); return; }
-    }
-    await record(u, d);
-  } catch (err) {
-    alert(err.code === "permission-denied"
-      ? "التسليم متسجلش: حسابك مش مفعّل أو موقوف. كلّم الأدمن."
-      : "التسليم متسجلش (" + (err.code || err.message) + "). اتأكد من النت ودوس «حفظ PDF» تاني.");
-    reset(); return;
+  const done = t => { subBtn.textContent = t; setTimeout(() => { subBtn.textContent = SUB_TXT; subBtn.disabled = false; }, 2500); };
+  let pm = ""; try { pm = await precheck(u, d); } catch (e) {}
+  if (pm.startsWith("RETAKE|")) {
+    if (!confirm("⚠️ الحلقة دي اتسلّمت قبل كده:\n" + d.code + "\n\nهل دي إعادة تصوير؟\nلو دوست «OK» هتتسلّم بكود جديد في آخره _R1 (أو الرقم اللي بعده).")) { alert(pm.slice(7)); return; }
+    let nc = ""; try { nc = await nextRetakeCode(d.code, d.term); } catch (e) { alert("مقدرتش أجهّز كود الإعادة. اتأكد من النت وجرّب تاني."); return; }
+    d.code = nc; if (d.form) d.form.desc1 = nc;
+    const dIn = document.querySelector('[data-k="desc1"]'); if (dIn) { dIn.value = nc; dIn.dispatchEvent(new Event("input", { bubbles: true })); }
+    pm = ""; try { pm = await precheck(u, d); } catch (e) {}
   }
-  /* 2) then the PDF */
-  pdfBtn.textContent = "⏳ جاري تجهيز الـ PDF…";
-  let blob;
-  try { blob = await makePdf(); }
-  catch (err) { alert("التسليم اتسجّل ✓ بس الـ PDF معرفش يتعمل. اتأكد من النت ودوس «حفظ PDF» تاني عشان تنزّله (هيسألك إنها متسلّمة قبل كده، دوس موافق)."); reset(); return; }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = d.code.replace(/[\\/:*?"<>|]+/g, "_") + ".pdf";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  done("✓ اتسجّل واتحفظ"); setTimeout(() => document.getElementById("yesNew")?.click(), 400);
+  if (pm) { alert(pm.replace(/^RETAKE\|/, "")); return; }
+  /* check against the shooting log: not shot yet, or a different presenter */
+  d.noShoot = false; d.presenterMismatch = false; d.shootPresenter = "";
+  let shot; try { shot = (await shootEps(true))[d.code + "|" + (d.term || TERM1)] || null; } catch (e) { shot = undefined; }   // undefined = couldn't check
+  if (shot === null) {
+    if (!confirm("⚠️ الحلقة دي مش متسجلة في سجل التصوير:\n" + d.code + " (" + (d.term || TERM1) + ")\n\nمتأكد إنها اتصورت؟\nلو دوست «OK» هتتسلّم، وهتظهر للأدمن إنها اتسلّمت من غير تسجيل تصوير.")) return;
+    d.noShoot = true;
+  } else if (shot && shot.presenter && d.presenter && shot.presenter.trim() !== d.presenter.trim()) {
+    const useLog = confirm("المقدم في سجل التصوير «" + shot.presenter + "»، وإنت كاتب «" + d.presenter + "».\n\nمين الصح؟\n• «OK» = اللي في سجل التصوير (الاسم هيتصلّح لوحده)\n• «Cancel» = اللي أنا كاتبه (هيتسلّم كده، ويظهر للأدمن إن فيه اختلاف)");
+    if (useLog) {
+      d.presenter = shot.presenter; if (d.form) d.form.presenter = shot.presenter;
+      const pIn = document.querySelector('[data-k="presenter"]'); if (pIn) { pIn.value = shot.presenter; pIn.dispatchEvent(new Event("input", { bubbles: true })); }
+    } else { d.presenterMismatch = true; d.shootPresenter = shot.presenter; }
+  }
+  if (!confirm("تسلّم الحلقة دي للمكتبة؟\n" + d.code)) return;
+  subBtn.disabled = true; subBtn.textContent = "⏳ جاري التسليم…";
+  try { await record(u, d); done("✓ اتسلّمت للمكتبة"); setTimeout(() => document.getElementById("yesNew")?.click(), 400); }
+  catch (err) {
+    alert(err.code === "permission-denied"
+      ? "التسليم متسجلش: الكود ده اتسلّم قبل كده، أو حسابك مش مفعّل. كلّم الأدمن لو متأكد إنه لسه ماتسلّمش."
+      : "التسليم متسجلش (" + (err.code || err.message) + "). اتأكد من النت وجرّب تاني.");
+    done(SUB_TXT);
+  }
 });
 </script>
 
@@ -965,7 +1189,7 @@ let forced = false;
 
 // toolbar button, shown while someone is signed in
 const pwBtn = document.createElement("button");
-pwBtn.className = "btn"; pwBtn.textContent = "🔑 تغيير الباسورد";
+pwBtn.className = "btn"; pwBtn.textContent = "🔑 تغيير الباسورد"; pwBtn.id = "pwBtn"; pwBtn.hidden = true;
 pwBtn.onclick = () => open(false);
 
 function open(isForced){
@@ -1050,7 +1274,7 @@ const input = document.querySelector('[data-k="producer"]');
 const box = input && input.closest(".combo");
 let myName = "";
 const listsBtn = document.getElementById("btnLists");
-if (listsBtn) listsBtn.style.display = "none";                         // only the admin edits the lists
+if (listsBtn) listsBtn.style.display = "none";                         // the lists are edited from the admin page
 
 function apply(){
   if (!input || !myName) return;
@@ -1068,11 +1292,13 @@ function lock(on){
 
 onAuthStateChanged(auth, async u => {
   myName = "";
-  if (listsBtn) listsBtn.style.display = (u && u.email === ADMIN) ? "" : "none";
+  if (listsBtn) listsBtn.style.display = "none";       // the lists are edited from the admin page now («القوائم»)
+  if (u) getDoc(doc(db, "settings", "lists")).then(s => { if (s.exists()) window.applySharedLists?.(s.data()); }).catch(() => {});
   if (!u || u.email === ADMIN) { lock(false); return; }     // admin keeps the normal drop-down
   const username = u.email.split("@")[0];
   try {
     const snap = await getDoc(doc(db, "allowed", u.uid));
+    if (snap.exists() && snap.data().role === "library") { lock(false); return; }   // library users don't own the Producer field
     if (snap.exists() && snap.data().displayName) myName = String(snap.data().displayName).trim();
   } catch (e) { /* offline: fall back below */ }
   if (!myName) myName = KNOWN[username] || "";
@@ -1129,5 +1355,1068 @@ window.addEventListener("beforeprint", apply);
   }, true);
 })();
 </script>
+
+<!-- ===== تسليماتي (المنتج) + المراجعة داخل الاستمارة (المكتبة) ===== -->
+<style>
+  .mineov{position:fixed;inset:0;z-index:9500;background:rgba(20,28,38,.7);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+  .mineov[hidden]{display:none}
+  .minebox{background:#fff;border-radius:0;width:100vw;height:100vh;max-height:none;display:flex;flex-direction:column;box-shadow:none}
+  .minebox header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #e1e4e8}
+  .minebox header h2{margin:0;font-size:17px;flex:1}
+  .minebox header button{border:0;border-radius:6px;padding:6px 12px;background:#e3e6ea;cursor:pointer;font:inherit}
+  .minebody{overflow:auto;padding:16px 28px;flex:1}
+  .minebody table{border-collapse:collapse;width:100%;font-size:13px}
+  .minebody th,.minebody td{border:1px solid #d0d5db;padding:7px 9px;text-align:right}
+  .minebody th{background:#eef0f3}
+  .minebody td.c{direction:ltr;text-align:left;white-space:nowrap}
+  .minebody td button{border:0;border-radius:6px;padding:5px 12px;background:#1f5fbf;color:#fff;cursor:pointer;font:inherit}
+  .mine-empty{padding:30px;text-align:center;color:#555}
+  .mine-tabs{display:flex;gap:8px;margin-bottom:10px}
+  .mine-tabs button{border:0;border-radius:6px;padding:6px 14px;background:#cfd5dc;cursor:pointer;font:inherit}
+  .mine-tabs button.on{background:#1f5fbf;color:#fff}
+  .st{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;white-space:nowrap}
+  .st.submitted{background:#fff3cd;color:#7a5a00}
+  .st.changes{background:#f8d7da;color:#8a1c28}
+  .st.fixed{background:#d6e6fb;color:#16487f}
+  .st.approved{background:#d4edda;color:#17602b}
+  .mine-badge{display:inline-block;min-width:18px;padding:0 5px;margin-right:6px;border-radius:9px;background:#d9232e;color:#fff;font-size:12px;line-height:18px;text-align:center}
+  .mine-legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:12px}
+  #openbar{direction:rtl;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;line-height:1.7;padding:9px 16px;background:#fff8e1;border-bottom:2px solid #e0b100;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #openbar[hidden]{display:none}
+  #openbar .ob-t{flex:1;min-width:220px}
+  #openbar button{border:0;border-radius:6px;padding:6px 12px;background:#e3e6ea;cursor:pointer;font:inherit}
+  #openbar button.ok{background:#1d7a3a;color:#fff} #openbar button.pr{background:#1f5fbf;color:#fff}
+  #openbar button:disabled{opacity:.55;cursor:default}
+  #sheet td.desc{position:relative}
+  #sheet td.has-done{padding-left:84px}
+  .donewrap{position:absolute;left:5px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:5px;background:#e8f0fe;border:1px solid #1f5fbf;border-radius:6px;padding:3px 9px;font:700 13px "Segoe UI",Tahoma,Arial,sans-serif;color:#16487f;cursor:pointer;direction:rtl;white-space:nowrap}
+  .donewrap.on{background:#d4edda;border-color:#17602b;color:#17602b}
+  .donewrap.off{opacity:.55;cursor:default}
+  .donechk{width:17px;height:17px;margin:0;cursor:pointer}
+  .rplyin{display:block;width:calc(100% - 4px);margin-top:4px;padding:4px 8px;border:1px solid #9fb4d8;border-radius:6px;background:#f6f9ff;font:13px "Segoe UI",Tahoma,Arial,sans-serif;direction:rtl}
+  .rply{margin-top:4px;padding:3px 8px;background:#eaf3ff;border-right:3px solid #1f5fbf;border-radius:4px;font:600 12.5px "Segoe UI",Tahoma,Arial,sans-serif;color:#16487f;direction:rtl}
+  .notes td input.libreplyin,.notes td input.rplyin{display:block;box-sizing:border-box;width:calc(100% - 8px);height:auto;min-height:28px;margin:4px;padding:4px 8px;border:1px solid #c9a24a;border-radius:6px;background:#fffaf0;font:13px "Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;pointer-events:auto;user-select:text;-webkit-user-select:text}
+  .notes td input.rplyin{border-color:#9fb4d8;background:#f6f9ff}
+  .rply.pe{display:none}
+  body.prodlock #sheet .grid,body.prodlock #sheet .dur,body.prodlock #checks{pointer-events:none}
+  body.prodlock #sheet .grid input,body.prodlock #sheet .grid select,body.prodlock #sheet .dur input{background:#f1f2f4;color:#444}
+  .libbar{margin-top:4px}
+  .libackbtn{border:1px solid #17602b;background:#fff;color:#17602b;border-radius:6px;padding:3px 10px;font:700 12.5px "Segoe UI",Tahoma,Arial,sans-serif;cursor:pointer}
+  .libackbtn.on{background:#d4edda}
+  .libreplyin{display:block;width:calc(100% - 4px);margin-top:4px;padding:4px 8px;border:1px solid #c9a24a;border-radius:6px;background:#fffaf0;font:13px "Segoe UI",Tahoma,Arial,sans-serif;direction:rtl}
+  .rply.lib{border-right-color:#b45309;background:#fff4e0;color:#7a4300}
+  .rply.ack{border-right-color:#17602b;background:#e3f6e8;color:#17602b}
+  @media print{.libbar{display:none!important}}
+  @media print{.rplyin{display:none!important} .rply.pe{display:block}}
+  #sheet.pdfmode .donewrap{display:none}
+  body:not(.libmode) #sheet:not(.pdfmode) .dtag{display:none}
+  #sheet .gen{font-size:9pt;color:#555;font-weight:600}
+  .mic{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:1px solid #dadce0;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235f6368' d='M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z'/%3E%3C/svg%3E") center/21px no-repeat;cursor:pointer;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .mic:hover{background-color:#f1f3f4}
+  .mic.rec{background-color:#d93025;border-color:#d93025;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' d='M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z'/%3E%3C/svg%3E");animation:micp 1.2s infinite}
+  @keyframes micp{0%{box-shadow:0 0 0 0 rgba(217,48,37,.55)}100%{box-shadow:0 0 0 12px rgba(217,48,37,0)}}
+  #sheet td.ed-desc{padding-left:84px}
+  .clipfloat{display:none;position:absolute;z-index:60;width:34px;height:34px;border:1px solid #dadce0;border-radius:50%;padding:0;cursor:pointer;background:#fff;font-size:17px;line-height:32px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .micfloat:not([hidden]) + .clipfloat{display:block}
+  .clipfloat:hover{background:#f1f3f4}
+  #sheet .imgs{display:block;margin-top:2px;text-align:right}
+  #sheet .imgs img{height:38px;width:auto;max-width:90px;object-fit:cover;border:1px solid #bbb;border-radius:3px;margin:0 0 0 4px;cursor:zoom-in;vertical-align:middle;background:#fff}
+  #sheet .imgs img[data-del]{cursor:pointer;outline:1px dashed #d93025}
+  #sheet.pdfmode .imgs{position:absolute;left:3px;top:50%;margin:0;transform:translateY(-50%);font-size:0;line-height:1}
+  #sheet.pdfmode .imgs img{display:none}
+  #sheet.pdfmode .imgs::before{content:'📷';font-size:11px}
+  #sheet.pdfmode .notes td{position:relative}
+  @media print{#sheet .imgs{position:absolute;left:3px;top:50%;margin:0;transform:translateY(-50%);font-size:0;line-height:1}#sheet .imgs img{display:none}#sheet .imgs::before{content:'📷';font-size:11px}#sheet .notes td{position:relative}}
+  #imgLb{position:fixed;inset:0;z-index:9700;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out;color:#fff;font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+  #imgLb[hidden]{display:none}
+  #imgLb img{max-width:94vw;max-height:84vh;border-radius:6px;background:#fff}
+  #imgLb span[hidden]{display:none}
+  .micfloat{position:absolute;z-index:60;width:34px;height:34px;border:1px solid #dadce0;border-radius:50%;padding:0;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235f6368' d='M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z'/%3E%3C/svg%3E") center/21px no-repeat;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .micfloat[hidden]{display:none}
+  .micpill{position:absolute;z-index:61;height:34px;display:flex;align-items:center;gap:6px;padding:0 5px;background:#fff;border:1px solid #dadce0;border-radius:17px;box-shadow:0 1px 4px rgba(0,0,0,.35);direction:ltr}
+  .micpill[hidden]{display:none}
+  .micpill button{width:26px;height:26px;border:0;border-radius:50%;cursor:pointer;font-size:15px;line-height:26px;padding:0;font-family:inherit}
+  .micpill .pc{background:#f1f3f4;color:#5f6368}
+  .micpill .pk{background:#1a73e8;color:#fff}
+  .micpill .wave{display:flex;align-items:center;justify-content:center;gap:3px;height:22px;width:56px}
+  .micpill .wave i{display:block;width:3px;height:5px;border-radius:2px;background:#5f6368;animation:wv .9s ease-in-out infinite}
+  .micpill .wave i:nth-child(2){animation-delay:.12s}.micpill .wave i:nth-child(3){animation-delay:.24s}.micpill .wave i:nth-child(4){animation-delay:.36s}.micpill .wave i:nth-child(5){animation-delay:.48s}.micpill .wave i:nth-child(6){animation-delay:.6s}.micpill .wave i:nth-child(7){animation-delay:.72s}
+  @keyframes wv{0%,100%{height:5px}50%{height:20px}}
+  body.libhome #sheet{display:none}
+  body.libhome .mineov{position:static;inset:auto;z-index:auto;background:transparent;display:block;padding:18px 0}
+  body.libhome .mineov[hidden]{display:none}
+  body.libhome #mineClose,body.libhome #btnMineMain{display:none}
+  body.libhome .minebox{width:auto;max-width:none;margin:0 16px;max-height:none;height:auto;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+  body.libhome .minebody{padding:16px 22px}
+  body.libhome .minebody table{font-size:15px}
+  .mine-badge[hidden]{display:none}
+  #notifPanel{position:fixed;z-index:9400;width:350px;max-width:94vw;max-height:70vh;overflow:auto;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);direction:rtl;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#111}
+  #notifPanel[hidden]{display:none}
+  #notifPanel header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #e1e4e8;position:sticky;top:0;background:#fff}
+  #notifPanel header button,#notifPanel .nf-perm button{border:0;border-radius:6px;padding:5px 10px;background:#e3e6ea;cursor:pointer;font:inherit;font-size:12px}
+  #notifPanel .nf-perm{padding:8px 14px;border-bottom:1px solid #eceff2}
+  .nf-item{display:block;width:100%;text-align:right;border:0;border-bottom:1px solid #eceff2;background:#fff;padding:10px 14px;cursor:pointer;font:inherit}
+  .nf-item.new{background:#eef4ff}
+  .nf-item b{display:block;font-size:14px}
+  .nf-item small{display:block;color:#667;margin-top:3px;font-size:12px}
+  body.libhome .minebody th,body.libhome .minebody td{padding:11px 14px}
+  .micfloat:hover{background-color:#f1f3f4}
+  .micfloat.rec{background-color:#d93025;border-color:#d93025;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' d='M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z'/%3E%3C/svg%3E");animation:micp 1.2s infinite}
+  #openbar button.micbtn{width:38px;height:38px;border:1px solid #dadce0;border-radius:50%;padding:0;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235f6368' d='M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z'/%3E%3C/svg%3E") center/22px no-repeat;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  #openbar button.micbtn:hover{background-color:#f1f3f4}
+  #openbar button.micbtn.rec{background-color:#d93025;border-color:#d93025;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' d='M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z'/%3E%3C/svg%3E");animation:micp 1.2s infinite}
+  #sheet.pdfmode .mic{display:none}
+  .dtag{font-weight:700;margin-inline-start:6px}
+  .fr-acc .box.big{display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14pt}
+  .fr-scr .vl{font-size:11pt;line-height:1.5;direction:rtl}
+  .busy{display:inline-block;background:#fff3cd;color:#7a5a00;border:1px solid #e6c65c;border-radius:6px;padding:3px 8px;font-size:12px;white-space:nowrap}
+  .fr-scr .vin{width:92%;border:0;border-bottom:1px dashed #666;background:#fffbe6;font:inherit;font-size:11pt;text-align:center;direction:rtl}
+  /* library mode: everything above the notes table is read-only */
+  body.libmode #sheet .grid,body.libmode #sheet .dur{pointer-events:none}
+  body.libedit #checks .ck,body.libedit .fr-acc .box.big{cursor:pointer}
+  body.libedit #checks .lbl{pointer-events:none}
+  #sheet td.desc{text-align:right;direction:rtl}
+  #sheet td .tcin{width:100%;box-sizing:border-box;border:0;background:transparent;font:inherit;text-align:center;direction:ltr;font-variant-numeric:tabular-nums;outline:0}
+  body.libmode #btnSavePdf,body.libmode #btnSubmit,body.libmode #btnNew,body.libmode #btnMine{display:none!important}
+  #sheet tr[data-ed] td[contenteditable="true"]{background:#fffbe6;outline:1px dashed #e0b100;outline-offset:-2px;cursor:text}
+  #sheet tr[data-ed] td.mark{background:#fffbe6;cursor:pointer}
+  @media print{.mineov,#openbar,.donewrap{display:none!important}}
+</style>
+<div class="mineov" id="mineov" hidden>
+  <div class="minebox">
+    <header><h2 id="mineTitle">تسليماتي</h2><button type="button" id="mineClose">إغلاق ✕</button></header>
+    <div class="minebody">
+      <div class="mine-tabs" id="mineTabs" hidden>
+        <button type="button" data-tab="wait" class="on">منتظرة المشاهدة</button>
+        <button type="button" data-tab="done">اتراجعت</button>
+      </div>
+      <div class="mine-legend">
+        <span class="st submitted">تم التسليم</span>
+        <span class="st changes">فيه ملاحظات</span>
+        <span class="st fixed">تم التعديل</span>
+        <span class="st approved">صالحة للإذاعة</span>
+      </div>
+      <div id="mineTable"></div>
+    </div>
+  </div>
+</div>
+<div id="mineToast" hidden style="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1d2733;color:#fff;padding:10px 18px;border-radius:8px;z-index:9600;font-family:'Segoe UI',Tahoma,Arial,sans-serif"></div>
+<script type="module">
+import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, runTransaction, serverTimestamp, setDoc, getDoc, getDocs, deleteDoc }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app = getApp();
+const auth = getAuth(app), db = getFirestore(app);
+const ADMIN = "admin@prg.local";
+const LS_DRAFT = "prg2_draft_v1", LS_OPEN = "prg2_open";
+const CATS = ["Audio", "Video", "Content", "Graphic"];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* the library receives the episodes, so its page title says so */
+function setTitleFor(lib) {
+  const h = document.querySelector(".toolbar h1"); if (!h) return;
+  if (!h.dataset.orig) h.dataset.orig = h.textContent;
+  h.textContent = lib ? "استمارة استلام الحلقات – PRG Screening Report" : h.dataset.orig;
+}
+const LABEL = { submitted: "تم التسليم", changes: "فيه ملاحظات", fixed: "تم التعديل", approved: "صالحة للإذاعة" };
+const fmt = d => d ? d.toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "";
+const fmtD = d => d ? d.toLocaleDateString("en-GB") : "";
+const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+const toast = t => { const el = document.getElementById("mineToast"); el.textContent = t; el.hidden = false; setTimeout(() => el.hidden = true, 3500); };
+
+/* ---------- toolbar button ---------- */
+const tb = document.querySelector(".toolbar");
+const btn = document.createElement("button");
+btn.className = "btn"; btn.id = "btnMineMain"; btn.type = "button"; btn.hidden = true;
+tb.insertBefore(btn, document.getElementById("btnNew"));
+let libMode = false, me = null;
+const setBtn = n => { btn.innerHTML = (libMode ? "📋 للمشاهدة" : "📋 تسليماتي") + (n ? `<span class="mine-badge">${n}</span>` : ""); };
+setBtn(0);
+
+const ov = document.getElementById("mineov"), tbl = document.getElementById("mineTable");
+let rows = [], tab = "wait", firstLoad = true;
+let stopList = null, stopRole = null, stopSub = null, stopNotes = null;
+let openId = lsGet(LS_OPEN), sub = null, notes = [], vname = "", viewerList = [];
+const isWait = r => r.status === "submitted" || r.status === "fixed";
+
+function renderList() {
+  document.getElementById("mineTitle").textContent = libMode ? "الحلقات للمشاهدة" : "تسليماتي";
+  document.getElementById("mineTabs").hidden = false;
+  let list = rows;
+  list = rows.filter(r => tab === "wait" ? isWait(r) : !isWait(r))
+    .sort((a, b) => ((tab === "wait" ? 1 : -1) * ((a.last || a.date || 0) - (b.last || b.date || 0))));
+  if (!list.length) { tbl.innerHTML = '<div class="mine-empty">' + (!libMode && !rows.length ? "لسه ماسلّمتش أي حلقة." : tab === "wait" ? "مفيش حلقات منتظرة المشاهدة." : "مفيش حلقات اتراجعت.") + "</div>"; return; }
+  tbl.innerHTML = "<table><tr><th>التاريخ</th><th>الكود</th><th>" + (libMode ? "المنتج" : "القناة") + "</th><th>الحالة</th><th>المراجعات</th><th></th></tr>"
+    + list.map(r => {
+      const s = LABEL[r.status] ? r.status : "submitted";
+      return `<tr><td dir="ltr">${esc(fmt(r.last || r.date))}</td><td class="c">${esc(r.code)}${r.term && r.term !== "التيرم الأول" ? '<br><small dir="rtl">' + esc(r.term) + "</small>" : ""}</td><td>${esc(libMode ? r.producer : r.channel)}</td>`
+           + `<td><span class="st ${s}">${LABEL[s]}</span></td><td>${esc(r.round || 0)}</td>`
+           + `<td>${libMode && LOCKS[r.id] ? '<span class="busy">👁️ بتتشاهد مع ' + esc(LOCKS[r.id]) + "</span>" : `<button type="button" data-open="${esc(r.id)}">${libMode && isWait(r) ? "مشاهدة" : "فتح"}</button>`}</td></tr>`;
+    }).join("") + "</table>";
+}
+document.getElementById("mineTabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  tab = b.dataset.tab;
+  document.querySelectorAll("#mineTabs button").forEach(x => x.classList.toggle("on", x === b));
+  renderList();
+});
+tbl.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openSub(b.dataset.open); });
+async function openSub(id) {
+  const r = rows.find(x => x.id === id); if (!r) return;
+  if (!r.form) { alert("الحلقة دي اتسجلت قبل نظام المراجعة ومفيهاش نسخة كاملة من الاستمارة."); return; }
+  if (!libMode && !confirm("هتفتح الحلقة دي مكان الاستمارة اللي قدامك، وأي بيانات مش محفوظة هتتمسح. تكمّل؟")) return;
+  if (libMode) { let o = null; try { o = (await freshLocks(r.id))[0]; } catch (x) {} if (o) { alert(lockMsg(o)); return; } }
+  lsSet(LS_DRAFT, JSON.stringify(r.form)); lsSet(LS_OPEN, r.id);
+  location.reload();
+}
+
+/* ---------- notifications (bell): derived from the submissions this user can see ---------- */
+const baseTitle = document.title;
+const bell = document.createElement("button");
+bell.className = "btn"; bell.id = "btnBell"; bell.type = "button"; bell.hidden = true; bell.title = "الإشعارات";
+bell.innerHTML = '🔔<span class="mine-badge" id="bellN" hidden></span>';
+tb.insertBefore(bell, btn);
+const panel = document.createElement("div");
+panel.id = "notifPanel"; panel.hidden = true; document.body.appendChild(panel);
+let seenSet = new Set(), curEv = [], nfFirst = true, nfPrev = new Set();
+const nfKey = () => "prg2_seen_" + (me ? me.uid : "");
+function nfLoad() { try { seenSet = new Set(JSON.parse(lsGet(nfKey()) || "[]")); } catch (e) { seenSet = new Set(); } }
+function nfSave() { lsSet(nfKey(), JSON.stringify([...seenSet].slice(-400))); }
+function nfEvents() {
+  const out = [], tms = x => x && x.toDate ? x.toDate() : (x instanceof Date ? x : null);
+  rows.forEach(r => {
+    if (libMode) {
+      if (r.status === "submitted") out.push({ r, at: r.last || r.date, text: "حلقة جديدة منتظرة المشاهدة", k: "s" });
+      else if (r.status === "fixed") out.push({ r, at: r.last || r.date, text: "الحلقة اتعدّلت وجاهزة لمشاهدة تانية", k: "f" });
+    } else {
+      const at = tms(r.lastReviewedAt);
+      if (!at || Date.now() - at.getTime() > 14 * 864e5) return;      // producers: only the last 2 weeks
+      if (r.status === "changes") out.push({ r, at, text: "حلقتك فيها ملاحظات", k: "c" });
+      else if (r.status === "approved") out.push({ r, at, text: "حلقتك صالحة للإذاعة ✅", k: "a" });
+    }
+  });
+  if (!libMode) (window.prgShootEv || []).forEach(e => out.push(e));   // new shooting days / episodes (📅 التصوير)
+  out.forEach(e => { e.key = e.key || (e.r.id + ":" + e.k + ":" + (e.at ? e.at.getTime() : 0)); });
+  return out.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40);
+}
+function nfRender() {
+  const canAsk = "Notification" in window && Notification.permission === "default";
+  const anyNew = curEv.some(e => !seenSet.has(e.key));
+  panel.innerHTML = '<header><b>الإشعارات</b>' + (anyNew ? '<button type="button" data-nfall>علّم الكل مقروء</button>' : "") + "</header>"
+    + (canAsk ? '<div class="nf-perm"><button type="button" data-nfperm>🔔 فعّل تنبيهات المتصفح</button></div>' : "")
+    + (curEv.length ? curEv.map(e => '<button type="button" class="nf-item' + (seenSet.has(e.key) ? "" : " new") + '" data-nfk="' + esc(e.key) + '" data-nfid="' + esc(e.r.id) + '"' + (e.shoot ? " data-nfshoot=\"1\"" : "") + '><b>' + (e.shoot ? "📅 " : "") + esc(e.text) + "</b><small>"
+        + esc(e.r.code) + " — " + esc(libMode ? e.r.producer : (e.r.channel || "")) + " — " + '<bdi dir="ltr">' + esc(fmt(e.at)) + '</bdi>' + "</small></button>").join("")
+      : '<div class="mine-empty">مفيش إشعارات.</div>');
+}
+function notifRefresh() {
+  if (!me) return;
+  curEv = nfEvents();
+  const unread = curEv.filter(e => !seenSet.has(e.key)), n = document.getElementById("bellN");
+  n.textContent = unread.length; n.hidden = !unread.length;
+  document.title = (unread.length ? "(" + unread.length + ") " : "") + baseTitle;
+  if (!nfFirst && !libMode) {
+    const fresh = unread.filter(e => !nfPrev.has(e.key));
+    if (fresh.length) {
+      const msg = fresh[0].text + ": " + fresh[0].r.code + (fresh.length > 1 ? " (+" + (fresh.length - 1) + ")" : "");
+      toast("🔔 " + msg);
+      try { if ("Notification" in window && Notification.permission === "granted" && document.hidden) new Notification("استمارة PRG", { body: msg }); } catch (e) {}
+    }
+  }
+  nfPrev = new Set(curEv.map(e => e.key)); nfFirst = false;
+  if (!panel.hidden) nfRender();
+}
+function nfPlace() {
+  const rc = bell.getBoundingClientRect();
+  panel.style.top = Math.round(rc.bottom + 6) + "px";
+  panel.style.left = Math.max(8, Math.min(Math.round(rc.left), window.innerWidth - Math.min(350, window.innerWidth * 0.94) - 8)) + "px";
+}
+bell.addEventListener("click", e => { e.stopPropagation(); if (panel.hidden) { nfRender(); nfPlace(); panel.hidden = false; } else panel.hidden = true; });
+document.addEventListener("click", e => { if (!panel.hidden && !panel.contains(e.target) && !bell.contains(e.target)) panel.hidden = true; });
+window.addEventListener("resize", () => { if (!panel.hidden) nfPlace(); });
+// shooting days arrive from the 📅 التصوير part: the first batch is only a starting point, not news
+window.addEventListener("prg-shoots", e => { if (e.detail && e.detail.first) (window.prgShootEv || []).forEach(x => nfPrev.add(x.key)); notifRefresh(); });
+panel.addEventListener("click", async e => {
+  if (e.target.closest("[data-nfperm]")) { try { await Notification.requestPermission(); } catch (x) {} nfRender(); return; }
+  if (e.target.closest("[data-nfall]")) { curEv.forEach(x => seenSet.add(x.key)); nfSave(); notifRefresh(); return; }
+  const it = e.target.closest("[data-nfk]"); if (!it) return;
+  seenSet.add(it.dataset.nfk); nfSave(); panel.hidden = true; notifRefresh();
+  if (it.dataset.nfshoot) { window.prgOpenShoots && window.prgOpenShoots(); return; }
+  openSub(it.dataset.nfid);
+});
+
+/* ---------- the notes table inside the paper ---------- */
+const tbody = document.getElementById("rows");
+const BASE = tbody ? tbody.rows.length : 0;
+function ensureRows(n) {
+  while (tbody.rows.length < n) {
+    const tr = document.createElement("tr"), k = tbody.rows.length + 1;
+    tr.innerHTML = `<td class="ser">${k}</td><td></td><td class="mark"></td><td class="mark"></td><td class="mark"></td><td class="mark"></td><td class="desc"></td>`;
+    tbody.appendChild(tr);
+  }
+  while (tbody.rows.length > Math.max(n, BASE)) tbody.deleteRow(-1);
+}
+function readEd() {
+  const out = [];
+  [...tbody.rows].filter(tr => tr.hasAttribute("data-ed")).forEach(tr => {
+    const ti = tr.cells[1].querySelector("input");
+    out.push({ tc: (ti ? ti.value : tr.cells[1].textContent).trim(), text: tr.cells[6].textContent.trim(),
+               cats: CATS.filter((c, j) => tr.cells[2 + j].textContent.trim() === "✓"), imgs: tr._imgs || [] });
+  });
+  return out;
+}
+/* voice dictation for the Description cell (browser speech recognition, Arabic) */
+function setDesc(tr, text) {
+  const c = tr.cells[6];
+  [...c.childNodes].filter(n => n.nodeType === 3).forEach(n => n.remove());
+  c.insertBefore(document.createTextNode(text), c.firstChild);
+}
+let rec = null, activeRow = null;
+function stopRec() { if (rec) { try { rec.stop(); } catch (e) {} } }
+function micTarget() {
+  const rows = [...tbody.rows].filter(tr => tr.hasAttribute("data-ed"));
+  if (activeRow && rows.includes(activeRow)) return activeRow;
+  return rows.find(tr => !tr.cells[6].textContent.trim()) || rows[0] || null;
+}
+function toggleMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert("المتصفح ده مش بيدعم تحويل الصوت لكتابة. افتح الصفحة من Google Chrome أو Safari."); return; }
+  if (rec) { stopRec(); return; }
+  const tr = micTarget(); if (!tr) return;
+  const base = tr.cells[6].textContent.trim();
+  const mb = () => document.getElementById("lbMic");
+  const r = new SR();
+  r.lang = "ar-EG"; r.continuous = true; r.interimResults = true;
+  r.onresult = ev => {
+    if (r._x) return;
+    let f = "", i = "";
+    for (let k = 0; k < ev.results.length; k++) { const x = ev.results[k]; if (x.isFinal) f += x[0].transcript; else i += x[0].transcript; }
+    setDesc(tr, (base ? base + " " : "") + (f + i).trim());
+  };
+  r.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") alert("لازم تسمح للمتصفح باستخدام الميكروفون عشان التسجيل الصوتي يشتغل."); };
+  r.onend = () => {
+    if (r._x) setDesc(tr, base);
+    if (rec === r) rec = null;
+    hidePill();
+    const ae = document.activeElement;
+    if (ae && ae.closest && ae.closest("tr[data-ed]") && tr.isConnected) placeMic(tr); else fmic.hidden = true;
+  };
+  r._tr = tr; r._base = base; rec = r; fmic.hidden = true; showPill(tr);
+  try { r.start(); } catch (e) { rec = null; hidePill(); placeMic(tr); }
+}
+/* a small floating mic that appears next to the row being edited */
+const fmic = document.createElement("button");
+fmic.id = "lbMic"; fmic.type = "button"; fmic.className = "micfloat"; fmic.hidden = true; fmic.title = "سجّل الملاحظة بالصوت";
+document.body.appendChild(fmic);
+fmic.addEventListener("mousedown", e => e.preventDefault());
+fmic.addEventListener("click", () => toggleMic());
+
+/* ---------- image attachments (library -> producer): thumbnail on the note, full image in submissions/{id}/attachments ---------- */
+const fclip = document.createElement("button");
+fclip.type = "button"; fclip.className = "clipfloat"; fclip.title = "أرفق صورة (أو الصق لقطة شاشة بـ Ctrl+V)"; fclip.textContent = "📎";
+fmic.after(fclip);
+const fileIn = document.createElement("input");
+fileIn.type = "file"; fileIn.accept = "image/*"; fileIn.multiple = true; fileIn.hidden = true; document.body.appendChild(fileIn);
+fclip.addEventListener("mousedown", e => e.preventDefault());
+fclip.addEventListener("click", () => { if (activeRow && activeRow.isConnected) fileIn.click(); });
+fileIn.addEventListener("change", () => { const fs = [...fileIn.files]; fileIn.value = ""; addImgs(activeRow, fs); });
+async function shrinkImage(file) {
+  const bmp = await createImageBitmap(file);
+  const enc = (maxSide, q) => {
+    const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
+    const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+    cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    return cv.toDataURL("image/jpeg", q);
+  };
+  let full = enc(1280, 0.72);
+  if (full.length > 260000) full = enc(1024, 0.6);
+  if (full.length > 260000) full = enc(800, 0.55);
+  return { full, thumb: enc(160, 0.6) };
+}
+function renderImgs(tr) {
+  let b = tr.cells[6].querySelector(".imgs");
+  if (!tr._imgs || !tr._imgs.length) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("span"); b.className = "imgs"; b.contentEditable = "false"; tr.cells[6].appendChild(b); }
+  b.innerHTML = tr._imgs.map((m, i) => '<img src="' + m.thumb + '" data-del="' + i + '" title="دوس لحذف الصورة">').join("");
+}
+async function addImgs(tr, files) {
+  if (!tr || !tr.isConnected) return;
+  tr._imgs = tr._imgs || [];
+  for (const f of files) {
+    if (!/^image\//.test(f.type)) continue;
+    if (tr._imgs.length >= 3) { alert("أقصى عدد 3 صور للملاحظة الواحدة."); break; }
+    try { tr._imgs.push(await shrinkImage(f)); } catch (e) { alert("معرفتش أقرأ الصورة دي. جرّب صورة JPG أو PNG."); }
+  }
+  renderImgs(tr);
+}
+function showSaved(tr, n) {
+  const b = document.createElement("span"); b.className = "imgs"; b.contentEditable = "false";
+  b.innerHTML = n.thumbs.map((t, i) => '<img src="' + t + '" data-aid="' + esc((n.imgs || [])[i] || "") + '" title="دوس لتكبير الصورة">').join("");
+  tr.cells[6].appendChild(b);
+}
+tbody.addEventListener("paste", e => {
+  const tr = e.target.closest && e.target.closest("tr[data-ed]"); if (!tr) return;
+  const fs = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type));
+  if (fs.length) { e.preventDefault(); addImgs(tr, fs); }
+});
+tbody.addEventListener("click", e => {
+  const im = e.target.closest && e.target.closest("img[data-del]"); if (!im) return;
+  const tr = im.closest("tr"); if (!tr || !tr._imgs) return;
+  if (!confirm("تمسح الصورة دي؟")) return;
+  tr._imgs.splice(+im.dataset.del, 1); renderImgs(tr);
+});
+const lb = document.createElement("div");
+lb.id = "imgLb"; lb.hidden = true; lb.innerHTML = '<img alt=""><span>جاري تحميل الصورة…</span>';
+document.body.appendChild(lb);
+lb.addEventListener("click", () => { lb.hidden = true; });
+document.addEventListener("click", async e => {
+  const im = e.target.closest && e.target.closest("#sheet .imgs img[data-aid]");
+  if (!im || !sub || !im.dataset.aid) return;
+  const big = lb.querySelector("img"), msg = lb.querySelector("span");
+  big.src = im.src; msg.textContent = "جاري تحميل الصورة…"; msg.hidden = false; lb.hidden = false;
+  try {
+    const s = await getDoc(doc(db, "submissions", sub.id, "attachments", im.dataset.aid));
+    if (s.exists()) { big.src = s.data().data; msg.hidden = true; } else msg.textContent = "الصورة مش موجودة";
+  } catch (err) { msg.textContent = "معرفتش أحمّل الصورة (" + (err.code || err.message) + ")"; }
+});
+function placeMic(tr) {
+  const rc = tr.cells[6].getBoundingClientRect();
+  fmic.style.left = Math.round(rc.left + window.scrollX + 6) + "px";
+  fmic.style.top = Math.round(rc.top + window.scrollY + rc.height / 2 - 17) + "px";
+  fclip.style.left = Math.round(rc.left + window.scrollX + 44) + "px"; fclip.style.top = fmic.style.top;
+  fmic.hidden = false;
+}
+tbody && tbody.addEventListener("focusin", e => {
+  const tr = e.target.closest && e.target.closest("tr[data-ed]");
+  if (tr) { activeRow = tr; if (!rec) placeMic(tr); }
+});
+tbody && tbody.addEventListener("focusout", () => setTimeout(() => {
+  if (!rec && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("tr[data-ed]"))) fmic.hidden = true;
+}, 200));
+window.addEventListener("resize", () => { if (!fmic.hidden && !rec && activeRow && activeRow.isConnected) placeMic(activeRow); });
+/* recording pill: cancel | live wave | accept */
+const pill = document.createElement("div");
+pill.className = "micpill"; pill.hidden = true;
+pill.innerHTML = '<button type="button" class="pc" title="إلغاء التسجيل">✕</button><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><button type="button" class="pk" title="اعتماد النص">✓</button>';
+document.body.appendChild(pill);
+pill.addEventListener("mousedown", e => e.preventDefault());
+pill.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !rec) return;
+  if (b.classList.contains("pc")) {
+    const r = rec; r._x = true; setDesc(r._tr, r._base); rec = null; hidePill();
+    try { r.abort(); } catch (x) { try { r.stop(); } catch (y) {} }
+    if (r._tr.isConnected) placeMic(r._tr);
+  } else stopRec();
+});
+function showPill(tr) {
+  const rc = tr.cells[6].getBoundingClientRect();
+  pill.style.left = Math.round(rc.left + window.scrollX + 6) + "px";
+  pill.style.top = Math.round(rc.top + window.scrollY + rc.height / 2 - 17) + "px";
+  pill.hidden = false;
+}
+function hidePill() { pill.hidden = true; }
+function makeEditable(tr) {
+  tr.setAttribute("data-ed", "1");
+  tr.cells[1].innerHTML = '<input class="tcin" data-mask="mmss" placeholder="mm:ss" maxlength="6" inputmode="numeric">';
+  tr.cells[6].contentEditable = "true";
+  tr.cells[6].classList.add("ed-desc");
+}
+function clearPaper() {
+  if (!tbody) return;
+  ensureRows(BASE);
+  [...tbody.rows].forEach(tr => {
+    tr.cells[6].querySelector(".donewrap")?.remove(); tr.cells[6].classList.remove("has-done"); tr.cells[6].classList.remove("ed-desc");
+    tr.removeAttribute("data-ed"); tr.cells[6].contentEditable = "false"; tr._imgs = null;
+    tr.cells[1].textContent = ""; for (let i = 2; i <= 5; i++) tr.cells[i].textContent = ""; tr.cells[6].textContent = "";
+  });
+  document.querySelectorAll(".fr-scr .h .vl").forEach(x => x.remove());
+  document.querySelectorAll(".fr-acc .box").forEach(x => x.textContent = "");
+}
+const canEdit = () => libMode && sub && sub.status !== "approved";
+function vinHtml() {
+  if (!viewerList.length) return '<input class="vin" type="text" value="' + esc(vname || (me && me.name) || "") + '" readonly title="اسم الحساب">';
+  return '<select class="vin"><option value="">اختر اسمك</option>' + viewerList.map(n => '<option' + (n === vname ? " selected" : "") + '>' + esc(n) + '</option>').join("") + "</select>";
+}
+function paintPaper() {
+  const keep = libMode ? readEd() : [];
+  clearPaper();
+  const list = notes.filter(n => n.kind === "note")
+    .sort((a, b) => (a.round - b.round) || ((a.at || 0) - (b.at || 0)));
+  const edit = canEdit();
+  const kLen = keep.reduce((m, k, i) => (k.tc || k.text || k.cats.length) ? i + 1 : m, 0);
+  ensureRows(Math.max(BASE, list.length + (edit ? Math.max(kLen, 4) : 0)));
+  list.forEach((n, i) => {
+    const tr = tbody.rows[i];
+    if (n.tc) tr.cells[1].textContent = n.tc; else { tr.cells[1].innerHTML = '<span class="gen">ملاحظة عامة</span>'; }
+    CATS.forEach((c, j) => { tr.cells[2 + j].textContent = (n.cats || []).includes(c) ? "✓" : ""; });
+    tr.cells[6].textContent = n.text || "";
+    if (n.thumbs && n.thumbs.length) showSaved(tr, n);
+    if (n.done) { const b = document.createElement("b"); b.className = "dtag"; b.textContent = "✔ تم"; tr.cells[6].appendChild(b); }
+    if (!libMode) {
+      const lb = document.createElement("label");
+      const off = !(sub && sub.status === "changes");
+      lb.className = "donewrap" + (n.done ? " on" : "") + (off ? " off" : "");
+      lb.title = "علّم «تم» بعد ما تنفّذ الملاحظة";
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.className = "donechk"; cb.checked = !!n.done; cb.dataset.nid = n.id; cb.disabled = off;
+      lb.appendChild(cb); lb.appendChild(document.createTextNode("تم"));
+      tr.cells[6].classList.add("has-done"); tr.cells[6].appendChild(lb);
+    }
+    /* producer's reply to a note: typed next to "done", shown to the library */
+    {
+      const canReply = !libMode && sub && sub.status === "changes";
+      if (canReply) {
+        const ri = document.createElement("input");
+        ri.type = "text"; ri.className = "rplyin"; ri.dataset.nid = n.id; ri.maxLength = 300; ri.value = n.reply || "";
+        ri.placeholder = "اكتب ردك على الملاحظة (اختياري)";
+        tr.cells[6].appendChild(ri);
+      }
+      if (n.reply) {
+        const rd = document.createElement("div");
+        rd.className = "rply" + (canReply ? " pe" : "");
+        rd.textContent = "↩ رد المنتج: " + n.reply;
+        tr.cells[6].appendChild(rd);
+      }
+    }
+    /* library: accept the producer's reply or answer it; the producer sees both */
+    {
+      const eds = libMode && canEdit();
+      const mk = (cls, txt) => { const d = document.createElement("div"); d.className = cls; d.textContent = txt; tr.cells[6].appendChild(d); return d; };
+      if (eds && n.reply) {
+        const bar = document.createElement("div"); bar.className = "libbar";
+        const ab = document.createElement("button");
+        ab.type = "button"; ab.className = "libackbtn" + (n.libAck ? " on" : ""); ab.dataset.nid = n.id;
+        ab.textContent = n.libAck ? "✔ اتعتمد رد المنتج (دوس للإلغاء)" : "✔ اعتماد رد المنتج";
+        bar.appendChild(ab); tr.cells[6].appendChild(bar);
+      } else if (n.libAck) mk("rply ack", "✔ المشاهد اعتمد رد المنتج");
+      if (eds) {
+        const nb = document.createElement("button");
+        nb.type = "button"; nb.className = "libackbtn libnotebtn"; nb.dataset.nid = n.id;
+        nb.style.cssText = "border-color:#9a6b00;color:#7a5400";
+        nb.textContent = n.libReply ? "✎ تعديل الملاحظة الإضافية" : "＋ ملاحظة إضافية";
+        const nbar = document.createElement("div"); nbar.className = "libbar"; nbar.appendChild(nb); tr.cells[6].appendChild(nbar);
+        if (n.libReply) mk("rply lib", "📝 ملاحظة إضافية من المشاهد: " + n.libReply);
+      } else if (n.libReply) mk("rply lib", "📝 ملاحظة إضافية من المشاهد: " + n.libReply);
+    }
+  });
+  if (edit) {
+    for (let i = list.length; i < tbody.rows.length; i++) {
+      const tr = tbody.rows[i]; makeEditable(tr);
+      const k = keep[i - list.length];
+      if (k) { tr.cells[1].querySelector("input").value = k.tc; setDesc(tr, k.text); if (k.imgs && k.imgs.length) { tr._imgs = k.imgs; renderImgs(tr); } CATS.forEach((c, j) => { tr.cells[2 + j].textContent = k.cats.includes(c) ? "✓" : ""; }); }
+    }
+  }
+  const rounds = notes.filter(n => n.kind === "round").sort((a, b) => a.round - b.round);
+  const shown = edit && rounds.length >= 4 ? rounds.slice(-3) : rounds.slice(-4);
+  const hs = document.querySelectorAll(".fr-scr .h");
+  hs.forEach((h, i) => {
+    const r = shown[i]; if (!r) return;
+    h.insertAdjacentHTML("beforeend", `<div class="vl">${esc(r.byName)}</div><div class="vl">${esc(fmtD(r.at))}</div>`);
+  });
+  if (edit && hs[shown.length]) {
+    hs[shown.length].insertAdjacentHTML("beforeend",
+      `<div class="vl">${vinHtml()}</div><div class="vl">${esc(fmtD(new Date()))}</div>`);
+  }
+  document.body.classList.toggle("libedit", !!edit);
+  const lr = rounds[rounds.length - 1];
+  if (lr && Array.isArray(lr.checks) && !(edit && chkInit)) {
+    document.querySelectorAll("#checks [data-check]").forEach(b => { b.textContent = lr.checks[+b.dataset.check] ? "✓" : ""; });
+  }
+  if (edit) chkInit = true;
+  const boxes = document.querySelectorAll(".fr-acc .box.big");
+  const mk = edit ? vmark : (lr ? (lr.mark || (lr.result === "approved" ? "acc" : "rej")) : (sub && sub.status === "approved" ? "acc" : ""));
+  if (boxes[0]) boxes[0].textContent = mk === "acc" ? "✓" : "";
+  if (boxes[1]) boxes[1].textContent = mk === "rej" ? "✓" : "";
+}
+let chkInit = false, vmark = "";
+// library: own handling of the title check boxes and the Accepted / Rejected boxes
+const checksEl = document.getElementById("checks");
+checksEl && checksEl.addEventListener("click", e => {
+  e.stopPropagation(); e.preventDefault();      // only the library ticks the title boxes
+  if (!libMode || !canEdit()) return;
+  const ck = e.target.closest(".ck"); if (!ck) return;
+  const bx = ck.querySelector("[data-check]"); bx.textContent = bx.textContent.trim() ? "" : "✓";
+}, true);
+document.addEventListener("click", e => {
+  const bx = e.target.closest && e.target.closest(".fr-acc .box.big"); if (!bx || !libMode || !canEdit()) return;
+  const i = [...document.querySelectorAll(".fr-acc .box.big")].indexOf(bx), want = i === 0 ? "acc" : "rej";
+  vmark = vmark === want ? "" : want;
+  document.querySelectorAll(".fr-acc .box.big").forEach((b, j) => { b.textContent = (j === 0 && vmark === "acc") || (j === 1 && vmark === "rej") ? "✓" : ""; });
+});
+// producer: tick "done" on a note
+tbody && tbody.addEventListener("change", async e => {
+  const cb = e.target.closest(".donechk"); if (!cb || !openId) return;
+  try { await updateDoc(doc(db, "submissions", openId, "notes", cb.dataset.nid), { done: cb.checked, doneAt: serverTimestamp() }); }
+  catch (err) { cb.checked = !cb.checked; alert("معرفتش أحفظ العلامة (" + (err.code || err.message) + "). اتأكد من النت."); }
+});
+// library: accept the producer's reply / save his own reply
+tbody && tbody.addEventListener("click", async e => {
+  const ab = e.target.closest(".libackbtn"); if (!ab || !openId) return;
+  const on = ab.classList.contains("on"); ab.disabled = true;
+  try { await updateDoc(doc(db, "submissions", openId, "notes", ab.dataset.nid), { libAck: !on, libAckAt: serverTimestamp() }); }
+  catch (err) { ab.disabled = false; alert("معرفتش أحفظ الاعتماد (" + (err.code || err.message) + "). اتأكد من النت."); }
+});
+tbody && tbody.addEventListener("change", async e => {
+  const li = e.target.closest(".libreplyin"); if (!li || !openId) return;
+  try { await updateDoc(doc(db, "submissions", openId, "notes", li.dataset.nid), { libReply: li.value.trim(), libReplyAt: serverTimestamp() }); }
+  catch (err) { alert("معرفتش أحفظ الرد (" + (err.code || err.message) + "). اتأكد من النت."); }
+});
+// producer: save the reply typed under a note
+tbody && tbody.addEventListener("change", async e => {
+  const ri = e.target.closest(".rplyin"); if (!ri || !openId) return;
+  try { await updateDoc(doc(db, "submissions", openId, "notes", ri.dataset.nid), { reply: ri.value.trim(), replyAt: serverTimestamp() }); }
+  catch (err) { alert("معرفتش أحفظ الرد (" + (err.code || err.message) + "). اتأكد من النت."); }
+});
+/* library: extra note (for the record) typed in a separate box, outside the table */
+  tbody.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest(".libnotebtn"); if (!b || !libMode) return;
+    const nid = b.dataset.nid, n = notes.find(x => x.id === nid); if (!n) return;
+    const ov2 = document.createElement("div");
+    ov2.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;direction:rtl";
+    ov2.innerHTML = '<div style="background:#fff;border-radius:10px;padding:16px;width:min(520px,92vw);font-family:Segoe UI,Tahoma,Arial,sans-serif"><div style="font-weight:700;margin-bottom:8px">ملاحظة إضافية (للإثبات)</div><textarea maxlength="300" rows="4" style="width:100%;box-sizing:border-box;font-size:14px;font-family:inherit;padding:8px;border:1px solid #c9a24a;border-radius:6px;direction:rtl"></textarea><div style="margin-top:10px;display:flex;gap:8px"><button type="button" class="btn primary" data-a="save">حفظ</button><button type="button" class="btn" style="background:#e3e6ea;color:#111" data-a="cancel">إلغاء</button></div></div>';
+    document.body.appendChild(ov2);
+    const ta = ov2.querySelector("textarea"); ta.value = n.libReply || ""; ta.focus();
+    ov2.addEventListener("click", async ev => {
+      const a = ev.target.dataset && ev.target.dataset.a;
+      if (a === "cancel" || ev.target === ov2) { ov2.remove(); return; }
+      if (a === "save") {
+        try { await updateDoc(doc(db, "submissions", openId, "notes", nid), { libReply: ta.value.trim(), libReplyAt: serverTimestamp() }); ov2.remove(); }
+        catch (err) { alert("مقدرتش أحفظ الملاحظة (" + (err.message || err) + ")"); }
+      }
+    });
+  });
+  /* keep unsaved reply text across repaints */
+  const rdraft = {};
+  document.addEventListener("input", e => { const x = e.target; if (x && x.matches && x.matches(".libreplyin,.rplyin")) rdraft[x.dataset.nid + x.className] = {v: x.value, f: true}; });
+  document.addEventListener("change", e => { const x = e.target; if (x && x.matches && x.matches(".libreplyin,.rplyin")) setTimeout(() => { delete rdraft[x.dataset.nid + x.className]; }, 1500); });
+  new MutationObserver(() => {
+    document.querySelectorAll(".libreplyin,.rplyin").forEach(x => { const d = rdraft[x.dataset.nid + x.className]; if (d && x.value !== d.v) { x.value = d.v; if (d.f && document.activeElement === document.body) { x.focus(); try { x.setSelectionRange(d.v.length, d.v.length); } catch (_) {} } } });
+  }).observe(document.body, {childList: true, subtree: true});
+  // library: toggle a category mark on a new row, remember the typed name
+tbody && tbody.addEventListener("click", e => {
+  const td = e.target.closest("td.mark"); if (!td || !libMode) return;
+  if (!td.parentElement.hasAttribute("data-ed")) return;
+  td.textContent = td.textContent.trim() === "✓" ? "" : "✓";
+});
+document.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("vin")) vname = e.target.value; });
+
+/* ---------- the bar under the toolbar ---------- */
+const bar = document.createElement("div");
+bar.id = "openbar"; bar.hidden = true;
+tb.parentNode.insertBefore(bar, tb.nextSibling);
+function applyProdLock() {
+  const on = !libMode && !!openId && !!sub && sub.status !== "changes";
+  document.body.classList.toggle("prodlock", on);
+  document.querySelectorAll("[data-k]").forEach(el => { el.disabled = libMode || on; });
+  document.querySelectorAll("#checks .lbl").forEach(l => { l.contentEditable = "false"; });
+  const sb = document.getElementById("btnSubmit"); if (sb) sb.style.display = (libMode || on) ? "none" : "";
+}
+function paintBar() {
+  applyProdLock();
+  if (libMode && !openId) {
+    bar.innerHTML = '<span class="ob-t">اختار حلقة من القايمة ودوس (مشاهدة)</span>'; bar.hidden = false; return;
+  }
+  if (!openId || !sub) { bar.hidden = true; return; }
+  const st = LABEL[sub.status] ? sub.status : "submitted";
+  let txt, extra = "";
+  if (libMode) {
+    txt = { submitted: "حلقة جديدة منتظرة مشاهدتك. اكتب ملاحظاتك في الجدول (الصفوف الصفراء)، أو اعتمد لو مفيش ملاحظات.",
+            changes: "المنتج لسه بينفّذ الملاحظات.",
+            fixed: "المنتج نفّذ الملاحظات. راجعها واكتب ملاحظات جديدة، أو اعتمد.",
+            approved: "✅ صالحة للإذاعة. الحلقة اتقفلت." }[st];
+    if (canEdit()) extra = '<button type="button" id="lbAdd">+ صف</button><button type="button" class="ok" id="lbApprove">✅ صالحة للإذاعة (لا توجد ملاحظات)</button><button type="button" class="pr" id="lbSave">💾 حفظ الملاحظات</button>';
+  } else {
+    txt = { submitted: "⏳ منتظرة مشاهدة المكتبة.",
+            changes: `المكتبة (${esc(sub.lastReviewerName || "")}) سابت ملاحظات. علّم «تم» قدام كل ملاحظة نفّذتها (المربع الأزرق على يسار كل ملاحظة)، عدّل الاستمارة لو لزم، وبعدين دوس «📤 تسليم للمكتبة».`,
+            fixed: "✔ بعتّ التعديلات، منتظرة مراجعة المكتبة.",
+            approved: "✅ صالحة للإذاعة. الحلقة دي اتقفلت ومينفعش تتعدّل." }[st];
+  }
+  bar.innerHTML = `<span class="st ${st}">${LABEL[st]}</span><span class="ob-t"><b dir="ltr">${esc(sub.code)}</b> — ${txt}</span>${extra}<button type="button" id="obClose">إغلاق الاستمارة</button>`;
+  bar.hidden = false;
+  if (rec) document.getElementById("lbMic")?.classList.add("rec");
+}
+/* ---------- library: one viewer per episode at a time (soft lock: one doc per open tab in "locks") ---------- */
+const SID = (() => { try { let s = sessionStorage.getItem("prg2_sid"); if (!s) { s = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem("prg2_sid", s); } return s; } catch (e) { return Math.random().toString(36).slice(2); } })();
+const LOCK_TTL = 40000, BEAT = 12000;
+let lockId = "", beatT = null;
+const lockRef = id => doc(db, "locks", id + "__" + SID);
+const lms = x => (x && x.toMillis ? x.toMillis() : Date.now());
+async function freshLocks(id) {
+  const snap = await getDocs(query(collection(db, "locks"), where("sub", "==", id)));
+  return snap.docs.map(d => d.data()).filter(x => x.sid !== SID && Date.now() - lms(x.at) < LOCK_TTL)
+    .sort((a, b) => lms(a.at) - lms(b.at));
+}
+const lockMsg = o => "الحلقة دي بتتشاهد دلوقتي مع " + (o && o.name ? o.name : "مشاهد تاني") + ".\nاستنّى لحد ما يخلّص، أو افتح حلقة تانية.";
+async function acquireLock(id) {
+  try {
+    let o = await freshLocks(id); if (o.length) return o[0];
+    await setDoc(lockRef(id), { kind: "lock", sub: id, sid: SID, by: me.uid, name: vname || me.name || "", at: serverTimestamp() });
+    const mt = lms((await getDoc(lockRef(id))).data().at);
+    o = (await freshLocks(id)).filter(x => lms(x.at) < mt || (lms(x.at) === mt && x.sid < SID));
+    if (o.length) { await deleteDoc(lockRef(id)).catch(() => {}); return o[0]; }
+    lockId = id;
+    beatT = setInterval(() => updateDoc(lockRef(id), { at: serverTimestamp(), name: vname || me.name || "" }).catch(() => {}), BEAT);
+  } catch (e) { /* if the lock can't be written we don't block the viewer */ }
+  return null;
+}
+function releaseLock() {
+  if (beatT) clearInterval(beatT);
+  const id = lockId; lockId = ""; beatT = null;
+  return id ? deleteDoc(lockRef(id)).catch(() => {}) : Promise.resolve();
+}
+window.addEventListener("pagehide", () => { if (lockId) releaseLock(); });
+let LOCKS = {}, lockDocs = [], stopLocks = null, lockTick = null;
+function paintLocks() {
+  const m = {};
+  lockDocs.forEach(x => { if (x.sid !== SID && Date.now() - lms(x.at) < LOCK_TTL && !m[x.sub]) m[x.sub] = x.name || "مشاهد تاني"; });
+  const changed = JSON.stringify(m) !== JSON.stringify(LOCKS); LOCKS = m;
+  if (changed && !ov.hidden) renderList();
+}
+function watchLocks(on) {
+  if (stopLocks) { stopLocks(); stopLocks = null; } if (lockTick) { clearInterval(lockTick); lockTick = null; }
+  LOCKS = {}; lockDocs = [];
+  if (!on) return;
+  stopLocks = onSnapshot(collection(db, "locks"), snap => {
+    lockDocs = snap.docs.map(d => d.data());
+    // locks left behind by a closed laptop: anyone tidies them after 10 minutes
+    snap.docs.forEach(d => { if (Date.now() - lms(d.data().at) > 600000) deleteDoc(d.ref).catch(() => {}); });
+    paintLocks();
+  }, () => {});
+  lockTick = setInterval(paintLocks, 10000);   // a lock that stops beating disappears from the list by itself
+}
+async function leaveOpen() { await releaseLock(); lsSet(LS_OPEN, ""); if (libMode) lsSet(LS_DRAFT, ""); location.reload(); }
+bar.addEventListener("click", e => {
+  const id = e.target.id;
+  if (id === "obClose") { if (libMode) leaveOpen(); else { closeOpen(); document.getElementById("yesNew")?.click(); } }
+  else if (id === "lbMic") toggleMic();
+  else if (id === "lbAdd") {
+    const nxt = [...tbody.rows].find(tr => !tr.hasAttribute("data-ed") && !tr.cells[6].textContent.trim() && !tr.cells[1].textContent.trim());
+    if (nxt) makeEditable(nxt); else { ensureRows(tbody.rows.length + 1); makeEditable(tbody.rows[tbody.rows.length - 1]); }
+  }
+  else if (id === "lbApprove") submitReview("approved");
+  else if (id === "lbSave") submitReview("changes");
+});
+function closeOpen() {
+  releaseLock();
+  if (stopSub) { stopSub(); stopSub = null; } if (stopNotes) { stopNotes(); stopNotes = null; }
+  openId = ""; sub = null; notes = []; chkInit = false; vmark = ""; lsSet(LS_OPEN, ""); clearPaper(); paintBar();
+}
+function startOpen(uid) {
+  if (stopSub) { stopSub(); stopSub = null; } if (stopNotes) { stopNotes(); stopNotes = null; }
+  if (!openId) { if (openId) closeOpen(); paintBar(); return; }
+  if (libMode) acquireLock(openId).then(o => { if (o) { alert(lockMsg(o)); lsSet(LS_OPEN, ""); lsSet(LS_DRAFT, ""); location.reload(); } });
+  stopSub = onSnapshot(doc(db, "submissions", openId), s => {
+    if (!s.exists() || (!libMode && s.data().uid !== uid)) { closeOpen(); return; }
+    sub = { id: s.id, ...s.data() }; paintBar(); paintPaper();
+  }, () => closeOpen());
+  let firstNotes = true;
+  stopNotes = onSnapshot(collection(db, "submissions", openId, "notes"), snap => {
+    notes = snap.docs.filter(d => d.data().kind !== "lock").map(d => ({ id: d.id, ...d.data(), at: d.data().ts?.toDate?.() || null }));
+    // viewers' lock heartbeats also land here: don't repaint (it would cut typing and dictation) unless real notes changed
+    const real = firstNotes || snap.docChanges().some(c => c.doc.data().kind !== "lock");
+    firstNotes = false;
+    if (real) paintPaper();
+  }, () => {});
+}
+document.getElementById("yesNew")?.addEventListener("click", () => closeOpen());
+
+/* ---------- library: save a review ---------- */
+async function submitReview(result) {
+  if (!libMode || !sub || !canEdit()) return;
+  stopRec();
+  const name = (document.querySelector(".vin")?.value || "").trim();
+  if (!name) { alert("اختار اسمك تحت SCREENER في خانة المشاهدة (هو اللي هيتسجل)."); return; }
+  let list = [];
+  if (result === "changes") {
+    list = readEd().filter(n => n.tc || n.text || n.cats.length);
+    if (!list.length) { alert("اكتب ملاحظة واحدة على الأقل في الصفوف الصفراء، أو دوس «صالحة للإذاعة»."); return; }
+    const bad = list.findIndex(n => !n.text);
+    if (bad >= 0) { alert("الملاحظة رقم " + (bad + 1) + " ناقصة: لازم تكتب الوصف (التايم كود اختياري للملاحظة العامة)."); return; }
+  } else {
+    if (readEd().some(n => n.tc || n.text || n.cats.length) && !confirm("فيه ملاحظات مكتوبة هتتمسح لو اعتمدت. تعتمد «صالحة للإذاعة» من غير ملاحظات؟")) return;
+    if (!confirm("تعتمد الحلقة دي «صالحة للإذاعة»؟ هتتقفل ومحدش هيقدر يعدّل فيها.")) return;
+  }
+  const total = list.reduce((s, n) => s + (n.imgs || []).reduce((t, m) => t + m.full.length, 0), 0);
+  if (total > 6000000) { alert("حجم الصور كبير على مراجعة واحدة. قلّل عدد الصور."); return; }
+  const bs = bar.querySelectorAll("button"); bs.forEach(b => b.disabled = true);
+  const chk = [...document.querySelectorAll("#checks [data-check]")].map(b => b.textContent.trim() === "✓");
+  const mark = result === "approved" ? "acc" : "rej";
+  const ref = doc(db, "submissions", sub.id), round = (sub.round || 0) + 1, start = sub.round || 0;
+  try {
+    await runTransaction(db, async tx => {
+      const cur = await tx.get(ref);
+      if (!cur.exists()) throw new Error("gone");
+      const c = cur.data();
+      if (c.status === "approved") throw new Error("approved");
+      if ((c.round || 0) !== start) throw new Error("moved");
+      tx.update(ref, { status: result, round, lastReviewerName: name, lastReviewedAt: serverTimestamp() });
+      tx.set(doc(collection(db, "submissions", sub.id, "notes")), { kind: "round", round, result, checks: chk, mark, by: me.uid, byName: name, ts: serverTimestamp() });
+      list.forEach(n => {
+        const ids = (n.imgs || []).map(m => {
+          const ar = doc(collection(db, "submissions", sub.id, "attachments"));
+          tx.set(ar, { data: m.full, by: me.uid, byName: name, round, ts: serverTimestamp() });
+          return ar.id;
+        });
+        tx.set(doc(collection(db, "submissions", sub.id, "notes")),
+          Object.assign({ kind: "note", round, tc: n.tc, cats: n.cats, text: n.text, done: false, by: me.uid, byName: name, ts: serverTimestamp() },
+            ids.length ? { imgs: ids, thumbs: n.imgs.map(m => m.thumb) } : {}));
+      });
+    });
+    toast(result === "approved" ? "✅ اتسجّلت صالحة للإذاعة" : "💾 اتحفظت الملاحظات وراحت للمنتج");
+    setTimeout(leaveOpen, 900);
+  } catch (err) {
+    bs.forEach(b => b.disabled = false);
+    alert(err.message === "approved" ? "الحلقة دي اتعمل لها «صالحة للإذاعة» قبل كده."
+      : err.message === "moved" ? "مشاهد تاني راجع الحلقة دي قبلك. افتحها تاني وشوف مراجعته."
+      : err.code === "permission-denied" ? "مفيش صلاحية: اتأكد إن حسابك دوره «مشاهد (مكتبة)»" + (total ? " (ولو معاك صور: لازم قواعد الصور تكون اتنشرت في Firebase)." : ".")
+      : "مقدرتش أحفظ (" + (err.code || err.message) + "). اتأكد من النت.");
+  }
+}
+
+/* ---------- modes ---------- */
+function applyMode() {
+  document.body.classList.toggle("libmode", libMode);
+  setTitleFor(libMode);
+  document.querySelectorAll("[data-k]").forEach(el => { el.disabled = libMode; });
+  ["btnSavePdf", "btnSubmit"].forEach(i => { const x = document.getElementById(i); if (x) x.style.display = libMode ? "none" : ""; });
+  btn.hidden = false; setBtn(0);
+  const home = libMode && !openId;
+  document.body.classList.toggle("libhome", home);
+  if (home) { ov.hidden = false; renderList(); }
+}
+
+/* ---------- auth ---------- */
+onAuthStateChanged(auth, u => {
+  if (stopList) { stopList(); stopList = null; }
+  if (stopRole) { stopRole(); stopRole = null; }
+  watchLocks(false);
+  rows = []; ov.hidden = true; libMode = false; me = null; document.body.classList.remove("libmode"); setTitleFor(false); document.body.classList.remove("libhome"); bell.hidden = true; panel.hidden = true; document.title = baseTitle;
+  btn.hidden = true; setBtn(0);
+  if (!u) { if (stopSub) { stopSub(); stopSub = null; } if (stopNotes) { stopNotes(); stopNotes = null; } bar.hidden = true; return; }
+  if (u.email === ADMIN) return;                  // the admin has his own dashboard
+  stopRole = onSnapshot(doc(db, "allowed", u.uid), s => {
+    const a = s.data() || {};
+    if (a.role === "shoot") { location.replace("shoot.html"); return; }   // shooting producers have their own page
+    // the senior roles work from the top bar's pages, not from the form
+    if (a.role === "sproducer") { location.replace("dashboard.html"); return; }
+    if (a.role === "sscreener") { location.replace("dashboard.html?p=review"); return; }
+    const lib = a.role === "library" && a.mustChange !== true;
+    const name = (a.displayName || u.email.split("@")[0]).trim();
+    viewerList = Array.isArray(a.viewers) ? a.viewers : [];
+    if (!viewerList.length) vname = name;            // a personal library account signs with its own name
+    me = { uid: u.uid, name }; nfFirst = true; nfPrev = new Set(); nfLoad(); bell.hidden = false;
+    if (lib === libMode && stopList) return;
+    libMode = lib; applyMode(); watchLocks(libMode);
+    if (stopList) { stopList(); stopList = null; }
+    firstLoad = true;
+    if (libMode) {
+      // a library account starts from an empty, locked form (clear leftovers once per tab)
+      if (!sessionStorage.getItem("prg2_libclean")) { sessionStorage.setItem("prg2_libclean", "1"); lsSet(LS_DRAFT, ""); lsSet(LS_OPEN, ""); location.reload(); return; }
+      stopList = onSnapshot(query(collection(db, "submissions"), where("status", "in", ["submitted", "fixed", "changes", "approved"])), snap => {
+        const before = new Set(rows.filter(isWait).map(r => r.id + ":" + r.status));
+        rows = snap.docs.map(d => { const x = d.data(); return { id: d.id, ...x, date: x.ts?.toDate?.() || null, last: x.lastPrintedAt?.toDate?.() || null }; });
+        const fresh = rows.filter(r => isWait(r) && !before.has(r.id + ":" + r.status));
+        if (!firstLoad && fresh.length) toast("🔔 حلقة منتظرة المشاهدة: " + fresh.map(r => r.code).join("، "));
+        firstLoad = false;
+        setBtn(rows.filter(isWait).length); renderList(); notifRefresh();
+      }, () => {});
+    } else {
+      stopList = onSnapshot(query(collection(db, "submissions"), where("uid", "==", u.uid)), snap => {
+        rows = snap.docs.map(d => { const x = d.data(); return { id: d.id, ...x, date: x.ts && x.ts.toDate ? x.ts.toDate() : null }; })
+          .sort((a, b) => (b.date || 0) - (a.date || 0));
+        setBtn(rows.filter(r => r.status === "changes").length);   /* red number = deliveries waiting for his fixes */ if (firstLoad) { firstLoad = false; if (!openId) { const cd = (document.querySelector('[data-k="desc1"]') || {}).value; const tm = ((document.querySelector('[data-k="term"]') || {}).value || "التيرم الأول"); if (cd && rows.some(r => r.code === cd && (r.term || "التيرم الأول") === tm)) document.getElementById("yesNew")?.click(); } }
+        renderList(); notifRefresh();
+      }, () => {});
+    }
+    startOpen(u.uid);
+  }, () => {});
+});
+btn.addEventListener("click", () => { renderList(); ov.hidden = false; });
+document.getElementById("mineClose").addEventListener("click", () => { ov.hidden = true; });
+ov.addEventListener("click", e => { if (e.target === ov && !document.body.classList.contains("libhome")) ov.hidden = true; });
+</script>
+<!-- ===== 📅 التصوير: ملخص أيام التصوير في الـ3 استوديوهات وحالة كل حلقة (منتج المونتاج) ===== -->
+<style>
+  .sdov{position:fixed;inset:0;z-index:9500;background:#f3f5f8;direction:rtl;font-family:"Segoe UI",Tahoma,Arial,sans-serif;display:flex;flex-direction:column}
+  .sdov[hidden]{display:none}
+  .sdov header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#1d2733;color:#fff}
+  .sdov header h2{margin:0;font-size:17px;flex:1}
+  .sdov header button{display:inline-flex;align-items:center;gap:7px;border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit;font-size:14px;font-weight:600}
+  .sdov header button .ic{font-size:17px;line-height:1}
+  #sdRebuild,#sdClose{background:#fff;color:#1d2733;border:1.5px solid #fff}
+  #sdRebuild:hover,#sdClose:hover{background:#e9ecf0}
+  .sdbody{overflow:auto;padding:14px 20px;flex:1}
+  .sdf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}
+  .sdf label{display:block;font-size:12px;font-weight:700;margin-bottom:3px}
+  .sdf select,.sdf input{font:inherit;font-size:13px;padding:6px 8px;border:1px solid #9aa4b0;border-radius:6px;background:#fff}
+  .sdsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+  .sdcard{border-radius:12px;padding:12px 14px;background:var(--sl);color:var(--sm)}
+  .sdcard b{display:block;font-size:16px;color:var(--sd);margin-bottom:6px}
+  .sdnums{display:flex;gap:16px;margin-bottom:8px;font-size:13px}
+  .sdnums strong{font-size:20px;color:var(--sd);margin-left:3px}
+  .sdbar{height:7px;border-radius:4px;background:var(--sb);overflow:hidden}
+  .sdbar i{display:block;height:100%;background:var(--sm)}
+  .sdcard small{display:block;margin-top:5px;font-size:12.5px}
+  .s1{--sl:#E6F1FB;--sb:#B5D4F4;--sm:#185FA5;--sd:#0C447C}
+  .s2{--sl:#E1F5EE;--sb:#9FE1CB;--sm:#0F6E56;--sd:#085041}
+  .s3{--sl:#FAECE7;--sb:#F5C4B3;--sm:#993C1D;--sd:#712B13}
+  .sdday{background:#fff;border:1px solid #e1e4e8;border-right:5px solid var(--sm);margin-bottom:12px}
+  .sdday h3{margin:0;font-size:14px;padding:9px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #e1e4e8}
+  .sdchip{background:var(--sl);color:var(--sd);padding:2px 11px;border-radius:12px;font-size:13px}
+  .sdday h3 small{font-weight:400;color:#4a5562;font-size:13px}
+  .sdday h3 .sdprog{margin-right:auto;font-size:14.5px;font-weight:700;color:var(--sd)}
+  .sdday table{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}
+  .sdday td,.sdday th{border-top:1px solid #eef0f3;padding:7px 12px;text-align:right;overflow:hidden;text-overflow:ellipsis}
+  .sdday th{font-size:14px;font-weight:700;color:#2f3a46;border-top:0;background:#f7f8fa}
+  .sdday td.c{direction:ltr;text-align:right;white-space:nowrap;font-family:Consolas,Menlo,monospace;font-size:12.5px}
+  .sdday td.nt{white-space:normal;color:#4a5562;font-size:12.5px;line-height:1.5}
+  .sdst{display:inline-block;padding:3px 11px;border-radius:12px;font-size:12px;font-weight:700;white-space:nowrap}
+  .sdst.shot{background:#E6F1FB;color:#0C447C}
+  .sdst.done{background:#EAF3DE;color:#27500A}
+  .sdempty{padding:30px;text-align:center;color:#555}
+  @media print{.sdov{display:none!important}}
+</style>
+<div class="sdov" id="sdov" hidden>
+  <header><h2>📅 التصوير — الـ3 استوديوهات</h2><button type="button" id="sdRebuild" hidden title="يبني حالات التسليم من الأول من كل التسليمات"><span class="ic">🔄</span><span class="tx">تحديث حالات التسليم</span></button><button type="button" id="sdClose"><span class="ic">✕</span>إغلاق</button></header>
+  <div class="sdbody">
+    <div class="sdf">
+      <div><label>التيرم</label><select id="sdTerm"><option>التيرم الأول</option><option>التيرم الثاني</option><option>الصيف</option></select></div>
+      <div><label>الاستوديو</label><select id="sdStudio"><option value="">الكل</option><option value="1">استوديو 1</option><option value="2">استوديو 2</option><option value="3">استوديو 3</option></select></div>
+      <div><label>الحالة</label><select id="sdState"><option value="">الكل</option><option value="shot">تم التصوير</option><option value="done">تم التسليم</option></select></div>
+      <div><label>بحث</label><input id="sdQ" placeholder="كود / مقدم / منتج / برنامج"></div>
+    </div>
+    <div class="sdsum" id="sdSum"></div>
+    <div id="sdDays"></div>
+  </div>
+</div>
+<script type="module">
+import { getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, onSnapshot, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
+
+const app = getApp(), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const T1 = "التيرم الأول";
+const termOf = s => String((s && s.term) || T1).replace(/^الترم/, "التيرم");
+const termKey = t => t === "التيرم الثاني" ? "T2" : t === "الصيف" ? "S" : "T1";
+const delKey = (code, term) => encodeURIComponent(String(code)) + "~" + termKey(term);
+const pad = n => String(n).padStart(2, "0");
+const dmy = d => d ? d.split("-").reverse().join("/") : "—";
+const dayName = d => { try { return d ? new Date(d + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long" }) : ""; } catch (e) { return ""; } };
+// "الصف الثالث الإعدادي" → "3 إعدادي", so a program fits on one line
+const ORD = { "الأول": 1, "الثاني": 2, "الثالث": 3, "الرابع": 4, "الخامس": 5, "السادس": 6 };
+const shortGrade = g => { const m = String(g || "").match(/^الصف (\S+) (الابتدائي|الإعدادي)$/); return m && ORD[m[1]] ? ORD[m[1]] + " " + m[2].replace(/^ال/, "") : (g || ""); };
+const progLine = e => [e.ptype, shortGrade(e.grade), e.subject].filter(Boolean).join(" · ");
+
+/* toolbar button, for montage producers and the admin (not the library) */
+const btn = document.createElement("button");
+btn.className = "btn"; btn.type = "button"; btn.id = "btnShoots"; btn.hidden = true; btn.textContent = "📅 التصوير";
+document.querySelector(".toolbar").insertBefore(btn, document.getElementById("btnNew"));
+
+let shoots = [], delivered = {}, stops = [];
+function render() {
+  const term = $("sdTerm").value, st = $("sdStudio").value, want = $("sdState").value, q = $("sdQ").value.trim().toLowerCase();
+  const days = shoots.filter(s => termOf(s) === term && (!st || String(s.studio) === st))
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || a.studio - b.studio || b.day - a.day);
+  const isDone = (s, e) => { const d = delivered[delKey(e.code, termOf(s))]; return !!(d && ((d.live || 0) + (d.dev || 0))); };
+  // summary per studio (whole term, before the search and state filters)
+  $("sdSum").innerHTML = [1, 2, 3].filter(n => !st || String(n) === st).map(n => {
+    const ds = days.filter(s => s.studio === n), eps = ds.flatMap(s => (s.eps || []).map(e => [s, e]));
+    const done = eps.filter(([s, e]) => isDone(s, e)).length, pct = eps.length ? Math.round(done * 100 / eps.length) : 0;
+    return `<div class="sdcard s${n}"><b>استوديو ${n}</b>
+      <div class="sdnums"><span><strong>${ds.length}</strong>${ds.length === 1 ? "يوم" : "أيام"}</span><span><strong>${eps.length}</strong>حلقة</span></div>
+      <div class="sdbar"><i style="width:${pct}%"></i></div><small>${done} اتسلّمت · ${eps.length - done} لسه</small></div>`;
+  }).join("");
+  const html = days.map(s => {
+    const eps = (s.eps || []).filter(e => {
+      const done = isDone(s, e);
+      if (want === "done" && !done) return false;
+      if (want === "shot" && done) return false;
+      return !q || [e.code, e.presenter, e.producer, e.notes, e.ptype, e.grade, e.subject].some(x => String(x || "").toLowerCase().includes(q));
+    });
+    if (!eps.length) return "";
+    const all = s.eps || [], nDone = all.filter(e => isDone(s, e)).length;
+    return `<div class="sdday s${s.studio}"><h3><span class="sdchip">استوديو ${s.studio}</span>Day${pad(s.day)} <small>${dayName(s.date)} ${dmy(s.date)}</small>
+      <small class="sdprog">${nDone === all.length ? all.length + " من " + all.length + " اتسلّمت ✓" : nDone + " من " + all.length + " اتسلّمت"}</small></h3>
+      <table><tr><th style="width:23%">الكود</th><th style="width:24%">الفئة</th><th style="width:12%">المقدم</th><th style="width:12%">منتج التصوير</th><th style="width:17%">الملاحظات</th><th>الحالة</th></tr>`
+      + eps.map(e => `<tr><td class="c" title="${esc(e.code)}">${esc(e.code)}</td><td title="${esc([e.ptype, e.grade, e.subject].filter(Boolean).join(" – "))}">${esc(progLine(e))}</td><td>${esc(e.presenter || "")}</td><td>${esc(e.producer || "")}</td><td class="nt" title="${esc(e.notes || "")}">${esc(e.notes || "—")}</td>`
+        + `<td>${isDone(s, e) ? '<span class="sdst done">تم التسليم ✓</span>' : '<span class="sdst shot">تم التصوير</span>'}</td></tr>`).join("")
+      + `</table></div>`;
+  }).join("");
+  $("sdDays").innerHTML = html || '<div class="sdempty">مفيش أيام تصوير متسجّلة بالاختيارات دي.</div>';
+}
+["sdTerm", "sdStudio", "sdState"].forEach(id => $(id).addEventListener("change", render));
+$("sdQ").addEventListener("input", render);
+
+function stopAll() { stops.forEach(f => f()); stops = []; }
+function openShoots() {
+  $("sdTerm").value = T1;                     // always opens on the first term
+  $("sdov").hidden = false; if (!shootsReady) $("sdDays").innerHTML = '<div class="sdempty">جاري التحميل…</div>'; else render();
+  stopAll();
+  stops.push(onSnapshot(collection(db, "delivered"), snap => { delivered = {}; snap.docs.forEach(d => delivered[d.id] = d.data()); render(); }, () => {}));
+}
+btn.onclick = openShoots;
+window.prgOpenShoots = openShoots;
+$("sdClose").onclick = () => { $("sdov").hidden = true; stopAll(); };
+
+/* the shooting days are followed all the time (not only while the dashboard is open):
+   a new day, or new episodes added to a day, goes to the bell 🔔 (last 2 weeks) */
+let shootsReady = false, stopShoots = null;
+const tsMs = x => x && x.toMillis ? x.toMillis() : (typeof x === "number" ? x : 0);
+function shootEvents() {
+  const out = [], since = Date.now() - 14 * 864e5;
+  shoots.forEach(s => {
+    const id = "S" + s.studio + "_D" + pad(s.day), where = "استوديو " + s.studio + " · Day" + pad(s.day) + " · " + dmy(s.date);
+    (s.log || []).forEach((l, i) => {
+      const at = tsMs(l.at); if (!at || at < since) return;
+      let text = "";
+      if (i === 0 && /^أنشأ/.test(l.what || "")) text = "يوم تصوير جديد (" + ((l.what.match(/\d+/) || [""])[0] || (s.eps || []).length) + " حلقات)";
+      else { const n = (l.changes || []).filter(c => /^➕/.test(c)).length; if (n) text = n === 1 ? "اتضافت حلقة جديدة في يوم تصوير" : "اتضافت " + n + " حلقات جديدة في يوم تصوير"; }
+      if (text) out.push({ r: { id: "", code: where, channel: l.by || "" }, at: new Date(at), text, k: "sh", key: id + ":sh:" + at, shoot: true });
+    });
+  });
+  return out;
+}
+function watchShoots(on) {
+  if (stopShoots) { stopShoots(); stopShoots = null; }
+  shoots = []; shootsReady = false; window.prgShootEv = [];
+  if (!on) return;
+  stopShoots = onSnapshot(collection(db, "shoots"), snap => {
+    shoots = snap.docs.map(d => d.data());
+    const first = !shootsReady; shootsReady = true;
+    window.prgShootEv = shootEvents();
+    window.dispatchEvent(new CustomEvent("prg-shoots", { detail: { first } }));
+    if (!$("sdov").hidden) render();
+  }, err => { if (!$("sdov").hidden) $("sdDays").innerHTML = '<div class="sdempty">معرفتش أجيب أيام التصوير (' + esc(err.code || err.message) + ').</div>'; });
+}
+
+/* admin: build the delivered list again from every delivery (needed once, the first time) */
+$("sdRebuild").onclick = async () => {
+  const b = $("sdRebuild"), tx = b.querySelector(".tx"); b.disabled = true; tx.textContent = "جاري التحديث…";
+  const before = Object.keys(delivered).length;
+  try { const r = await httpsCallable(getFunctions(app, "europe-west1"), "rebuildDelivered")(); const n = Math.max(0, r.data.count - before);
+        tx.textContent = n ? "تم إضافة " + n + (n === 1 ? " حلقة جديدة" : n <= 10 ? " حلقات جديدة" : " حلقة جديدة") : "مفيش حلقات جديدة"; }
+  catch (err) { alert("معرفتش أحدّث: " + (err.code || err.message)); }
+  setTimeout(() => { b.disabled = false; tx.textContent = "تحديث حالات التسليم"; }, 4000);
+};
+
+onAuthStateChanged(auth, async u => {
+  btn.hidden = true; $("sdRebuild").hidden = true;
+  if (!u) { $("sdov").hidden = true; stopAll(); watchShoots(false); return; }
+  const admin = u.email === "admin@prg.local";
+  let role = "producer";
+  if (!admin) { try { const a = await getDoc(doc(db, "allowed", u.uid)); role = (a.exists() && a.data().role) || "producer"; } catch (e) { return; } }
+  // the shoot dashboard is for the montage producer only (the admin follows shooting from 🎬 التصوير)
+  btn.hidden = admin || role !== "producer";
+  $("sdRebuild").hidden = !admin;
+  watchShoots(!admin && role === "producer");
+});
+</script>
+<script type="module" src="adminnav.js"></script>
 </body>
 </html>
