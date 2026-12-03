@@ -5,7 +5,7 @@
 import "./datefmt.js";   // every date box shows day/month/year
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // the phone app (Operation): its background worker shows the push notifications.
 // Live site only: the test site shares the same address, and two workers would mean two notifications.
@@ -165,4 +165,77 @@ onAuthStateChanged(auth, async u => {
   // a new senior account must change its temporary password first (the shooting log asks by itself)
   mustChange = on && role !== A && a.mustChange === true && !location.pathname.endsWith("/shoot.html");
   if (mustChange) { pf.reset(); pm.className = "m"; pm.textContent = "أول دخول: غيّر الباسورد المؤقت"; pw.querySelector(".sec").hidden = true; pw.hidden = false; }
+  // phone notifications: an account with no role saved is a Post Producer (same rule as the rest of the site)
+  pushSetup(u, role === A ? A : (u ? (a.role || "producer") : ""), a.displayName).catch(e => console.warn("push:", e));
 });
+
+/* ---------- phone notifications (the Operation app): «new shooting day» goes to the Post Producers ----------
+   The bar at the bottom asks once; after «فعّل الإشعارات» this phone's notification address is saved in
+   pushTokens/{address}, and the server (function notifyShootDay) sends to every saved Post Producer phone. */
+// the project's PUBLIC Web Push key (Firebase → Project settings → Cloud Messaging → Web Push certificates)
+const VAPID = "BDbcMZMW5VHZrtI--mDgqhKboMAwJ96TxIyYlFx4TR8hfwI3Jb9E7iEs8NRzh3T0y44Npoks3R4pgbGc23Xk-D8";
+const PUSH_ROLES = [A, "producer"];      // Post Producers, and the admin so he can test it
+const PUSH_LIVE = !location.pathname.includes("prg-form-dev") && window.top === window;   // test site: never (it shares this address)
+const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pcss = document.createElement("style");
+pcss.textContent = '.anpush{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9990;max-width:640px;margin:0 auto;' +
+  'background:#1d2733;color:#fff;border-radius:10px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;direction:rtl;' +
+  'font:14px/1.5 "Segoe UI",Tahoma,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)}' +
+  '.anpush[hidden]{display:none}.anpush span{flex:1 1 220px}' +
+  '.anpush button{border:0;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;color:#fff;background:#3a4756}.anpush .go{background:#1d7a3a}';
+document.head.appendChild(pcss);
+const pushBar = document.createElement("div");
+pushBar.className = "anpush"; pushBar.hidden = true;
+document.body.appendChild(pushBar);
+const snooze = days => { try { localStorage.setItem("prg2_push_later", String(Date.now() + days * 864e5)); } catch (e) {} };
+const snoozed = () => { try { return Date.now() < +(localStorage.getItem("prg2_push_later") || 0); } catch (e) { return false; } };
+
+// this phone's notification address (null where the browser has no web push)
+async function pushToken() {
+  const { getMessaging, getToken, isSupported } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js");
+  if (!(await isSupported())) return null;
+  const reg = await navigator.serviceWorker.register("sw.js");   // already registered: the same worker comes back
+  await navigator.serviceWorker.ready;
+  return getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
+}
+async function pushSave(u, name) {
+  const t = await pushToken();
+  if (!t) return false;
+  await setDoc(doc(db, "pushTokens", t), { uid: u.uid, name: String(name || u.email.split("@")[0]).trim().slice(0, 80),
+                                           at: serverTimestamp(), ua: navigator.userAgent.slice(0, 300) });
+  return true;
+}
+async function pushSetup(u, role, name) {
+  pushBar.hidden = true;
+  if (!u || !PUSH_LIVE || !PUSH_ROLES.includes(role)) return;
+  if (!("serviceWorker" in navigator && "Notification" in window && "PushManager" in window)) {
+    // iPhone / iPad: notifications work only from the app on the home screen
+    if (IOS && !STANDALONE && !snoozed()) bar("📲 علشان توصلك الإشعارات: من Safari دوس زرار المشاركة ← «Add to Home Screen»، وبعد كده افتح من أيقونة Operation.");
+    return;
+  }
+  if (Notification.permission === "granted") { await pushSave(u, name); return; }   // already on: keep this phone's address fresh, silently
+  if (Notification.permission === "denied" || snoozed()) return;
+  bar("🔔 فعّل الإشعارات علشان يوصلك إشعار أول ما يوم تصوير جديد يتضاف.", "فعّل الإشعارات", async go => {
+    const p = await Notification.requestPermission();      // first thing on the tap: iPhone asks only from a tap
+    if (p !== "granted") { say("الإشعارات اتقفلت. تقدر تفتحها بعدين من إعدادات الموبايل للتطبيق ده."); go.remove(); return; }
+    if (!(await pushSave(u, name))) throw new Error("المتصفح ده مش بيدعم الإشعارات");
+    pushBar.innerHTML = "<span>✓ الإشعارات اتفعّلت على الجهاز ده.</span>";
+    setTimeout(() => { pushBar.hidden = true; }, 2500);
+  });
+}
+const say = t => { const s = pushBar.querySelector("span"); if (s) s.textContent = t; };
+function bar(text, btn, act) {
+  pushBar.innerHTML = "<span></span>" + (btn ? '<button type="button" class="go"></button>' : "") + '<button type="button" class="no">مش دلوقتي</button>';
+  say(text);
+  pushBar.hidden = false;
+  pushBar.querySelector(".no").onclick = () => { snooze(7); pushBar.hidden = true; };   // asks again after a week
+  const go = pushBar.querySelector(".go");
+  if (!go) return;
+  go.textContent = btn;
+  go.onclick = async () => {
+    go.disabled = true; go.textContent = "⏳ لحظة…";
+    try { await act(go); }
+    catch (e) { console.warn("push:", e); say("معرفتش أفعّل الإشعارات (" + (e.code || e.message) + "). جرّب تاني بعد شوية."); go.disabled = false; go.textContent = "جرّب تاني"; }
+  };
+}
