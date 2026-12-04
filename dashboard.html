@@ -130,7 +130,7 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
     <section class="card">
       <div class="bar" id="title"></div>
       <div class="scroll"><table>
-        <thead><tr><th>الكود</th><th>التصوير</th><th>القناة</th><th>المقدم</th><th>المخرج</th><th>منتج التصوير</th><th>التسليم</th><th>المشاهد</th><th>الحالة</th><th>من التصوير</th></tr></thead>
+        <thead><tr><th>الكود</th><th>التصوير</th><th>القناة</th><th>المقدم</th><th>المخرج</th><th id="ph">منتج التصوير</th><th>التسليم</th><th>المشاهد</th><th>الحالة</th><th>من التصوير</th></tr></thead>
         <tbody id="tb"></tbody>
       </table></div>
     </section>
@@ -242,7 +242,7 @@ function build(sh, sb) {
       const subPres = (sub?.presenter || "").trim(), mismatch = !!(subPres && e.presenter && subPres !== e.presenter.trim());
       rows.push({
         code: e.code, term: termOf(s), retake: !!e.retake, studio: s.studio, day: s.day, date: s.date || "", channel: s.channel || chOf(e.grade),
-        presenter: e.presenter || "", director: e.director || "", producer: e.producer || "", mismatch, subPres,
+        presenter: e.presenter || "", director: e.director || "", producer: e.producer || "", editor: sub?.producer || "", mismatch, subPres,
         delivered: hit ? hit.at : null, viewer: sub?.lastReviewerName || "",
         st, days, late: st === "none" && days >= LATE_DAYS
       });
@@ -253,7 +253,7 @@ function build(sh, sb) {
     const x = d.data(); if (!x.noShoot || !x.code) return;
     const at = x.ts?.toDate?.() || null;
     rows.push({ noshoot: true, code: x.code, term: termOf(x), retake: /_R\d+$/.test(x.code), studio: 0, day: 0, date: ymdOf(at), channel: x.channel || "",
-      presenter: x.presenter || "", director: "", producer: x.producer || "", mismatch: false, subPres: "",
+      presenter: x.presenter || "", director: "", producer: "", editor: x.producer || "", mismatch: false, subPres: "",
       delivered: at, viewer: x.lastReviewerName || "",
       st: x.status === "approved" ? "ok" : x.status === "changes" ? "changes" : "wait", days: 0, late: false });
   });
@@ -266,7 +266,7 @@ function filtered() {
   const tm = $("fTerm").value, st = $("fStudio").value, ch = $("fChannel").value, fr = $("fFrom").value, to = $("fTo").value, q = $("fQ").value.trim().toLowerCase();
   return rows.filter(r => (!tm || r.term === tm) && (!st || (!r.noshoot && String(r.studio) === st)) && (!ch || r.channel === ch)
     && (!fr || r.date >= fr) && (!to || r.date <= to)
-    && (!q || [r.code, r.presenter, r.director, r.producer, r.viewer].join(" ").toLowerCase().includes(q)));
+    && (!q || [r.code, r.presenter, r.director, r.producer, r.editor, r.viewer].join(" ").toLowerCase().includes(q)));
 }
 function render() {
   const base = filtered();
@@ -274,13 +274,17 @@ function render() {
   const count = k => base.filter(r => match(r, k)).length;
   $("cards").innerHTML = CARDS.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === pick ? "on" : ""}" style="background:${CARD_COLORS[k][0]};color:${CARD_COLORS[k][1]}"><span class="n">${count(k)}</span><span class="l">${esc(l)}</span></button>`).join("");
   const list = base.filter(r => match(r, pick));
+  // once an episode is delivered, the one to follow up with is the montage producer, so those lists show him instead
+  const ed = ["wait", "changes", "ok", "noshoot"].includes(pick);
+  $("ph").textContent = ed ? "منتج المونتاج" : "منتج التصوير";
+  $("tb").classList.toggle("ed", ed);
   $("title").textContent = CARDS.find(c => c[0] === pick)[1] + " (" + list.length + ")";
   $("tb").innerHTML = list.length ? list.map(r => `<tr class="${r.late ? "late" : ""}">
     <td>${r.delivered ? `<a class="code" href="admin.html?code=${encodeURIComponent(r.code)}&term=${encodeURIComponent(r.term)}" title="افتح التسليم وسجله في لوحة الأدمن">${esc(r.code)}</a>` : `<span class="code">${esc(r.code)}</span>`}${r.retake ? '<span class="badge">إعادة</span>' : ""}</td>
     <td>${r.noshoot ? "— مش متسجلة في سجل التصوير" : `استوديو ${r.studio} · <span class="code">Day${pad(r.day)}</span> · ${esc(dmy(r.date))}`}<br><small>${esc(r.term)}</small></td>
     <td>${esc(r.channel)}</td>
     <td>${esc(r.presenter)}${r.mismatch ? `<br><span class="mm" title="اسم المقدم في التسليم مختلف عن سجل التصوير">⚠️ في التسليم: ${esc(r.subPres)}</span>` : ""}</td>
-    <td>${esc(r.director) || "—"}</td><td>${esc(r.producer)}</td>
+    <td>${esc(r.director) || "—"}</td><td>${esc(ed ? r.editor : r.producer) || "—"}</td>
     <td>${r.delivered ? esc(dShort(r.delivered)) : "—"}</td><td>${esc(r.viewer) || "—"}</td>
     <td><span class="chip s-${r.st}">${ST[r.st]}</span></td>
     <td class="age ${r.late ? "late" : ""}">${r.noshoot ? "—" : ageText(r.days) + (r.late ? " ⚠️ متأخرة" : "")}</td>
@@ -295,9 +299,9 @@ $("fAll").onclick = () => { $("fFrom").value = ""; $("fTo").value = ""; render()
 /* Excel opens a UTF-8 CSV with a BOM, Arabic included */
 $("csv").onclick = () => {
   const list = filtered().filter(r => r.noshoot ? pick === "noshoot" : pick !== "noshoot" && (pick === "all" || (pick === "late" ? r.late : r.st === pick)));
-  const head = ["الكود", "إعادة", "الاستوديو", "اليوم", "تاريخ التصوير", "التيرم", "القناة", "المقدم", "المقدم في التسليم (لو مختلف)", "المخرج", "منتج التصوير", "تاريخ التسليم", "المشاهد", "الحالة", "أيام من التصوير"];
+  const head = ["الكود", "إعادة", "الاستوديو", "اليوم", "تاريخ التصوير", "التيرم", "القناة", "المقدم", "المقدم في التسليم (لو مختلف)", "المخرج", "منتج التصوير", "منتج المونتاج", "تاريخ التسليم", "المشاهد", "الحالة", "أيام من التصوير"];
   const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const lines = [head.map(q).join(",")].concat(list.map(r => [r.code, r.retake ? "إعادة" : "", r.noshoot ? "مش متسجلة" : "استوديو " + r.studio, r.noshoot ? "" : "Day" + pad(r.day), r.noshoot ? "" : dmy(r.date), r.term, r.channel, r.presenter, r.mismatch ? r.subPres : "", r.director, r.producer,
+  const lines = [head.map(q).join(",")].concat(list.map(r => [r.code, r.retake ? "إعادة" : "", r.noshoot ? "مش متسجلة" : "استوديو " + r.studio, r.noshoot ? "" : "Day" + pad(r.day), r.noshoot ? "" : dmy(r.date), r.term, r.channel, r.presenter, r.mismatch ? r.subPres : "", r.director, r.producer, r.editor,
     r.delivered ? r.delivered.toLocaleDateString("en-GB") : "", r.viewer, ST[r.st] + (r.late ? " (متأخرة)" : ""), r.days].map(q).join(",")));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
@@ -553,6 +557,7 @@ window.addEventListener("prg-role", () => { if (window.PRG_ROLE && !$("tabReport
     #tb td:nth-child(4)::before{content:"المقدم"}
     #tb td:nth-child(5)::before{content:"المخرج"}
     #tb td:nth-child(6)::before{content:"منتج التصوير"}
+    #tb.ed td:nth-child(6)::before{content:"منتج المونتاج"}
     #tb td:nth-child(7)::before{content:"التسليم"}
     #tb td:nth-child(8)::before{content:"المشاهد"}
     #tb td:nth-child(9)::before{content:"الحالة"}

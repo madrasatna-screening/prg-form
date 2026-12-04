@@ -109,6 +109,12 @@ css.textContent =
   ".anav:has(#anavLinks>a:nth-child(3)) .me{margin:0;grid-column:-2}" +
   ".anav:has(#anavLinks>a:nth-child(3)) #anavMe{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}" +
   "@media screen and (max-width:360px){.anav a{font-size:12.5px;white-space:normal!important;text-align:center;line-height:1.25}}" +
+  /* computers and tablets: the bar and its second row stay at the top while the page scrolls, and each page's own button strip
+     sticks right under them. Not on phones (narrow, or turned sideways): there the bar scrolls away to leave room for the page */
+  "@media screen and (min-width:601px) and (min-height:501px){" +
+  ".ahead{position:sticky;top:0;z-index:50}" +
+  "body.has-nav .toolbar{top:var(--anav-h,0px)}" +
+  "html{scroll-padding-top:var(--anav-h,0px)}}" +     // a part the page scrolls to is not hidden under the bar
   "@media print{.anav,.asub{display:none!important}}";
 document.head.appendChild(css);
 
@@ -118,14 +124,19 @@ nav.innerHTML = '<span id="anavLinks" style="display:contents;margin:0"></span>'
   '<span class="me"><button type="button" id="anavMe" dir="ltr">👤 ▾</button>' +
   '<span class="menu" id="anavMenu" hidden><button type="button" id="anavPw">🔑 تغيير الباسورد</button>' +
   '<button type="button" id="anavOut">تسجيل خروج</button></span></span>';
-// right under the orange "test version" strip when there is one, otherwise at the very top
+// right under the orange "test version" strip when there is one, otherwise at the very top,
+// in one box with its second row (below), so the two stay at the top together while the page scrolls
+const head = document.createElement("div");
+head.className = "ahead"; head.append(nav);
 const strip = [...document.body.children].find(el => /b45309/i.test(el.getAttribute("style") || "") || el.classList.contains("devbar"));
-if (strip) strip.after(nav); else document.body.prepend(nav);
+if (strip) strip.after(head); else document.body.prepend(head);
 // second row: the pages inside the open department (only when this user sees more than one of them)
 const sub = document.createElement("nav");
 sub.className = "asub"; sub.hidden = true; sub.setAttribute("aria-label", "صفحات القسم");
 nav.after(sub);
 let subOn = false;
+// the box's height (one or two rows, more on phones; 0 when hidden) tells the page's own strip where to stick
+if ("ResizeObserver" in window) new ResizeObserver(() => document.documentElement.style.setProperty("--anav-h", head.offsetHeight + "px")).observe(head);
 // draw the bar for one role: only the departments and pages that role may open
 function drawFor(role) {
   const groups = GROUPS.map(([t, tabs]) => [t, tabs.filter(x => x[2].includes(role))]).filter(g => g[1].length);
