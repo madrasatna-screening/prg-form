@@ -5,12 +5,29 @@
 import "./datefmt.js";   // every date box shows day/month/year
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-// the phone app (Operation): its background worker shows the push notifications.
-// Live site only: the test site shares the same address, and two workers would mean two notifications.
+// the phone app (Operation): its background worker (sw.js) shows the push notifications and keeps a copy of the
+// app's files on the device, so pages open at once. Live site only: the test site shares the same address,
+// and two workers would mean two notifications.
 if ("serviceWorker" in navigator && !location.pathname.includes("prg-form-dev")) {
   navigator.serviceWorker.register("sw.js").catch(e => console.warn("sw:", e));
+  // the page opened from that copy: when the worker says a newer version has just arrived, reload once to show it,
+  // but only right at the start (first 8 seconds, nothing typed or tapped yet), so no one's work is ever cut
+  const t0 = Date.now(), opStart = location.href; let touched = false;
+  for (const ev of ["pointerdown", "keydown", "input"]) addEventListener(ev, () => { touched = true; }, true);
+  navigator.serviceWorker.addEventListener("message", e => {
+    const d = e.data || {};
+    if (d.type !== "op-newer" || touched || Date.now() - t0 > 8000 || window.top !== window) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) return;   // already typing in a box
+    if (d.path !== location.pathname && !/\.js$/.test(d.path)) return;   // another page changed: it shows when it is opened
+    const k = "op_reload_" + d.path, last = +sessionStorage.getItem(k) || 0;
+    if (Date.now() - last < 60000) return;                               // at most once a minute per file: never a loop
+    sessionStorage.setItem(k, String(Date.now()));
+    if (location.href === opStart) location.reload(); else location.replace(opStart);   // the address it opened with (?shoots=1, ?code=…)
+  });
+  navigator.serviceWorker.startMessages();
+  navigator.serviceWorker.controller?.postMessage({ type: "op-ask" });   // did one arrive while this page was starting?
 }
 
 const ADMIN = "admin@prg.local";
@@ -115,7 +132,16 @@ function drawFor(role) {
   sub.innerHTML = subOn ? cur[1].map(([f, t]) => `<a href="${f}"${pageKey(f) === here ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("") : "";
 }
 
-const auth = getAuth(app), db = getFirestore(app);
+// in the phone app, the pages with big tables (متابعة الحلقات · التسليمات · التصوير) keep their data on the device too:
+// same rule as in those pages; whichever starts first sets it up (shoot.html runs this file first)
+const dbFor = a => {
+  if (window.top === window && /\/(dashboard|admin|shoot)\.html$/.test(location.pathname)
+      && (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true)) {
+    try { return initializeFirestore(a, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch (e) {}
+  }
+  return getFirestore(a);
+};
+const auth = getAuth(app), db = dbFor(app);
 // use the page's own logout when it has one (the shooting log warns about unsaved changes first)
 const menu = nav.querySelector("#anavMenu");
 nav.querySelector("#anavMe").onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; };
