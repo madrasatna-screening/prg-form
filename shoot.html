@@ -259,7 +259,7 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion, runTransaction }
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -272,7 +272,16 @@ const firebaseConfig = {
 };
 const ADMIN = "admin@prg.local";
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app), db = getFirestore(app);
+// in the phone app (opened from the Home Screen) the data is also kept on the device: the tables show at once
+// from that copy, then update live from Firebase. A normal browser tab keeps no copy.
+// (adminnav.js does the same; whichever of the two starts first sets it up, the other gets the same one.)
+const dbFor = a => {
+  if (window.top === window && (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true)) {
+    try { return initializeFirestore(a, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch (e) {}
+  }
+  return getFirestore(a);
+};
+const auth = getAuth(app), db = dbFor(app);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad = n => String(n).padStart(2, "0");
