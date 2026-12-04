@@ -46,11 +46,13 @@ const SITE = "https://madrasatna-screening.github.io/";
 // the bar is grouped by department; a department with more than one page gets a second row of tabs under the bar.
 // each page lists who sees it: A = admin, SP = Senior Producer, SS = Senior Screener
 const A = "admin", SP = "sproducer", SS = "sscreener";
+// «الرقابة» has no emoji of its own, so it is drawn here in the same style: a page with a crossed-out eye
+const CENSOR_ICON = '<svg class="aico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="aico-pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe6ee"/></linearGradient><linearGradient id="aico-hb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb1ff"/><stop offset="1" stop-color="#2b6de0"/></linearGradient><linearGradient id="aico-ln" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3bfcd"/><stop offset="1" stop-color="#8a98a9"/></linearGradient><linearGradient id="aico-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe3ff"/><stop offset="1" stop-color="#9fc4f7"/></linearGradient><radialGradient id="aico-rd" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="#ff8a80"/><stop offset="0.55" stop-color="#ef3b3b"/><stop offset="1" stop-color="#b81e2b"/></radialGradient><mask id="aico-cut"><rect width="64" height="64" fill="#fff"/><circle cx="45" cy="45" r="19" fill="#000"/></mask></defs><g mask="url(#aico-cut)"><rect x="4" y="7.5" width="48" height="44" rx="8" fill="#5b6b7d" opacity=".35" transform="translate(0 1.6)"/><rect x="4" y="7.5" width="48" height="44" rx="8" fill="url(#aico-pg)" stroke="#aab6c4" stroke-width="1.2"/><path d="M12 7.5h32a8 8 0 0 1 8 8v4.5H4v-4.5a8 8 0 0 1 8-8z" fill="url(#aico-hb)"/><circle cx="12" cy="13.8" r="2.4" fill="#ff5f57"/><circle cx="19" cy="13.8" r="2.4" fill="#febc2e"/><circle cx="26" cy="13.8" r="2.4" fill="#28c840"/><rect x="10" y="26" width="22" height="4.2" rx="2.1" fill="url(#aico-ln)"/><rect x="10" y="33.5" width="22" height="4.2" rx="2.1" fill="url(#aico-ln)"/><rect x="10" y="41" width="16" height="4.2" rx="2.1" fill="url(#aico-ln)"/><rect x="36" y="26" width="10" height="16" rx="2.5" fill="url(#aico-bl)"/></g><circle cx="45" cy="46.6" r="16" fill="#5b1218" opacity=".3"/><circle cx="45" cy="45" r="16" fill="url(#aico-rd)" stroke="#fff" stroke-width="2.6"/><ellipse cx="41" cy="38.5" rx="7" ry="3.2" fill="#fff" opacity=".28"/><path d="M34 45.5c3-4.6 6.7-6.9 11-6.9s8 2.3 11 6.9c-3 4.6-6.7 6.9-11 6.9s-8-2.3-11-6.9z" fill="#fff"/><circle cx="45" cy="45.5" r="4" fill="#2b2f36"/><circle cx="46.4" cy="44.2" r="1.2" fill="#fff"/><path d="M35.5 55l19-19" stroke="#c4202d" stroke-width="6" stroke-linecap="round"/><path d="M35.5 55l19-19" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
 const GROUPS = [
   ["📊 متابعة الحلقات", [[SITE + "prg-form/dashboard.html", "حالة الحلقات", [A, SP]]]],
   ["🎬 التصوير", [[SITE + "prg-form/shoot.html", "سجل التصوير", [A, SP]]]],
   ["🎞️ المونتاج", [[SITE + "prg-form/admin.html", "📋 التسليمات", [A, SP]], [SITE + "prg-form/index.html", "📝 الاستمارة", [A]]]],
-  ["👁️ الرقابة", [[SITE + "prg-form/dashboard.html?p=review", "تقرير المشاهدة", [A, SP, SS]]]],
+  [CENSOR_ICON + "الرقابة", [[SITE + "prg-form/dashboard.html?p=review", "تقرير المشاهدة", [A, SP, SS]]]],
   ["⚙️ الإعدادات", [[SITE + "prg-form/admin.html?p=manage", "المستخدمين والقوائم", [A]]]]
 ];
 const NAV_ROLES = [A, SP, SS];
@@ -68,6 +70,7 @@ css.textContent =
   "display:inline-flex;align-items:center}" +
   ".anav a:hover{background:#243140}" +
   ".anav a.on{background:#1f5fbf;color:#fff;font-weight:600}" +
+  ".anav .aico{width:1.3em;height:1.3em;flex:0 0 auto;margin-inline-end:.28em;vertical-align:-.25em}" +   // same size as the emoji beside it
   ".anav[hidden]{display:none!important}" +
   ".asub{display:flex;gap:6px;padding:6px 16px;background:#e8edf3;border-bottom:1px solid #cfd8e3;direction:rtl;font-family:'Segoe UI',Tahoma,Arial,sans-serif}" +
   ".asub a{color:#1d2733;text-decoration:none;font-size:13.5px;padding:6px 14px;border-radius:6px;font-weight:600}" +
