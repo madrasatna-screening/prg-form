@@ -1194,14 +1194,13 @@ document.addEventListener("input", e => { if (e.target.closest && e.target.close
 const LS_ED = "prg2_draft_editor";
 const edBar = document.createElement("div");
 edBar.id = "edbar"; edBar.hidden = true;
-edBar.innerHTML = '<label for="edName">🎞️ اسم المونتير</label><span class="edf"></span><small>بيتسجّل مع التسليم بس: مش بيظهر في الاستمارة ولا بيتطبع، ومش بيظهر للمكتبة.</small>';
+edBar.innerHTML = '<label for="edName">🎞️ اسم المونتير</label><span class="edf"></span>';
 document.getElementById("sheet").before(edBar);
 const edCss = document.createElement("style");
 edCss.textContent = "#edbar{width:210mm;max-width:calc(100% - 16px);box-sizing:border-box;margin:14px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;"
   + "background:#fff8e6;border:1px solid #e0a43a;border-radius:8px;padding:8px 12px;direction:rtl;font-family:'Segoe UI',Tahoma,Arial,sans-serif}"
   + "#edbar[hidden]{display:none}#edbar label{font-weight:700;font-size:14px;color:#3d2c00}"
   + "#edbar select,#edbar input{flex:1 1 200px;max-width:320px;min-width:0;padding:7px 9px;font-size:15px;border:1px solid #9aa4b0;border-radius:6px;background:#fff;font-family:inherit;color:#111}"
-  + "#edbar small{flex-basis:100%;font-size:12px;color:#6b5a2e}"
   + "body.libmode #edbar,body.libhome #edbar{display:none!important}"
   + "body.prodlock #edbar{pointer-events:none;opacity:.75}"          // a delivery opened to read only
   + "@media print{#edbar{display:none!important}}";
