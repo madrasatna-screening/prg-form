@@ -66,8 +66,8 @@
   .ghead span{color:#4a5562;font-size:13px}
   .gwrap{overflow-x:auto}
   .gdays{display:none}
-  .ggrid{display:grid;direction:rtl;padding-bottom:6px}
-  .gh{background:#2f3b4a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.3;border-left:1px solid #46525f}
+  .ggrid{display:grid;direction:ltr;padding-bottom:6px}     /* the week runs from the left, as in the Excel sheet */
+  .gh{background:#2f3b4a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13.5px;line-height:1.3;border-right:1px solid #46525f}
   .gh span{font-size:12px;opacity:.85}
   .gh.today{background:#1f5fbf}
   .gh.corner{font-size:12px;font-weight:700}
@@ -115,7 +115,7 @@
     .wrap{padding:12px 8px}
     .toolbar{padding:8px 10px}
     .gc{font-size:12.5px}
-    .gdays{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-bottom:1px solid #dde1e6;background:#fff}
+    .gdays{display:flex;direction:ltr;gap:6px;overflow-x:auto;padding:8px 10px;border-bottom:1px solid #dde1e6;background:#fff}
     .gdays button{flex:0 0 auto;border:1px solid #cfd3d8;background:#fff;color:#1d2733;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
     .gdays button span{font-weight:400;opacity:.75}
     .gdays button.today{border-color:#1f5fbf}
@@ -246,6 +246,8 @@ const isYmd = s => /^\d{4}-\d\d-\d\d$/.test(s || "");
 const dm = ymd => isYmd(ymd) ? (+ymd.slice(8)) + "/" + (+ymd.slice(5, 7)) : String(ymd || "");
 const dayName = ymd => isYmd(ymd) ? DAYS_AR[dayStart(ymd).getDay()] : "";
 const hm = m => pad(Math.floor(m / 60) % 24) + ":" + pad(m % 60);
+// the map's own day titles are in English as in the channel's Excel sheet, the date day first: «Saturday» · «28 November 2026»
+const enDate = (ymd, o) => isYmd(ymd) ? dayStart(ymd).toLocaleDateString("en-GB", o) : String(ymd || "");
 
 /* ---------------- 1. reading the Excel file (.xlsx is a zip of XML files), with no library ---------------- */
 async function unzipXlsx(buf) {
@@ -484,7 +486,7 @@ function draw(g) {
   const today = ymdOf(new Date());
   if (dayFor !== g.id) { dayFor = g.id; curDay = Math.max(0, g.days.indexOf(today)); }
   const vis = PHONE.matches ? [curDay] : g.days.map((_, i) => i), N = vis.length, colOf = d => vis.indexOf(d) + 1;
-  $("gdays").innerHTML = g.days.map((d, i) => `<button type="button" data-day="${i}" class="${i === curDay ? "on" : ""}${d === today ? " today" : ""}">${esc(dayName(d) || d)} <span>${esc(isYmd(d) ? dm(d) : "")}</span></button>`).join("");
+  $("gdays").innerHTML = g.days.map((d, i) => `<button type="button" data-day="${i}" class="${i === curDay ? "on" : ""}${d === today ? " today" : ""}">${esc(enDate(d, { weekday: "short" }))} <span>${esc(isYmd(d) ? enDate(d, { month: "short", day: "numeric" }) : "")}</span></button>`).join("");
   // the same code twice in one week is almost always a typo in the grid
   const seen = {}; g.cells.forEach(c => { const m = mapCell(c.t, g.channel); if (m.ok && !m.re) seen[m.code] = (seen[m.code] || 0) + 1; });
   shown = g.cells.map(c => ({ c, ...cellState(c, g) }));
@@ -497,7 +499,7 @@ function draw(g) {
   const starts = [...new Set(g.cells.filter(c => vis.includes(c.d)).map(c => c.s))].sort((a, b) => a - b);
   const rowOf = m => 2 + starts.indexOf(m);
   const h = [];
-  vis.forEach(i => { const d = g.days[i]; h.push(`<div class="gh${d === today ? " today" : ""}" style="grid-column:${colOf(i)};grid-row:1"><b>${esc(dayName(d) || d)}</b><span>${esc(isYmd(d) ? dm(d) : "")}</span></div>`); });
+  vis.forEach(i => { const d = g.days[i]; h.push(`<div class="gh${d === today ? " today" : ""}" style="grid-column:${colOf(i)};grid-row:1"><b>${esc(enDate(d, { weekday: "long" }))}</b><span>${esc(isYmd(d) ? enDate(d, { month: "long", day: "numeric", year: "numeric" }) : "")}</span></div>`); });
   shown.forEach((x, i) => {
     if (!vis.includes(x.c.d)) return;
     if (filt.size && !filt.has(x.st)) return;              // filtered out: its place stays empty, the map keeps its shape
