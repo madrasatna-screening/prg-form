@@ -50,10 +50,17 @@
   .chs button{border:1px solid #cfd3d8;background:#fff;color:#1d2733;border-radius:8px;padding:7px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
   .chs button.on{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
   .msg{font-size:13px;color:#4a5562}
-  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.08);font-size:13px}
-  .lg{display:inline-flex;align-items:center;gap:6px}
+  .legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.08);font-size:13px}
+  .lg{position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer;user-select:none}
+  .lg:hover{background:#f1f3f5}
+  .lg:has(input:checked){background:#eef4ff;border-color:#9dbcf0}
   .lg b{font-family:Consolas,Menlo,monospace}
-  .sw{display:inline-block;width:18px;height:14px;border-radius:3px;border:1px solid #9aa4b0}
+  .lg input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+  .sw{position:relative;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;border:1.5px solid #8a949e}
+  .lg input:checked+.sw::after{content:"✓";font:900 14px/1 "Segoe UI",Arial,sans-serif;color:#1d2733}
+  .lg input:checked+.sw.s-fixed::after,.lg input:checked+.sw.s-changes::after{color:#fff}
+  .lg input:focus-visible+.sw{outline:2px solid #1f5fbf;outline-offset:2px}
+  .lgall{border:0;background:none;color:#1f5fbf;font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:4px 8px}
   .gcard{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:hidden}
   .ghead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between;padding:10px 14px;background:#f4f5f6;border-bottom:1px solid #dde1e6;font-size:14px}
   .ghead span{color:#4a5562;font-size:13px}
@@ -447,6 +454,8 @@ function cellState(cell, grid) {
 
 /* ---------------- 4. the page ---------------- */
 let curCh = lsGet(LS_CH), curId = "", isAdmin = false, shown = [], curDay = -1, dayFor = "";
+// the colour boxes over the map are also a filter: tick some, and the map keeps only those squares (in their places)
+const filt = new Set();
 // phones show one day at a time (the whole week is too narrow to read there)
 const PHONE = matchMedia("(max-width:600px)");
 PHONE.addEventListener?.("change", () => paint());
@@ -480,8 +489,9 @@ function draw(g) {
   const seen = {}; g.cells.forEach(c => { const m = mapCell(c.t, g.channel); if (m.ok && !m.re) seen[m.code] = (seen[m.code] || 0) + 1; });
   shown = g.cells.map(c => ({ c, ...cellState(c, g) }));
   const count = {}; shown.forEach(x => { count[x.st] = (count[x.st] || 0) + 1; });
-  $("legend").innerHTML = ST_ORDER.filter(k => count[k] || !["amb", "bad"].includes(k))
-    .map(k => `<span class="lg"><i class="sw s-${k}"></i>${esc(ST[k])} <b>${count[k] || 0}</b></span>`).join("");
+  $("legend").innerHTML = ST_ORDER.filter(k => count[k] || filt.has(k) || !["amb", "bad"].includes(k))
+    .map(k => `<label class="lg"><input type="checkbox" data-st="${k}"${filt.has(k) ? " checked" : ""}><i class="sw s-${k}"></i>${esc(ST[k])} <b>${count[k] || 0}</b></label>`).join("")
+    + (filt.size ? `<button type="button" class="lgall" id="lgAll">✕ اعرض الكل</button>` : "");
   $("ghead").innerHTML = `<b dir="auto">${esc(g.header || g.channel)}</b><span dir="auto">${esc(g.title || "")}</span>`;
   // every square the same size: one row for each start time (no time column, however long the program is)
   const starts = [...new Set(g.cells.filter(c => vis.includes(c.d)).map(c => c.s))].sort((a, b) => a - b);
@@ -490,6 +500,7 @@ function draw(g) {
   vis.forEach(i => { const d = g.days[i]; h.push(`<div class="gh${d === today ? " today" : ""}" style="grid-column:${colOf(i)};grid-row:1"><b>${esc(dayName(d) || d)}</b><span>${esc(isYmd(d) ? dm(d) : "")}</span></div>`); });
   shown.forEach((x, i) => {
     if (!vis.includes(x.c.d)) return;
+    if (filt.size && !filt.has(x.st)) return;              // filtered out: its place stays empty, the map keeps its shape
     const c = x.c, lines = c.t.split(/\n+/).map(s => s.trim()).filter(Boolean);
     const top = lines[0] || "", num = (/^\(\s*\d+\s*\)/.exec(top) || [""])[0];
     const main = [top.slice(num.length).trim()].concat(lines.slice(1)).filter(Boolean);
@@ -510,6 +521,8 @@ function draw(g) {
 }
 $("chs").addEventListener("click", e => { const b = e.target.closest("[data-ch]"); if (!b) return; curCh = b.dataset.ch; lsSet(LS_CH, curCh); curId = ""; paint(); });
 $("wk").onchange = () => { curId = $("wk").value; paint(); };
+$("legend").addEventListener("change", e => { const i = e.target.closest("input[data-st]"); if (!i) return; if (i.checked) filt.add(i.dataset.st); else filt.delete(i.dataset.st); paint(); });
+$("legend").addEventListener("click", e => { if (e.target.closest("#lgAll")) { filt.clear(); paint(); } });
 $("gdays").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (!b) return; curDay = +b.dataset.day; paint(); });
 
 /* one square: its code and where the episode stands */
