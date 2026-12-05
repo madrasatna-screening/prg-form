@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the site installs as the «Operation» app on phones (icons + manifest; sw.js is registered in adminnav.js) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- the phone app's opening screen on iPhone (one picture per screen size, in splash/): the logo on the page colour -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1320x2868.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1206x2622.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1260x2736.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1290x2796.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1179x2556.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1284x2778.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1170x2532.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1125x2436.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1242x2688.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/828x1792.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1242x2208.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/640x1136.png">
+<meta name="theme-color" content="#1d2733">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Operation">
+<!-- open the connections to Firebase while the page is still loading (faster start on phones) -->
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<title>الخريطة</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,"Noto Sans Arabic",sans-serif;background:#e6e8eb;color:#111}
+  .devbar{background:#b45309;color:#fff;text-align:center;font:600 13px "Segoe UI",Tahoma,Arial,sans-serif;padding:5px}
+  .toolbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:#1d2733;color:#fff}
+  .toolbar h1{font-size:17px;margin:0 0 0 auto;font-weight:600}
+  .btn{border:0;border-radius:6px;padding:9px 14px;min-height:40px;font:inherit;font-size:14px;cursor:pointer;background:#3a4756;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+  .btn.p{background:#1f5fbf}
+  .btn.sm{min-height:34px;padding:6px 12px;font-size:13px;background:#eef0f2;color:#8f1f17;border:1px solid #d6dbe0}
+  .wrap{max-width:1500px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:12px}
+  .filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  .filters label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+  input,select{font:inherit;font-size:14px;border:1px solid #9aa4b0;border-radius:4px;padding:6px 8px;background:#fff;min-height:36px;min-width:0}
+  #wk{max-width:min(380px,70vw)}
+  .chs{display:flex;gap:6px;flex-wrap:wrap}
+  .chs button{border:1px solid #cfd3d8;background:#fff;color:#1d2733;border-radius:8px;padding:7px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .chs button.on{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
+  .msg{font-size:13px;color:#4a5562}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.08);font-size:13px}
+  .lg{display:inline-flex;align-items:center;gap:6px}
+  .lg b{font-family:Consolas,Menlo,monospace}
+  .sw{display:inline-block;width:18px;height:14px;border-radius:3px;border:1px solid #9aa4b0}
+  .gcard{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:hidden}
+  .ghead{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between;padding:10px 14px;background:#f4f5f6;border-bottom:1px solid #dde1e6;font-size:14px}
+  .ghead span{color:#4a5562;font-size:13px}
+  .gwrap{overflow-x:auto}
+  .gdays{display:none}
+  .ggrid{display:grid;direction:rtl;padding-bottom:6px}
+  .gh{background:#2f3b4a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.3;border-left:1px solid #46525f}
+  .gh span{font-size:12px;opacity:.85}
+  .gh.today{background:#1f5fbf}
+  .gh.corner{font-size:12px;font-weight:700}
+  .gt{font:600 12px Consolas,Menlo,monospace;color:#3a4552;padding:3px 4px 0;text-align:center;border-top:1px solid #d7dce2;background:#f7f8f9;direction:ltr}
+  .gline{border-top:1px solid #eceff2;pointer-events:none}
+  .gc{position:relative;z-index:1;margin:2px 3px;min-height:0;border:1px solid #b9c0c8;border-radius:6px;padding:2px 5px;font:inherit;font-size:12px;line-height:1.25;color:#1d2733;cursor:pointer;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;overflow:hidden}
+  .gc:hover{box-shadow:0 0 0 2px #1f5fbf55}
+  .gc .t{font-weight:700}
+  .gc .n{position:absolute;bottom:1px;left:4px;font:10px Consolas,Menlo,monospace;opacity:.55}
+  .gc .warn{position:absolute;top:1px;left:3px;font-size:11px}
+  /* the colour of a square = where its episode stands */
+  .s-none{background:#fff}
+  .s-shot{background:#d3d7dc;border-color:#a3abb4}
+  .s-sub{background:#ffe48a;border-color:#d4ad2f}
+  .s-fixed{background:#dcc2f4;border-color:#a47ccc}
+  .s-changes{background:#f5a3a3;border-color:#cf5c5c}
+  .s-ok{background:#a9e2b4;border-color:#5aa86b}
+  .s-amb{background:repeating-linear-gradient(135deg,#fff 0 6px,#e4e7eb 6px 12px);border:2px dashed #7a4a00}
+  .s-bad{background:#fff;border:2px dashed #b3261e;color:#8f1f17}
+  .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;border:1px solid #b9c0c8}
+  .code{font-family:Consolas,Menlo,monospace;direction:ltr;unicode-bidi:isolate}
+  .empty{background:#fff;border-radius:10px;padding:26px 18px;text-align:center;color:#3a4552;box-shadow:0 1px 6px rgba(0,0,0,.08);line-height:1.8}
+  .dlg{position:fixed;inset:0;z-index:9900;background:rgba(20,28,38,.6);display:flex;align-items:center;justify-content:center;direction:rtl}
+  .dlg>div{background:#fff;border-radius:12px;width:min(520px,94vw);max-height:88vh;overflow:auto;padding:18px}
+  .dlg h3{margin:0 0 6px;font-size:16px;line-height:1.5}
+  .dlg p{margin:6px 0;font-size:14px;line-height:1.6}
+  .dlg .when{color:#4a5562;font-size:13px}
+  .dlg .note{background:#fff7e0;border-radius:6px;padding:6px 10px;font-size:13px}
+  .dlg ul{margin:4px 0 8px;padding-right:20px;font-size:13px;max-height:180px;overflow:auto}
+  .dlg .fn{font-size:13px;color:#4a5562;word-break:break-all}
+  .kv{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+  .kv th{width:90px;text-align:right;color:#4a5562;font-weight:600;padding:5px 0;vertical-align:top}
+  .kv td{padding:5px 0}
+  .kv+.kv{border-top:1px solid #e3e6ea}
+  .upf{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 10px}
+  .upf label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+  #login{max-width:340px;margin:12vh auto;background:#fff;padding:22px;border-radius:12px}
+  #login input{width:100%;margin-bottom:10px;padding:10px}
+  .err{color:#b00020;font-size:13px;min-height:18px}
+  [hidden]{display:none!important}
+  body.not-admin .admin-only{display:none!important}
+  @media (max-width:600px){
+    .wrap{padding:12px 8px}
+    .toolbar{padding:8px 10px}
+    .gc{font-size:12.5px}
+    .gdays{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-bottom:1px solid #dde1e6;background:#fff}
+    .gdays button{flex:0 0 auto;border:1px solid #cfd3d8;background:#fff;color:#1d2733;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+    .gdays button span{font-weight:400;opacity:.75}
+    .gdays button.today{border-color:#1f5fbf}
+    .gdays button.on{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
+  }
+</style>
+</head>
+<body>
+
+<!-- while the sign-in is being checked: the app's logo in the middle (the same picture the phone app opens with),
+     instead of the login box flashing on every page change -->
+<style>#bootload{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:0;color:transparent}
+:root{--logo:url(data:image/png;base64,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)}
+#bootload::before{content:"";width:140px;aspect-ratio:420/413;background:var(--logo) center/contain no-repeat}
+/* the sign-in box: the same logo on top and just «تسجيل الدخول», the same on every page */
+#login h2::before{content:"";display:block;width:96px;aspect-ratio:420/413;margin:0 auto 12px;background:var(--logo) center/contain no-repeat}
+body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{display:none}</style>
+<div id="bootload">جاري التحميل…</div>
+<div id="login" hidden>
+  <h2 style="margin-top:0;text-align:center">تسجيل الدخول</h2>
+  <form id="lf">
+    <input id="lu" placeholder="اسم المستخدم" dir="ltr" value="admin" autocapitalize="none">
+    <input id="lp" type="password" placeholder="الباسورد" dir="ltr" autocomplete="current-password">
+    <div class="err" id="lm"></div>
+    <button class="btn p" style="width:100%;justify-content:center" type="submit">دخول</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="toolbar">
+    <h1>🗺️ الخريطة – حالة حلقات الأسبوع</h1>
+    <button class="btn p admin-only" id="upBtn" type="button">⬆️ رفع خريطة الأسبوع</button>
+    <input type="file" id="upFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    <button class="btn" id="out" type="button">تسجيل خروج</button>
+  </div>
+
+  <div class="wrap">
+    <div class="filters">
+      <div class="chs" id="chs"></div>
+      <label>الأسبوع <select id="wk"></select></label>
+      <button class="btn admin-only sm" id="delBtn" type="button" hidden>🗑️ امسح الأسبوع ده</button>
+      <span class="msg" id="msg"></span>
+    </div>
+    <div class="legend" id="legend" hidden></div>
+    <div class="gcard" id="gcard" hidden>
+      <div class="ghead" id="ghead"></div>
+      <div class="gdays" id="gdays"></div>
+      <div class="gwrap"><div class="ggrid" id="grid"></div></div>
+    </div>
+    <div class="empty" id="empty" hidden></div>
+  </div>
+</div>
+
+<!-- one square opened: its code and where the episode stands -->
+<div class="dlg" id="cellDlg" hidden><div role="dialog" aria-modal="true" aria-labelledby="cdT">
+  <h3 id="cdT"></h3><div id="cdB"></div>
+  <button class="btn" type="button" id="cdX" style="width:100%;justify-content:center;margin-top:12px">قفل</button>
+</div></div>
+
+<!-- a new week's file: what was read from it, before it is saved -->
+<div class="dlg" id="upDlg" hidden><div role="dialog" aria-modal="true" aria-labelledby="upT">
+  <h3 id="upT">خريطة أسبوع جديدة</h3>
+  <div class="upf">
+    <label>القناة <select id="upCh"></select></label>
+    <label>التيرم <select id="upTerm"></select></label>
+    <label>رقم الأسبوع <input id="upWk" type="number" min="1" max="60" style="width:80px" dir="ltr"></label>
+  </div>
+  <div id="upB"></div>
+  <div class="err" id="upM"></div>
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <button class="btn p" type="button" id="upSave" style="flex:1;justify-content:center">حفظ الخريطة</button>
+    <button class="btn" type="button" id="upX" style="flex:1;justify-content:center">إلغاء</button>
+  </div>
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, query, where, onSnapshot, doc, getDoc, setDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBR-MeJoQ1MAIATbB9rW5ut14VXjixpM_c",
+  authDomain: "prg-screening.firebaseapp.com",
+  projectId: "prg-screening",
+  storageBucket: "prg-screening.firebasestorage.app",
+  messagingSenderId: "927135609781",
+  appId: "1:927135609781:web:c35a1027e813c8734f5ffc"
+};
+const ADMIN = "admin@prg.local";
+const app = initializeApp(firebaseConfig);
+// in the phone app the data is also kept on the device (same as the other admin pages, see dashboard.html)
+const dbFor = a => {
+  if (window.top === window && (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true)) {
+    try { return initializeFirestore(a, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch (e) {}
+  }
+  return getFirestore(a);
+};
+const auth = getAuth(app), db = dbFor(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+/* ======================================================================================
+   الخريطة: the channel's broadcast grid for one week, as the admin uploads it every week
+   (the same Excel file the channel sends), with each episode's square coloured by where
+   the episode stands now:
+     not shot · shot · delivered · fixed after notes · has notes · good for broadcast
+   Each uploaded week is one document in «settings» (kind "grid"): only the admin writes
+   there, and the admin and the Senior Producer read it, so no new database rule is needed.
+   ====================================================================================== */
+const CHANNELS = ["مدرستنا 1", "مدرستنا 2", "مدرستنا 3"];
+const TERMS = ["التيرم الأول", "التيرم الثاني", "الصيف"];
+const TERM1 = TERMS[0], termOf = x => (x && x.term) || TERM1;      // same default as «متابعة الحلقات»
+const LS_CH = "prg2_grid_ch";
+const DAYS_AR = ["الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
+const ST = {
+  none: "لسه ماتصوّرتش", shot: "اتصورت · لسه ماتسلّمتش", sub: "اتسلّمت · منتظرة المشاهدة",
+  fixed: "اتعدّلت · منتظرة مشاهدة تانية", changes: "فيها ملاحظات", ok: "صالحة للإذاعة",
+  amb: "أكتر من حلقة بنفس الرقم", bad: "مربع مش مفهوم"
+};
+const ST_ORDER = ["none", "shot", "sub", "fixed", "changes", "ok", "amb", "bad"];
+
+const ymdOf = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const dayStart = ymd => { const [y, m, d] = String(ymd).split("-").map(Number); return new Date(y, m - 1, d); };
+const isYmd = s => /^\d{4}-\d\d-\d\d$/.test(s || "");
+const dm = ymd => isYmd(ymd) ? (+ymd.slice(8)) + "/" + (+ymd.slice(5, 7)) : String(ymd || "");
+const dayName = ymd => isYmd(ymd) ? DAYS_AR[dayStart(ymd).getDay()] : "";
+const hm = m => pad(Math.floor(m / 60) % 24) + ":" + pad(m % 60);
+
+/* ---------------- 1. reading the Excel file (.xlsx is a zip of XML files), with no library ---------------- */
+async function unzipXlsx(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder();
+  let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;            // the zip's table of contents, at its end
+  if (e < 0) throw new Error("الملف ده مش ملف Excel (.xlsx)");
+  const n = dv.getUint16(e + 10, true), out = {};
+  let p = dv.getUint32(e + 16, true);
+  for (let i = 0; i < n; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("الملف ده باظ أو مش ملف Excel");
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true),
+          nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true),
+          off = dv.getUint32(p + 42, true), name = td.decode(u8.subarray(p + 46, p + 46 + nl));
+    p += 46 + nl + xl + cl;
+    if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(name)) continue;
+    const at = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);   // sizes come from the table above
+    const raw = u8.subarray(at, at + size);
+    let bytes;
+    if (method === 0) bytes = raw;
+    else if (method === 8) bytes = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    else throw new Error("الملف محفوظ بطريقة مش مدعومة، احفظه تاني من Excel");
+    out[name] = td.decode(bytes);
+  }
+  return out;
+}
+const xmlOf = s => new DOMParser().parseFromString(s, "application/xml");
+const tags = (n, t) => [...n.getElementsByTagNameNS("*", t)];
+const colNo = s => [...s].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
+const refOf = s => { const m = /^([A-Z]+)(\d+)$/.exec(s || ""); return m ? { r: +m[2], c: colNo(m[1]) } : null; };
+function readSheet(files) {
+  const ss = files["xl/sharedStrings.xml"]
+    ? tags(xmlOf(files["xl/sharedStrings.xml"]), "si").map(si => tags(si, "t").filter(t => t.parentNode.localName !== "rPh").map(t => t.textContent).join(""))
+    : [];
+  let path = "xl/worksheets/sheet1.xml";                                    // the first sheet of the workbook
+  try {
+    const first = tags(xmlOf(files["xl/workbook.xml"]), "sheet")[0];
+    const rid = first.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || first.getAttribute("r:id");
+    const rel = tags(xmlOf(files["xl/_rels/workbook.xml.rels"]), "Relationship").find(r => r.getAttribute("Id") === rid);
+    if (rel) { const t = rel.getAttribute("Target"); path = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, ""); }
+  } catch (e) {}
+  if (!files[path]) throw new Error("مش لاقي الشيت جوه الملف");
+  const sh = xmlOf(files[path]), cells = new Map();
+  tags(sh, "c").forEach(c => {
+    const at = refOf(c.getAttribute("r")); if (!at) return;
+    const t = c.getAttribute("t"), v = tags(c, "v")[0]?.textContent;
+    let val = null;
+    if (t === "s") val = ss[+v] ?? "";
+    else if (t === "inlineStr") val = tags(c, "t").map(x => x.textContent).join("");
+    else if (t === "str") val = v ?? "";
+    else if (t !== "e" && t !== "b" && v != null && v !== "") val = Number(v);
+    if (val !== null && val !== "") cells.set(at.r + "," + at.c, val);
+  });
+  const merges = tags(sh, "mergeCell").map(m => {
+    const [a, b] = String(m.getAttribute("ref") || "").split(":").map(refOf);
+    return a && b ? { r0: a.r, c0: a.c, r1: b.r, c1: b.c } : null;
+  }).filter(Boolean);
+  return { cells, merges };
+}
+// Excel keeps dates as days since 30/12/1899 and times as a part of a day
+const ymdSerial = v => { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v * 864e5)); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); };
+function minutesOf(v) {
+  if (typeof v === "number" && v >= 0) return Math.round((v % 1) * 1440) % 1440;
+  const m = /^\s*(\d{1,2}):(\d\d)(?::\d\d)?\s*(am|pm|ص|م)?\s*$/i.exec(String(v ?? ""));
+  if (!m) return null;
+  let h = +m[1]; const ap = (m[3] || "").toLowerCase();
+  if ((ap === "pm" || ap === "م") && h < 12) h += 12; if ((ap === "am" || ap === "ص") && h === 12) h = 0;
+  return h * 60 + +m[2];
+}
+// the grid itself: the row that says «DAY» holds the dates, the first column the times, every square below is an episode
+function gridOf({ cells, merges }, fileName) {
+  const get = (r, c) => cells.get(r + "," + c);
+  const rows = [...new Set([...cells.keys()].map(k => +k.split(",")[0]))].sort((a, b) => a - b);
+  let hr = rows.find(r => /^\s*day\s*$/i.test(String(get(r, 1) ?? "")) || /^\s*اليوم\s*$/.test(String(get(r, 1) ?? "")));
+  if (!hr) hr = rows.find(r => { let n = 0; for (let c = 2; c <= 15; c++) { const v = get(r, c); if (typeof v === "number" && v > 30000 && v < 80000) n++; } return n >= 3; });
+  if (!hr) throw new Error("مش لاقي صف الأيام (اللي مكتوب في أوله DAY)");
+  const cols = [];
+  for (let c = 2; c <= 60; c++) { const v = get(hr, c); if (v === undefined) { if (cols.length) break; continue; } cols.push(c); }
+  if (!cols.length) throw new Error("مش لاقي الأيام في صف DAY");
+  const days = cols.map(c => { const v = get(hr, c); return typeof v === "number" && v > 30000 ? ymdSerial(v) : String(v).trim(); });
+  const tAt = new Map();
+  rows.filter(r => r > hr).forEach(r => { const m = minutesOf(get(r, 1)); if (m != null) tAt.set(r, m); });
+  const tr = [...tAt.keys()].sort((a, b) => a - b);
+  if (!tr.length) throw new Error("مش لاقي المواعيد في العمود الأول");
+  // minutes go on past midnight instead of starting again from 0
+  let prev = -1, add = 0;
+  tr.forEach(r => { let m = tAt.get(r) + add; if (m < prev) { add += 1440; m += 1440; } tAt.set(r, m); prev = m; });
+  const diffs = {}; tr.slice(1).forEach((r, i) => { const d = tAt.get(r) - tAt.get(tr[i]); if (d > 0) diffs[d] = (diffs[d] || 0) + 1; });
+  const step = +(Object.entries(diffs).sort((a, b) => b[1] - a[1])[0] || [5])[0] || 5;
+  const endOf = r1 => tAt.has(r1 + 1) ? tAt.get(r1 + 1) : (tAt.get(r1) ?? tAt.get(tr[tr.length - 1])) + step;
+  const out = [];
+  cols.forEach((c, d) => tr.forEach(r => {
+    const v = get(r, c); if (v === undefined || typeof v !== "string" || !v.trim()) return;
+    const mg = merges.find(m => m.c0 <= c && c <= m.c1 && m.r0 <= r && r <= m.r1);
+    if (mg && mg.r0 !== r) return;
+    out.push({ d, s: tAt.get(r), e: endOf(mg ? mg.r1 : r), t: v.trim() });
+  }));
+  const top = rows.filter(r => r < hr).flatMap(r => { const a = []; for (let c = 1; c <= 60; c++) { const v = get(r, c); if (typeof v === "string" && v.trim()) a.push(v.trim()); } return a; });
+  const all = top.join(" ") + " " + (fileName || "");
+  const chM = /madras[ae]tna\s*(\d)/i.exec(all) || /\bM(\d)[\s_-]*GRID/i.exec(all);
+  const term = /(1st|first)[\s_-]*term/i.test(all) ? TERMS[0] : /(2nd|second)[\s_-]*term/i.test(all) ? TERMS[1] : /summer|صيف/i.test(all) ? TERMS[2] : "";
+  const wk = /\bW(?:EE)?K[\s_.-]*(\d{1,2})\b/i.exec(all);
+  return {
+    channel: chM ? "مدرستنا " + chM[1] : "", term, week: wk ? +wk[1] : 0,
+    title: top.find(s => /grid|wk/i.test(s)) || top[1] || "", header: (top[0] || "").replace(/\s+/g, " "),
+    days, step, from: tAt.get(tr[0]), to: Math.max(...out.map(x => x.e), tAt.get(tr[tr.length - 1]) + step), cells: out
+  };
+}
+
+/* ---------------- 2. a square's text → the episode's code in the system ----------------
+   "(361) PREP 1 - ENGLISH ⏎ Eps. 23" → Prep01_English_Eps23 · "…علوم" → Science_AR · "…SCIENCE" → Science_EN
+   "…_نماذج استرشادية" / "…_Model Exams" → …_Nmozg04 · «أذاكر لأولادي إزاي» has no subject in the grid, so it is
+   found by grade + episode number among the Azaker codes in the system */
+// the subject: the specific ones first, so a subject the page doesn't know is shown as «مش مفهوم»
+// instead of landing on another subject's code (e.g. French science must never become Science_AR)
+const FR = /فرنس|french|fran[cç]ais|(^|[^a-z])fr([^a-z]|$)/i, EN = /إنجليزي|انجليزي|english|(^|[^a-z])en([^a-z]|$)/i, AR = /عربي|arabic|(^|[^a-z])ar([^a-z]|$)/i;
+function subjectOf(x) {
+  const lang = (fr, en, ar) => FR.test(x) ? fr : EN.test(x) ? en : AR.test(x) ? ar : "";
+  if (/حاسب|(^|[^a-z])ict([^a-z]|$)|computer/i.test(x)) return lang("ICT_FR", "ICT_EN", "ICT_AR");
+  if (/دين|religion/i.test(x)) return /مسيح|christian/i.test(x) ? "Christian_Religion" : /إسلام|اسلام|islam/i.test(x) ? "Islamic_Religion" : "";
+  if (/تربية فنية|(^|[^a-z])art([^a-z]|$)/i.test(x)) return "Art";
+  if (/علوم|science/i.test(x)) return lang("Science_FR", "Science_EN", "Science_AR") || (/علوم/.test(x) ? "Science_AR" : "Science_EN");
+  if (/رياضيات|math/i.test(x)) return lang("Math_FR", "Math_EN", "Math_AR") || (/رياضيات/.test(x) ? "Math_AR" : "Math_EN");
+  if (/دراسات|social/i.test(x)) return "Social";
+  if (/ألمان|الماني|german|deutsch/i.test(x)) return "German";
+  if (/فرنس|french|fran[cç]ais/i.test(x)) return "French";
+  if (/إنجليزي|انجليزي|english/i.test(x)) return "English";
+  if (/عربي|arabic/i.test(x)) return "Arabic";
+  return "";
+}
+// known mistakes in the channel's grid, by the program number in brackets
+const NUM_FIX = {
+  "مدرستنا 2": { "386": "Prep03" }      // (386) is written «PREP 2 - MATH», but 383–389 are Prep 3 (Prep 2's MATH is 379)
+};
+function mapCell(text, channel) {
+  const t = String(text || "").trim();
+  const num = (/^\(\s*(\d+)\s*\)/.exec(t) || [])[1] || "";
+  const eps = /\bEps?\.?\s*(\d+)/i.exec(t);
+  const g = /\b(prep|prim(?:ary)?|pri|sec)\s*\.?\s*(\d{1,2})\b/i.exec(t);
+  if (!g) return { ok: false, num, why: "مش لاقي الصف (PREP / PRI)" };
+  if (!eps) return { ok: false, num, why: "مش لاقي رقم الحلقة (Eps.)" };
+  const k = g[1].toLowerCase();
+  let grade = (k.startsWith("prep") ? "Prep" : k.startsWith("sec") ? "Sec" : "Pri") + pad(+g[2]);
+  const fix = num && (NUM_FIX[channel] || {})[num];
+  const fixed = fix && fix !== grade ? grade : "";
+  if (fix) grade = fix;
+  const n = pad(+eps[1]);
+  if (/أذاكر|اذاكر|azaker/i.test(t))
+    return { ok: true, num, fixed, code: "Azaker_" + grade + "_…_Eps" + n, re: new RegExp("^Azaker_" + grade + "(?:_.+)?_Eps" + n + "$") };
+  const rest = t.slice(g.index + g[0].length).replace(/\bEps?\.?\s*\d+/i, "");
+  const sj = subjectOf(rest.replace(/_?(نماذج استرشادية|نماذج|model\s*exams?)/gi, " "));
+  if (!sj) return { ok: false, num, why: "مش لاقي المادة" };
+  const daleel = /دليل|daleel/i.test(t), nmozg = /نماذج|model/i.test(t);
+  return { ok: true, num, fixed, code: (daleel ? "Daleel_" : "") + grade + "_" + sj + "_" + (nmozg ? "Nmozg" : "Eps") + n };
+}
+
+/* ---------------- 3. where each episode stands (the same rules as «متابعة الحلقات») ---------------- */
+let SH = null, SB = null, GRIDS = null, IDX = null;
+function index() {
+  if (IDX) return IDX;
+  const shot = new Map(), subs = new Map(), bases = new Map();
+  const push = (m, k, v) => { const a = m.get(k); if (a) a.push(v); else m.set(k, [v]); };
+  const addCode = (code, term) => {
+    const b = code.replace(/_R\d+$/, "");
+    let m = bases.get(term); if (!m) bases.set(term, m = new Map());
+    let s = m.get(b); if (!s) m.set(b, s = new Set()); s.add(code);
+  };
+  SH.docs.forEach(d => { const s = d.data(), t = termOf(s); (s.eps || []).forEach(e => { if (!e.code) return; push(shot, e.code + "|" + t, { date: s.date || "", studio: s.studio, day: s.day }); addCode(e.code, t); }); });
+  SB.docs.forEach(d => { const x = d.data(); if (!x.code) return; const t = termOf(x); push(subs, x.code + "|" + t, x); addCode(x.code, t); });
+  return IDX = { shot, subs, bases };
+}
+const rNo = c => +((/_R(\d+)$/.exec(c) || [0, 0])[1]);
+function stateOfCode(code, term) {
+  const { shot, subs } = index(), sh = shot.get(code + "|" + term) || [], sb = subs.get(code + "|" + term) || [];
+  // a delivery counts for a shoot only if it was sent on or after the shooting day
+  const lastShoot = sh.map(x => x.date).filter(Boolean).sort().pop() || "";
+  const from = lastShoot ? dayStart(lastShoot) : new Date(0);
+  let best = null;
+  sb.forEach(x => {
+    const ts = x.ts?.toDate?.() || null, last = x.lastPrintedAt?.toDate?.() || ts;
+    const at = !sh.length ? (ts || last || new Date(0)) : ts && ts >= from ? ts : last && last >= from ? last : null;
+    if (!at) return;
+    if (!best || (!best.x.status && x.status) || (!!best.x.status === !!x.status && at < best.at)) best = { x, at };
+  });
+  const sub = best && best.x;
+  const st = sub ? ({ approved: "ok", changes: "changes", fixed: "fixed" }[sub.status] || "sub") : sh.length ? "shot" : "none";
+  return { code, st, sub, at: best && best.at, shoots: sh };
+}
+// the newest take of an episode (a retake is shot and delivered as …_R1, …_R2)
+function latest(base, term) {
+  const codes = [...((index().bases.get(term) || new Map()).get(base) || [])];
+  const c = codes.sort((a, b) => rNo(b) - rNo(a))[0] || base;
+  return stateOfCode(c, term);
+}
+function cellState(cell, grid) {
+  const m = mapCell(cell.t, grid.channel);
+  if (!m.ok) return { st: "bad", m };
+  if (m.re) {
+    const found = [...(index().bases.get(grid.term) || new Map()).keys()].filter(b => m.re.test(b));
+    if (found.length > 1) return { st: "amb", m, list: found.map(b => latest(b, grid.term)) };
+    if (found.length === 1) return { m, ...latest(found[0], grid.term) };
+    return { m, code: m.code, st: "none" };
+  }
+  return { m, ...latest(m.code, grid.term) };
+}
+
+/* ---------------- 4. the page ---------------- */
+let curCh = lsGet(LS_CH), curId = "", isAdmin = false, shown = [], curDay = -1, dayFor = "";
+// phones show one day at a time (the whole week is too narrow to read there)
+const PHONE = matchMedia("(max-width:600px)");
+PHONE.addEventListener?.("change", () => paint());
+const weekLabel = g => "الأسبوع " + (g.week || "؟") + " · " + (g.term || "") + (g.days && g.days.length ? " · " + dm(g.days[0]) + " – " + dm(g.days[g.days.length - 1]) : "");
+const sortWeeks = (a, b) => String((b.days || [])[0] || "").localeCompare(String((a.days || [])[0] || "")) || (b.week || 0) - (a.week || 0);
+function paint() {
+  if (!GRIDS || !SH || !SB) return;
+  $("msg").textContent = "";
+  const chans = CHANNELS.filter(c => GRIDS.some(g => g.channel === c)).concat([...new Set(GRIDS.map(g => g.channel))].filter(c => c && !CHANNELS.includes(c)));
+  if (!chans.includes(curCh)) curCh = chans[0] || "";
+  $("chs").innerHTML = chans.map(c => `<button type="button" data-ch="${esc(c)}" class="${c === curCh ? "on" : ""}">${esc(c)}</button>`).join("");
+  const list = GRIDS.filter(g => g.channel === curCh).sort(sortWeeks);
+  const today = ymdOf(new Date());
+  if (!list.some(g => g.id === curId)) curId = (list.find(g => g.days && g.days[0] <= today && today <= g.days[g.days.length - 1]) || list[0] || {}).id || "";
+  $("wk").innerHTML = list.map(g => `<option value="${esc(g.id)}"${g.id === curId ? " selected" : ""}>${esc(weekLabel(g))}</option>`).join("");
+  $("wk").disabled = list.length < 2;
+  $("delBtn").hidden = !isAdmin || !curId;
+  const g = list.find(x => x.id === curId);
+  $("gcard").hidden = $("legend").hidden = !g;
+  $("empty").hidden = !!g;
+  if (!g) {
+    $("empty").innerHTML = isAdmin
+      ? "لسه مفيش خرايط. ارفع ملف الإكسل بتاع الأسبوع من زرار <b>«⬆️ رفع خريطة الأسبوع»</b> فوق، والمربعات هتتلوّن لوحدها من سجل التصوير والتسليمات."
+      : "لسه مفيش خرايط مرفوعة. الأدمن بيرفع خريطة كل أسبوع.";
+    return;
+  }
+  draw(g);
+}
+function draw(g) {
+  const today = ymdOf(new Date()), step = g.step || 5, RH = 9;
+  if (dayFor !== g.id) { dayFor = g.id; curDay = Math.max(0, g.days.indexOf(today)); }
+  const vis = PHONE.matches ? [curDay] : g.days.map((_, i) => i), N = vis.length, colOf = d => vis.indexOf(d) + 2;
+  $("gdays").innerHTML = g.days.map((d, i) => `<button type="button" data-day="${i}" class="${i === curDay ? "on" : ""}${d === today ? " today" : ""}">${esc(dayName(d) || d)} <span>${esc(isYmd(d) ? dm(d) : "")}</span></button>`).join("");
+  const rowOf = m => 2 + Math.round((m - g.from) / step);
+  const rowsN = Math.max(1, Math.round((g.to - g.from) / step));
+  // the same code twice in one week is almost always a typo in the grid
+  const seen = {}; g.cells.forEach(c => { const m = mapCell(c.t, g.channel); if (m.ok && !m.re) seen[m.code] = (seen[m.code] || 0) + 1; });
+  shown = g.cells.map(c => ({ c, ...cellState(c, g) }));
+  const count = {}; shown.forEach(x => { count[x.st] = (count[x.st] || 0) + 1; });
+  $("legend").innerHTML = ST_ORDER.filter(k => count[k] || !["amb", "bad"].includes(k))
+    .map(k => `<span class="lg"><i class="sw s-${k}"></i>${esc(ST[k])} <b>${count[k] || 0}</b></span>`).join("");
+  $("ghead").innerHTML = `<b dir="auto">${esc(g.header || g.channel)}</b><span dir="auto">${esc(g.title || "")}</span>`;
+  const starts = [...new Set(g.cells.filter(c => vis.includes(c.d)).map(c => c.s))].sort((a, b) => a - b);
+  const h = [];
+  h.push(`<div class="gh corner" style="grid-column:1;grid-row:1">الساعة</div>`);
+  vis.forEach(i => { const d = g.days[i]; h.push(`<div class="gh${d === today ? " today" : ""}" style="grid-column:${colOf(i)};grid-row:1"><b>${esc(dayName(d) || d)}</b><span>${esc(isYmd(d) ? dm(d) : "")}</span></div>`); });
+  starts.forEach((s, i) => {
+    const e = starts[i + 1] ?? g.to;
+    h.push(`<div class="gt" style="grid-column:1;grid-row:${rowOf(s)}/${rowOf(e)}">${hm(s)}</div>`);
+    h.push(`<div class="gline" style="grid-column:2/${N + 2};grid-row:${rowOf(s)}"></div>`);
+  });
+  shown.forEach((x, i) => {
+    if (!vis.includes(x.c.d)) return;
+    const c = x.c, lines = c.t.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const top = lines[0] || "", num = (/^\(\s*\d+\s*\)/.exec(top) || [""])[0];
+    const main = [top.slice(num.length).trim()].concat(lines.slice(1)).filter(Boolean);
+    const dup = x.m && x.m.ok && !x.m.re && seen[x.m.code] > 1;
+    const warn = dup || x.m?.fixed || x.st === "bad" || x.st === "amb";
+    h.push(`<button type="button" class="gc s-${x.st}" data-i="${i}" style="grid-column:${colOf(c.d)};grid-row:${rowOf(c.s)}/${Math.max(rowOf(c.e), rowOf(c.s) + 1)}"`
+      + ` title="${esc((x.code || x.m?.code || "") + " · " + ST[x.st])}">`
+      + (warn ? `<span class="warn">⚠️</span>` : "")
+      + main.map((l, j) => `<span dir="auto"${j ? "" : ' class="t"'}>${esc(l)}</span>`).join("")
+      + (num ? `<span class="n">${esc(num)}</span>` : "") + `</button>`);
+  });
+  const el = $("grid");
+  el.style.gridTemplateColumns = `58px repeat(${N}, minmax(${PHONE.matches ? 0 : 112}px, 1fr))`;
+  el.style.gridTemplateRows = `48px repeat(${rowsN}, ${RH}px)`;
+  el.style.minWidth = PHONE.matches ? "" : (58 + N * 112) + "px";
+  el.innerHTML = h.join("");
+  el._dups = seen;
+}
+$("chs").addEventListener("click", e => { const b = e.target.closest("[data-ch]"); if (!b) return; curCh = b.dataset.ch; lsSet(LS_CH, curCh); curId = ""; paint(); });
+$("wk").onchange = () => { curId = $("wk").value; paint(); };
+$("gdays").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (!b) return; curDay = +b.dataset.day; paint(); });
+
+/* one square: its code and where the episode stands */
+const fmtD = d => d ? d.getDate() + "/" + (d.getMonth() + 1) + "/" + d.getFullYear() : "";
+function infoRows(r, term) {
+  const out = [];
+  out.push(["الكود", `<span class="code">${esc(r.code)}</span>` + (rNo(r.code) ? ' <span class="chip s-fixed">إعادة</span>' : "")]);
+  out.push(["الحالة", `<span class="chip s-${r.st}">${esc(ST[r.st])}</span>`]);
+  const sh = (r.shoots || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  if (sh) out.push(["التصوير", `استوديو ${esc(sh.studio)} · Day${pad(sh.day)}` + (sh.date ? " · " + esc(dm(sh.date)) : "")]);
+  if (r.sub) {
+    out.push(["التسليم", esc(fmtD(r.at)) + (r.sub.producer ? " · " + esc(r.sub.producer) : "")]);
+    if (r.sub.editor) out.push(["المونتير", esc(r.sub.editor)]);
+    if (r.sub.lastReviewerName) out.push(["المشاهد", esc(r.sub.lastReviewerName)]);
+  }
+  out.push(["التيرم", esc(term)]);
+  return `<table class="kv">${out.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</table>`;
+}
+$("grid").addEventListener("click", e => {
+  const b = e.target.closest(".gc"); if (!b) return;
+  const x = shown[+b.dataset.i]; if (!x) return;
+  const g = GRIDS.find(y => y.id === curId); if (!g) return;
+  const c = x.c, d = g.days[c.d];
+  $("cdT").innerHTML = c.t.split(/\n+/).map(l => `<span dir="auto">${esc(l)}</span>`).join("<br>");
+  const notes = [];
+  const gName = c => c.replace(/^(Prep|Pri|Sec)0?(\d+)$/, (_, a, n) => a.toUpperCase() + " " + n);
+  if (x.m?.fixed) notes.push(`المربع ده مكتوب فيه ${esc(gName(x.m.fixed))}، بس رقم (${esc(x.m.num)}) بتاع ${esc(gName(x.m.code.split("_")[0]))}، فاتحسب ${esc(gName(x.m.code.split("_")[0]))}.`);
+  if (x.m?.ok && !x.m.re && ($("grid")._dups || {})[x.m.code] > 1) notes.push("الكود ده متكرر في مربع تاني في نفس الأسبوع. غالبًا في غلطة في الخريطة.");
+  let body = `<p class="when">${esc((dayName(d) || d) + " " + (isYmd(d) ? dm(d) : ""))} · ${hm(c.s)} – ${hm(c.e)}</p>`;
+  if (x.st === "bad") body += `<p>مقدرتش أفهم المربع ده: ${esc(x.m.why)}.</p>`;
+  else if (x.st === "amb") body += `<p>في أكتر من حلقة «أذاكر لأولادي إزاي» بنفس الصف ورقم الحلقة:</p>` + x.list.map(r => infoRows(r, g.term)).join("");
+  else body += infoRows(x, g.term);
+  if (x.m?.re && x.st !== "amb" && x.st !== "bad" && x.code === x.m.code) body += `<p class="note">مفيش حلقة «أذاكر» بالصف ورقم الحلقة دول في سجل التصوير أو التسليمات لسه.</p>`;
+  body += notes.map(n => `<p class="note">⚠️ ${n}</p>`).join("");
+  $("cdB").innerHTML = body;
+  $("cellDlg").hidden = false;
+});
+const closeDlg = id => { $(id).hidden = true; };
+$("cdX").onclick = () => closeDlg("cellDlg");
+["cellDlg", "upDlg"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) closeDlg(id); }));
+addEventListener("keydown", e => { if (e.key === "Escape") ["cellDlg", "upDlg"].forEach(closeDlg); });
+
+/* ---------------- 5. the admin uploads the week's file ---------------- */
+let pending = null;
+const termKey = t => ({ "التيرم الأول": "T1", "التيرم الثاني": "T2", "الصيف": "S" }[t] || "T");
+const gridId = (ch, t, w) => "grid_M" + ((/\d/.exec(ch) || ["0"])[0]) + "_" + termKey(t) + "_W" + pad(w);
+$("upCh").innerHTML = CHANNELS.map(c => `<option>${esc(c)}</option>`).join("");
+$("upTerm").innerHTML = TERMS.map(c => `<option>${esc(c)}</option>`).join("");
+$("upBtn").onclick = () => { $("upFile").value = ""; $("upFile").click(); };
+$("upFile").onchange = async () => {
+  const f = $("upFile").files[0]; if (!f) return;
+  $("msg").textContent = "⏳ بقرا الملف…";
+  try {
+    if (!("DecompressionStream" in window)) throw new Error("المتصفح ده قديم ومش بيقرا ملفات Excel. جرّب من Chrome على اللابتوب.");
+    const g = gridOf(readSheet(await unzipXlsx(await f.arrayBuffer())), f.name);
+    if (!g.cells.length) throw new Error("مش لاقي ولا حلقة في الملف");
+    pending = { ...g, file: f.name };
+    $("upCh").value = g.channel || ""; $("upTerm").value = g.term || ""; $("upWk").value = g.week || "";
+    upPreview(); $("upM").textContent = ""; $("upDlg").hidden = false; $("msg").textContent = "";
+  } catch (err) { $("msg").textContent = "⚠️ " + (err.message || err); }
+};
+function upPreview() {
+  const g = pending; if (!g) return;
+  const ch = $("upCh").value, term = $("upTerm").value;
+  const st = g.cells.map(c => cellState(c, { ...g, channel: ch, term }));
+  const bad = st.filter(x => x.st === "bad"), ok = st.filter(x => x.st !== "bad");
+  const inSys = ok.filter(x => x.st !== "none").length;
+  const seen = {}; st.forEach(x => { if (x.m?.ok && !x.m.re) seen[x.m.code] = (seen[x.m.code] || 0) + 1; });
+  const dups = Object.keys(seen).filter(k => seen[k] > 1), fixed = st.filter(x => x.m?.fixed);
+  const li = a => `<ul>${a.join("")}</ul>`;
+  $("upB").innerHTML =
+    `<p class="fn">📄 ${esc(g.file)}</p>`
+    + `<p>${esc(g.days.length)} أيام: من ${esc((dayName(g.days[0]) || "") + " " + dm(g.days[0]))} لـ ${esc((dayName(g.days[g.days.length - 1]) || "") + " " + dm(g.days[g.days.length - 1]))} · من ${hm(g.from)} لـ ${hm(g.to)}</p>`
+    + `<p><b>${g.cells.length}</b> مربع: <b>${ok.length}</b> اتفهموا` + (bad.length ? `، و<b style="color:#b3261e">${bad.length}</b> مش مفهومين` : "") + `.</p>`
+    + `<p>منهم <b>${inSys}</b> لاقيتهم في سجل التصوير أو التسليمات (${esc(term || "—")}).`
+    + (ok.length && inSys / ok.length < .2 ? ` <b style="color:#b3261e">ده قليل، اتأكد من القناة والتيرم.</b>` : "") + `</p>`
+    + (bad.length ? `<p class="note">⚠️ المربعات اللي مش مفهومة (هتظهر بإطار أحمر متقطع):</p>` + li(bad.map(x => `<li dir="auto">${esc(g.cells[st.indexOf(x)].t.replace(/\n+/g, " · "))} <small>(${esc(x.m.why)})</small></li>`)) : "")
+    + (dups.length ? `<p class="note">⚠️ أكواد متكررة في نفس الأسبوع:</p>` + li(dups.map(k => `<li class="code">${esc(k)} × ${seen[k]}</li>`)) : "")
+    + (fixed.length ? `<p class="note">ℹ️ ${fixed.length} مربع برقم (${esc([...new Set(fixed.map(x => x.m.num))].join("، "))}) مكتوب فيه صف غلط، واتصلّح من الرقم.</p>` : "");
+}
+["upCh", "upTerm"].forEach(id => $(id).addEventListener("change", upPreview));
+$("upX").onclick = () => { pending = null; closeDlg("upDlg"); };
+$("upSave").onclick = async () => {
+  const g = pending; if (!g) return;
+  const ch = $("upCh").value, term = $("upTerm").value, week = parseInt($("upWk").value, 10);
+  if (!ch || !term || !(week > 0)) { $("upM").textContent = "اختار القناة والتيرم واكتب رقم الأسبوع."; return; }
+  const id = gridId(ch, term, week);
+  if ((GRIDS || []).some(x => x.id === id) && !confirm("خريطة " + ch + " · الأسبوع " + week + " · " + term + " موجودة قبل كده. تتبدّل بالملف الجديد؟")) return;
+  $("upSave").disabled = true; $("upM").textContent = "";
+  try {
+    await setDoc(doc(db, "settings", id), {
+      kind: "grid", channel: ch, term, week, title: g.title, header: g.header, file: g.file,
+      days: g.days, step: g.step, from: g.from, to: g.to, cells: g.cells,
+      at: serverTimestamp(), by: window.PRG_NAME || ""
+    });
+    curCh = ch; lsSet(LS_CH, ch); curId = id; pending = null; closeDlg("upDlg"); paint();
+  } catch (err) { $("upM").textContent = "مقدرتش أحفظ: " + (err.code || err.message); }
+  finally { $("upSave").disabled = false; }
+};
+$("delBtn").onclick = async () => {
+  const g = (GRIDS || []).find(x => x.id === curId); if (!g) return;
+  if (!confirm("تمسح خريطة " + g.channel + " · " + weekLabel(g) + "؟\nتقدر ترفعها تاني بعدين من الملف.")) return;
+  try { await deleteDoc(doc(db, "settings", g.id)); curId = ""; }
+  catch (err) { alert("مقدرتش أمسح: " + (err.code || err.message)); }
+};
+
+/* ---------------- live data + sign-in ---------------- */
+let unsubs = [];
+function startLive() {
+  stopLive();
+  $("msg").textContent = "جاري التحميل…";
+  const fail = err => { $("msg").textContent = "مقدرتش أحمّل: " + (err.code || err.message); };
+  unsubs = [
+    onSnapshot(query(collection(db, "settings"), where("kind", "==", "grid")), s => { GRIDS = s.docs.map(d => ({ id: d.id, ...d.data() })); paint(); }, fail),
+    onSnapshot(collection(db, "shoots"), s => { SH = s; IDX = null; paint(); }, fail),
+    onSnapshot(collection(db, "submissions"), s => { SB = s; IDX = null; paint(); }, fail)
+  ];
+}
+function stopLive() { unsubs.forEach(f => f()); unsubs = []; SH = SB = GRIDS = null; IDX = null; }
+
+$("lf").addEventListener("submit", async e => {
+  e.preventDefault(); $("lm").textContent = "";
+  const name = $("lu").value.trim().toLowerCase().split("@")[0];
+  try { await signInWithEmailAndPassword(auth, name + "@prg.local", $("lp").value); $("lp").value = ""; }
+  catch (err) { $("lm").textContent = err.code === "auth/network-request-failed" ? "مفيش اتصال بالنت" : "اسم المستخدم أو الباسورد غلط"; }
+});
+$("out").onclick = () => signOut(auth);
+// a senior account that opens a page it doesn't have goes to its own first page
+const HOME = { sscreener: "dashboard.html?p=review" };
+async function roleOfUser(u) {
+  if (!u) return "";
+  if (u.email === ADMIN) { window.PRG_NAME = "الأدمن"; return "admin"; }
+  try { const a = await getDoc(doc(db, "allowed", u.uid)); const x = a.exists() ? a.data() : {}; window.PRG_NAME = (x.displayName || u.email.split("@")[0]).trim(); return x.role || "producer"; } catch (e) { return ""; }
+}
+onAuthStateChanged(auth, async u => {
+  const role = await roleOfUser(u);
+  if (auth.currentUser !== u) return;
+  const ok = role === "admin" || role === "sproducer";          // the admin uploads; the Senior Producer looks
+  isAdmin = role === "admin";
+  document.body.classList.toggle("not-admin", !isAdmin);
+  if (u && ok) { $("login").hidden = true; $("app").hidden = false; startLive(); }
+  else if (u) {
+    stopLive();
+    if (HOME[role]) { location.replace(HOME[role]); return; }
+    $("lm").textContent = "الصفحة دي مش ضمن صلاحيات الحساب ده."; await signOut(auth);
+  }
+  else { stopLive(); $("app").hidden = true; $("login").hidden = false; }
+});
+</script>
+<script type="module" src="adminnav.js"></script>
+</body>
+</html>
