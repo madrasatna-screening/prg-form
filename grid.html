@@ -66,7 +66,7 @@
   .gh.corner{font-size:12px;font-weight:700}
   .gt{font:600 12px Consolas,Menlo,monospace;color:#3a4552;padding:3px 4px 0;text-align:center;border-top:1px solid #d7dce2;background:#f7f8f9;direction:ltr}
   .gline{border-top:1px solid #eceff2;pointer-events:none}
-  .gc{position:relative;z-index:1;margin:2px 3px;min-height:0;border:1px solid #b9c0c8;border-radius:6px;padding:2px 5px;font:inherit;font-size:12px;line-height:1.25;color:#1d2733;cursor:pointer;
+  .gc{position:relative;z-index:1;margin:3px;min-height:0;border:1px solid #b9c0c8;border-radius:6px;padding:2px 5px;font:inherit;font-size:12px;line-height:1.25;color:#1d2733;cursor:pointer;
       display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;overflow:hidden}
   .gc:hover{box-shadow:0 0 0 2px #1f5fbf55}
   .gc .t{font-weight:700}
@@ -224,7 +224,7 @@ const CHANNELS = ["مدرستنا 1", "مدرستنا 2", "مدرستنا 3"];
 const TERMS = ["التيرم الأول", "التيرم الثاني", "الصيف"];
 const TERM1 = TERMS[0], termOf = x => (x && x.term) || TERM1;      // same default as «متابعة الحلقات»
 const LS_CH = "prg2_grid_ch";
-const DAYS_AR = ["الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
+const DAYS_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 const ST = {
   none: "لسه ماتصوّرتش", shot: "اتصورت · لسه ماتسلّمتش", sub: "اتسلّمت · منتظرة المشاهدة",
   fixed: "اتعدّلت · منتظرة مشاهدة تانية", changes: "فيها ملاحظات", ok: "صالحة للإذاعة",
@@ -471,12 +471,10 @@ function paint() {
   draw(g);
 }
 function draw(g) {
-  const today = ymdOf(new Date()), step = g.step || 5, RH = 9;
+  const today = ymdOf(new Date());
   if (dayFor !== g.id) { dayFor = g.id; curDay = Math.max(0, g.days.indexOf(today)); }
-  const vis = PHONE.matches ? [curDay] : g.days.map((_, i) => i), N = vis.length, colOf = d => vis.indexOf(d) + 2;
+  const vis = PHONE.matches ? [curDay] : g.days.map((_, i) => i), N = vis.length, colOf = d => vis.indexOf(d) + 1;
   $("gdays").innerHTML = g.days.map((d, i) => `<button type="button" data-day="${i}" class="${i === curDay ? "on" : ""}${d === today ? " today" : ""}">${esc(dayName(d) || d)} <span>${esc(isYmd(d) ? dm(d) : "")}</span></button>`).join("");
-  const rowOf = m => 2 + Math.round((m - g.from) / step);
-  const rowsN = Math.max(1, Math.round((g.to - g.from) / step));
   // the same code twice in one week is almost always a typo in the grid
   const seen = {}; g.cells.forEach(c => { const m = mapCell(c.t, g.channel); if (m.ok && !m.re) seen[m.code] = (seen[m.code] || 0) + 1; });
   shown = g.cells.map(c => ({ c, ...cellState(c, g) }));
@@ -484,15 +482,11 @@ function draw(g) {
   $("legend").innerHTML = ST_ORDER.filter(k => count[k] || !["amb", "bad"].includes(k))
     .map(k => `<span class="lg"><i class="sw s-${k}"></i>${esc(ST[k])} <b>${count[k] || 0}</b></span>`).join("");
   $("ghead").innerHTML = `<b dir="auto">${esc(g.header || g.channel)}</b><span dir="auto">${esc(g.title || "")}</span>`;
+  // every square the same size: one row for each start time (no time column, however long the program is)
   const starts = [...new Set(g.cells.filter(c => vis.includes(c.d)).map(c => c.s))].sort((a, b) => a - b);
+  const rowOf = m => 2 + starts.indexOf(m);
   const h = [];
-  h.push(`<div class="gh corner" style="grid-column:1;grid-row:1">الساعة</div>`);
   vis.forEach(i => { const d = g.days[i]; h.push(`<div class="gh${d === today ? " today" : ""}" style="grid-column:${colOf(i)};grid-row:1"><b>${esc(dayName(d) || d)}</b><span>${esc(isYmd(d) ? dm(d) : "")}</span></div>`); });
-  starts.forEach((s, i) => {
-    const e = starts[i + 1] ?? g.to;
-    h.push(`<div class="gt" style="grid-column:1;grid-row:${rowOf(s)}/${rowOf(e)}">${hm(s)}</div>`);
-    h.push(`<div class="gline" style="grid-column:2/${N + 2};grid-row:${rowOf(s)}"></div>`);
-  });
   shown.forEach((x, i) => {
     if (!vis.includes(x.c.d)) return;
     const c = x.c, lines = c.t.split(/\n+/).map(s => s.trim()).filter(Boolean);
@@ -500,16 +494,16 @@ function draw(g) {
     const main = [top.slice(num.length).trim()].concat(lines.slice(1)).filter(Boolean);
     const dup = x.m && x.m.ok && !x.m.re && seen[x.m.code] > 1;
     const warn = dup || x.m?.fixed || x.st === "bad" || x.st === "amb";
-    h.push(`<button type="button" class="gc s-${x.st}" data-i="${i}" style="grid-column:${colOf(c.d)};grid-row:${rowOf(c.s)}/${Math.max(rowOf(c.e), rowOf(c.s) + 1)}"`
+    h.push(`<button type="button" class="gc s-${x.st}" data-i="${i}" style="grid-column:${colOf(c.d)};grid-row:${rowOf(c.s)}"`
       + ` title="${esc((x.code || x.m?.code || "") + " · " + ST[x.st])}">`
       + (warn ? `<span class="warn">⚠️</span>` : "")
       + main.map((l, j) => `<span dir="auto"${j ? "" : ' class="t"'}>${esc(l)}</span>`).join("")
       + (num ? `<span class="n">${esc(num)}</span>` : "") + `</button>`);
   });
   const el = $("grid");
-  el.style.gridTemplateColumns = `58px repeat(${N}, minmax(${PHONE.matches ? 0 : 112}px, 1fr))`;
-  el.style.gridTemplateRows = `48px repeat(${rowsN}, ${RH}px)`;
-  el.style.minWidth = PHONE.matches ? "" : (58 + N * 112) + "px";
+  el.style.gridTemplateColumns = `repeat(${N}, minmax(${PHONE.matches ? 0 : 112}px, 1fr))`;
+  el.style.gridTemplateRows = `48px repeat(${starts.length}, 70px)`;
+  el.style.minWidth = PHONE.matches ? "" : (N * 112) + "px";
   el.innerHTML = h.join("");
   el._dups = seen;
 }
