@@ -1187,6 +1187,56 @@ async function prefillPresenter() {
 document.addEventListener("change", e => { if (e.target.closest && e.target.closest('[data-k="ptype"],[data-k="grade"],[data-k="subject"],[data-k="episode"],[data-k="desc1"],[data-k="term"]')) setTimeout(prefillPresenter, 0); });
 document.addEventListener("input", e => { if (e.target.closest && e.target.closest('[data-k="grade"],[data-k="subject"],[data-k="episode"],[data-k="desc1"]')) setTimeout(prefillPresenter, 300); });
 
+/* the episode's editor (المونتير): the producer picks it in a strip right above the form. It is saved with the delivery
+   only, not as a field of the form: it is never printed or put in the PDF, and the library doesn't see it while reviewing
+   (the admin sees it in «متابعة الحلقات» and «التسليمات»). The admin keeps the names in «القوائم» (settings/lists.editors);
+   while that list is empty, the name is typed. */
+const LS_ED = "prg2_draft_editor";
+const edBar = document.createElement("div");
+edBar.id = "edbar"; edBar.hidden = true;
+edBar.innerHTML = '<label for="edName">🎞️ اسم المونتير</label><span class="edf"></span><small>بيتسجّل مع التسليم بس: مش بيظهر في الاستمارة ولا بيتطبع، ومش بيظهر للمكتبة.</small>';
+document.getElementById("sheet").before(edBar);
+const edCss = document.createElement("style");
+edCss.textContent = "#edbar{width:210mm;max-width:calc(100% - 16px);box-sizing:border-box;margin:14px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;"
+  + "background:#fff8e6;border:1px solid #e0a43a;border-radius:8px;padding:8px 12px;direction:rtl;font-family:'Segoe UI',Tahoma,Arial,sans-serif}"
+  + "#edbar[hidden]{display:none}#edbar label{font-weight:700;font-size:14px;color:#3d2c00}"
+  + "#edbar select,#edbar input{flex:1 1 200px;max-width:320px;min-width:0;padding:7px 9px;font-size:15px;border:1px solid #9aa4b0;border-radius:6px;background:#fff;font-family:inherit;color:#111}"
+  + "#edbar small{flex-basis:100%;font-size:12px;color:#6b5a2e}"
+  + "body.libmode #edbar,body.libhome #edbar{display:none!important}"
+  + "body.prodlock #edbar{pointer-events:none;opacity:.75}"          // a delivery opened to read only
+  + "@media print{#edbar{display:none!important}}";
+document.head.appendChild(edCss);
+let edNames = [], edCur = "";
+try { edCur = localStorage.getItem(LS_ED) || ""; } catch (e) {}
+const edKeep = v => { edCur = v; try { localStorage.setItem(LS_ED, v); } catch (e) {} };
+function edPaint() {
+  const box = edBar.querySelector(".edf"), list = edNames.slice();
+  if (edCur && !list.includes(edCur)) list.push(edCur);
+  let f;
+  if (list.length) {
+    f = document.createElement("select");
+    f.add(new Option("— اختار المونتير —", ""));
+    list.forEach(n => f.add(new Option(n, n)));
+  } else {
+    f = document.createElement("input");
+    f.maxLength = 80; f.autocomplete = "off"; f.placeholder = "اكتب اسم المونتير";
+  }
+  f.id = "edName"; f.value = edCur; box.replaceChildren(f);
+}
+edBar.addEventListener("input", e => { if (e.target.id === "edName") { edKeep(e.target.value); e.target.style.outline = ""; } });
+edBar.addEventListener("change", e => { if (e.target.id === "edName") edKeep(e.target.value); });
+window.opEditor = {
+  lists(n) { edNames = Array.isArray(n) ? n.filter(Boolean) : []; edPaint(); },
+  show(on) { edBar.hidden = !on; },
+  set(v) { edKeep(v || ""); edPaint(); },
+  fill(v) { if (!edCur && v) this.set(v); },          // the opened delivery's name, unless one is chosen already
+  get: () => edCur.trim().replace(/\s+/g, " ").slice(0, 80),
+  field: () => edBar.querySelector("#edName"),
+  shown: () => !edBar.hidden && !document.body.classList.contains("libmode")
+};
+edPaint();
+document.getElementById("yesNew")?.addEventListener("click", () => window.opEditor.set(""));   // a new form starts with no name
+
 /* "تسليم للمكتبة": this is what counts as a delivery and sends it to the library */
 subBtn?.addEventListener("click", async () => {
   const u = auth.currentUser;
@@ -1197,6 +1247,8 @@ subBtn?.addEventListener("click", async () => {
   const REQ = [["recvDate","تاريخ الاستلام (Receiving Date)"],["producer","المنتج (Producer)"],["channel","القناة (Channel)"],["grade",lbl("grade")],["subject",lbl("subject")],["presenter","المقدم (Presenter)"],["episode","رقم الحلقة (Episode No.)"],["term","التيرم (TERM)"],["desc1","الوصف الأول (DESCRIPTION)"],["desc2","الوصف التاني (DESCRIPTION)"],["dur1","مدة الجزء الأول (Duration PART 1)"]];
   document.querySelectorAll("[data-k]").forEach(el => { el.style.outline = ""; });
   const miss = REQ.map(([k, nm]) => ({ el: document.querySelector('[data-k="' + k + '"]'), nm })).filter(x => x.el && !x.el.closest("[hidden]") && !String(x.el.value || "").trim());
+  const edF = window.opEditor?.shown() && window.opEditor.field();   // the editor's name, in its strip above the form
+  if (edF && !window.opEditor.get()) miss.push({ el: edF, nm: "اسم المونتير (فوق الاستمارة)" });
   if (miss.length) {
     miss.forEach(x => { x.el.style.outline = "2px solid #d22"; x.el.addEventListener("input", () => { x.el.style.outline = ""; }, { once: true }); });
     try { miss[0].el.scrollIntoView({ block: "center" }); miss[0].el.focus(); } catch (e) {}
@@ -1226,7 +1278,9 @@ subBtn?.addEventListener("click", async () => {
       const pIn = document.querySelector('[data-k="presenter"]'); if (pIn) { pIn.value = shot.presenter; pIn.dispatchEvent(new Event("input", { bubbles: true })); }
     } else { d.presenterMismatch = true; d.shootPresenter = shot.presenter; }
   }
-  if (!confirm("تسلّم الحلقة دي للمكتبة؟\n" + d.code)) return;
+  const ed = window.opEditor?.shown() ? window.opEditor.get() : "";
+  if (ed) d.editor = ed;
+  if (!confirm("تسلّم الحلقة دي للمكتبة؟\n" + d.code + (ed ? "\nالمونتير: " + ed : ""))) return;
   subBtn.disabled = true; subBtn.textContent = "⏳ جاري التسليم…";
   try { await record(u, d); done("✓ اتسلّمت للمكتبة"); setTimeout(() => document.getElementById("yesNew")?.click(), 400); }
   catch (err) {
@@ -1390,14 +1444,16 @@ function lock(on){
 onAuthStateChanged(auth, async u => {
   myName = "";
   if (listsBtn) listsBtn.style.display = "none";       // the lists are edited from the admin page now («القوائم»)
-  if (u) getDoc(doc(db, "settings", "lists")).then(s => { if (s.exists()) window.applySharedLists?.(s.data()); }).catch(() => {});
+  if (u) getDoc(doc(db, "settings", "lists")).then(s => { if (s.exists()) window.applySharedLists?.(s.data()); window.opEditor?.lists(s.exists() ? s.data().editors : []); }).catch(() => {});
+  window.opEditor?.show(!!u && u.email === ADMIN);          // the editor strip: hidden until this account is known to deliver
   if (!u || u.email === ADMIN) { lock(false); return; }     // admin keeps the normal drop-down
   const username = u.email.split("@")[0];
   try {
     const snap = await getDoc(doc(db, "allowed", u.uid));
-    if (snap.exists() && snap.data().role === "library") { lock(false); return; }   // library users don't own the Producer field
+    if (snap.exists() && snap.data().role === "library") { lock(false); return; }   // library users don't own the Producer field (nor see the editor)
     if (snap.exists() && snap.data().displayName) myName = String(snap.data().displayName).trim();
   } catch (e) { /* offline: fall back below */ }
+  window.opEditor?.show(true);
   if (!myName) myName = KNOWN[username] || "";
   if (!myName) { lock(false); return; }                       // no name on file: leave the field as it was
   lock(true); apply();
@@ -1677,6 +1733,7 @@ async function openSub(id) {
   if (!r.form) { alert("الحلقة دي اتسجلت قبل نظام المراجعة ومفيهاش نسخة كاملة من الاستمارة."); return; }
   if (libMode) { let o = null; try { o = (await freshLocks(r.id))[0]; } catch (x) {} if (o) { alert(lockMsg(o)); return; } }
   lsSet(LS_DRAFT, JSON.stringify(r.form)); lsSet(LS_OPEN, r.id);
+  if (!libMode) window.opEditor?.set(r.editor || "");
   location.reload();
 }
 
@@ -2224,6 +2281,7 @@ function startOpen(uid) {
   stopSub = onSnapshot(doc(db, "submissions", openId), s => {
     if (!s.exists() || (!libMode && s.data().uid !== uid)) { closeOpen(); return; }
     sub = { id: s.id, ...s.data() }; paintBar(); paintPaper();
+    if (!libMode) window.opEditor?.fill(sub.editor);
   }, () => closeOpen());
   let firstNotes = true;
   stopNotes = onSnapshot(collection(db, "submissions", openId, "notes"), snap => {

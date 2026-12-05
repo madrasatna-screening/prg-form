@@ -94,7 +94,7 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
           <div><label>من تاريخ</label><input type="date" id="ff"></div>
           <div><label>إلى تاريخ</label><input type="date" id="fto"></div>
           <div><label>المستخدم</label><select id="fu"><option value="">الكل</option></select></div>
-          <div><label>بحث</label><input id="fq" placeholder="كود / منتج / مقدم"></div>
+          <div><label>بحث</label><input id="fq" placeholder="كود / منتج / مونتير / مقدم"></div>
           <div><label>الحالة</label><select id="fs"><option value="">الكل</option><option value="submitted">تم التسليم</option><option value="changes">فيها ملاحظات</option><option value="fixed">تم التعديل</option><option value="approved">صالحة للإذاعة</option></select></div>
           <div><label>عدد المراجعات</label><select id="fr"><option value="">الكل</option><option value="0">من غير مراجعة</option><option value="1">مراجعة واحدة</option><option value="2">مراجعتين</option><option value="3">3 فأكتر</option></select></div>
           <button class="btn" id="fall">كل التواريخ</button>
@@ -134,11 +134,12 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
         <div class="msg">اللي تحفظه هنا بيوصل لكل الناس على طول، في استمارة التسليم وفي سجل التصوير. اكتب كل اختيار في سطر لوحده.</div>
         <div class="row" style="align-items:flex-start;margin-top:8px">
           <div style="flex:1 1 280px"><label>المخرجين (سجل التصوير)</label><textarea id="lsDir" rows="8"></textarea></div>
+          <div style="flex:1 1 280px"><label>المونتيرين (منتج المونتاج بيختار منهم وهو بيسلّم)</label><textarea id="lsEd" rows="8"></textarea></div>
         </div>
         <div class="row" style="align-items:flex-start;margin-top:8px">
           <div style="flex:1 1 280px"><label>المقدمين</label><textarea id="lsPres" rows="16"></textarea></div>
         </div>
-        <button class="btn p" id="lsSave" style="margin-top:8px">حفظ المقدمين والمخرجين</button>
+        <button class="btn p" id="lsSave" style="margin-top:8px">حفظ القوائم</button>
         <div class="msg" id="lsm"></div>
       </div>
       <div class="card">
@@ -282,7 +283,7 @@ function filtered(withUser) {
     if (from && r.date < from) return false;
     if (to && r.date > to) return false;
     if (withUser && u && r.username !== u) return false;
-    if (q && ![r.code, r.producer, r.presenter, r.username].join(" ").toLowerCase().includes(q)) return false;
+    if (q && ![r.code, r.producer, r.presenter, r.username, r.editor].join(" ").toLowerCase().includes(q)) return false;
     const fs = $("fs").value, fr = $("fr").value;
     if (fs && (r.status || "submitted") !== fs) return false;
     if (fr !== "" && (fr === "3" ? (r.round || 0) < 3 : (r.round || 0) !== +fr)) return false;
@@ -335,8 +336,8 @@ function render() {
     + names.map(n => `<tr><td><a data-u="${esc(n)}">${esc(n)}</a></td><td>${counts[n]}</td></tr>`).join("")
     + `<tr><th>الإجمالي</th><th>${base.length}</th></tr>`;
   const rows = filtered(true);
-  $("tb").innerHTML = "<tr><th>التاريخ</th><th>المستخدم</th><th>الكود</th><th>المقدم</th><th>التيرم</th><th>التسليمات</th><th>الحالة</th><th>المراجعات</th><th>المدة لحد الاعتماد</th><th></th></tr>"
-    + rows.map(r => `<tr><td dir="ltr">${esc(fmt(r.date))}</td><td>${esc(r.username)}</td><td dir="ltr">${esc(r.code)}</td><td>${esc(r.presenter)}</td><td>${esc(r.term)}</td><td>${esc(r.prints || 1)}</td><td>${esc(ST[r.status] || ST.submitted)}</td><td>${esc(r.round || 0)}</td><td>${esc(fmtMin(durMin(r)))}</td><td><button class="btn p" data-log="${esc(r.id)}">السجل</button> <button class="btn" data-edit="${esc(r.id)}">تعديل</button> <button class="btn d" data-del="${esc(r.id)}">حذف</button></td></tr>`).join("");
+  $("tb").innerHTML = "<tr><th>التاريخ</th><th>المستخدم</th><th>المونتير</th><th>الكود</th><th>المقدم</th><th>التيرم</th><th>التسليمات</th><th>الحالة</th><th>المراجعات</th><th>المدة لحد الاعتماد</th><th></th></tr>"
+    + rows.map(r => `<tr><td dir="ltr">${esc(fmt(r.date))}</td><td>${esc(r.username)}</td><td>${esc(r.editor) || "—"}</td><td dir="ltr">${esc(r.code)}</td><td>${esc(r.presenter)}</td><td>${esc(r.term)}</td><td>${esc(r.prints || 1)}</td><td>${esc(ST[r.status] || ST.submitted)}</td><td>${esc(r.round || 0)}</td><td>${esc(fmtMin(durMin(r)))}</td><td><button class="btn p" data-log="${esc(r.id)}">السجل</button> <button class="btn" data-edit="${esc(r.id)}">تعديل</button> <button class="btn d" data-del="${esc(r.id)}">حذف</button></td></tr>`).join("");
   const ap = rows.filter(r => r.status === "approved"), ms = ap.map(durMin).filter(m => m != null);
   $("sm").textContent = rows.length + " تسليم" + (ap.length ? " — " + ap.length + " صالحة للإذاعة، متوسط عدد المراجعات لكل حلقة: " + (ap.reduce((s, r) => s + (r.round || 0), 0) / ap.length).toFixed(1)
     + (ms.length ? "، متوسط المدة لحد الاعتماد: " + fmtMin(Math.round(ms.reduce((s, m) => s + m, 0) / ms.length)) : "") : "");
@@ -395,9 +396,9 @@ function editSub(id) {
 }
 $("csv").onclick = () => {
   const rows = filtered(true), q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  const head = ["التاريخ","المستخدم","القناة","نوع البرنامج","الصف","المادة","رقم الحلقة","الكود","المنتج","المقدم","التيرم","تاريخ الاستلام","تاريخ الإذاعة","عدد الطباعات","الحالة","عدد المشاهدات","المدة لحد الاعتماد (دقيقة)"];
+  const head = ["التاريخ","المستخدم","القناة","نوع البرنامج","الصف","المادة","رقم الحلقة","الكود","المنتج","المونتير","المقدم","التيرم","تاريخ الاستلام","تاريخ الإذاعة","عدد الطباعات","الحالة","عدد المشاهدات","المدة لحد الاعتماد (دقيقة)"];
   const lines = [head.map(q).join(",")].concat(rows.map(r =>
-    [fmt(r.date), r.username, r.channel, r.programType, r.grade, r.subject, r.episode, r.code, r.producer, r.presenter, r.term, r.receivingDate, r.broadcastDate, r.prints || 1, ST[r.status] || "", r.round || 0, durMin(r) ?? ""].map(q).join(",")));
+    [fmt(r.date), r.username, r.channel, r.programType, r.grade, r.subject, r.episode, r.code, r.producer, r.editor, r.presenter, r.term, r.receivingDate, r.broadcastDate, r.prints || 1, ST[r.status] || "", r.round || 0, durMin(r) ?? ""].map(q).join(",")));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
   a.download = "submissions_" + (($("ff").value || $("fto").value) ? ($("ff").value || "start") + "_to_" + ($("fto").value || "now") : "all") + ".csv";
@@ -542,6 +543,7 @@ async function loadLists() {
     renderProgs();
     pgmsg(x.programs && x.programs.length ? "" : "البرامج لسه محفوظة بالشكل القديم. أول ما تعدّل أي برنامج هتتحفظ بالشكل الجديد (الأكواد الحالية مش هتتغيّر).", !!(x.programs && x.programs.length));
     $("lsDir").value = pick(x.directors, null, DEF_DIR).join("\n");
+    $("lsEd").value = (x.editors || []).join("\n");
     if (!s.exists()) lsmsg("القوائم لسه ما اتحفظتش هنا. راجعها ودوس «حفظ القوائم» عشان توصل للكل.", false);
   } catch (err) { lsmsg("خطأ: " + (err.code || err.message), false); }
 }
@@ -704,13 +706,14 @@ function editProg(idx) {
   });
 }
 $("lsSave").onclick = async () => {
-  const presenters = lsLines("lsPres"), directors = lsLines("lsDir");
+  const presenters = lsLines("lsPres"), directors = lsLines("lsDir"), editors = lsLines("lsEd");   // editors may be empty: then the name is typed
   if (!presenters.length || !directors.length) return lsmsg("القايمة مينفعش تبقى فاضية.", false);
   $("lsSave").disabled = true; lsmsg("جاري الحفظ…", true);
   try {
-    await setDoc(doc(db, "settings", "lists"), { presenters, directors, updatedAt: serverTimestamp() }, { merge: true });   // the programs are saved by their own editor
+    await setDoc(doc(db, "settings", "lists"), { presenters, directors, editors, updatedAt: serverTimestamp() }, { merge: true });   // the programs are saved by their own editor
     $("lsPres").value = presenters.join("\n");
     $("lsDir").value = directors.join("\n");
+    $("lsEd").value = editors.join("\n");
     lsmsg("✓ اتحفظت. هتظهر للناس أول ما يفتحوا الاستمارة أو سجل التصوير.", true);
   } catch (err) {
     lsmsg(err.code === "permission-denied" ? "مش مسموح بالحفظ: محتاج تحدّث قواعد Firestore الأول." : "معرفتش أحفظ: " + (err.code || err.message), false);
@@ -732,17 +735,18 @@ $("lsSave").onclick = async () => {
     #tb td::before{display:block;font-size:11.5px;font-weight:700;color:#4a5562;margin-bottom:2px}
     #tb td:nth-child(1)::before{content:"التاريخ"}
     #tb td:nth-child(2)::before{content:"المستخدم"}
-    #tb td:nth-child(3)::before{content:"الكود"}
-    #tb td:nth-child(4)::before{content:"المقدم"}
-    #tb td:nth-child(5)::before{content:"التيرم"}
-    #tb td:nth-child(6)::before{content:"التسليمات"}
-    #tb td:nth-child(7)::before{content:"الحالة"}
-    #tb td:nth-child(8)::before{content:"المراجعات"}
-    #tb td:nth-child(9)::before{content:"المدة لحد الاعتماد"}
-    #tb td:nth-child(9):empty{display:none}
-    #tb td:nth-child(3){grid-column:1/-1;order:-1;font-size:15px;font-weight:700;word-break:break-all}
-    #tb td:nth-child(10){grid-column:1/-1;display:flex;gap:8px}
-    #tb td:nth-child(10) .btn{flex:1;text-align:center;padding:10px 6px}
+    #tb td:nth-child(3)::before{content:"المونتير"}
+    #tb td:nth-child(4)::before{content:"الكود"}
+    #tb td:nth-child(5)::before{content:"المقدم"}
+    #tb td:nth-child(6)::before{content:"التيرم"}
+    #tb td:nth-child(7)::before{content:"التسليمات"}
+    #tb td:nth-child(8)::before{content:"الحالة"}
+    #tb td:nth-child(9)::before{content:"المراجعات"}
+    #tb td:nth-child(10)::before{content:"المدة لحد الاعتماد"}
+    #tb td:nth-child(10):empty{display:none}
+    #tb td:nth-child(4){grid-column:1/-1;order:-1;font-size:15px;font-weight:700;word-break:break-all}
+    #tb td:nth-child(11){grid-column:1/-1;display:flex;gap:8px}
+    #tb td:nth-child(11) .btn{flex:1;text-align:center;padding:10px 6px}
   }
 </style>
 <script type="module" src="adminnav.js"></script>
