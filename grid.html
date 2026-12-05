@@ -42,6 +42,7 @@
   .btn.sm{min-height:34px;padding:6px 12px;font-size:13px;background:#eef0f2;color:#8f1f17;border:1px solid #d6dbe0}
   .wrap{max-width:1500px;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:12px}
   .filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  .filters:not(:has(#chs button)):not(:has(#msg:not(:empty))){display:none}   /* nothing uploaded yet and no message: no empty strip */
   .filters label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
   input,select{font:inherit;font-size:14px;border:1px solid #9aa4b0;border-radius:4px;padding:6px 8px;background:#fff;min-height:36px;min-width:0}
   #wk{max-width:min(380px,70vw)}
@@ -461,16 +462,12 @@ function paint() {
   if (!list.some(g => g.id === curId)) curId = (list.find(g => g.days && g.days[0] <= today && today <= g.days[g.days.length - 1]) || list[0] || {}).id || "";
   $("wk").innerHTML = list.map(g => `<option value="${esc(g.id)}"${g.id === curId ? " selected" : ""}>${esc(weekLabel(g))}</option>`).join("");
   $("wk").disabled = list.length < 2;
+  $("wk").closest("label").hidden = !list.length;            // no week uploaded yet: no empty box
   $("delBtn").hidden = !isAdmin || !curId;
   const g = list.find(x => x.id === curId);
   $("gcard").hidden = $("legend").hidden = !g;
-  $("empty").hidden = !!g;
-  if (!g) {
-    $("empty").innerHTML = isAdmin
-      ? "لسه مفيش خرايط. ارفع ملف الإكسل بتاع الأسبوع من زرار <b>«⬆️ رفع خريطة الأسبوع»</b> فوق، والمربعات هتتلوّن لوحدها من سجل التصوير والتسليمات."
-      : "لسه مفيش خرايط مرفوعة. الأدمن بيرفع خريطة كل أسبوع.";
-    return;
-  }
+  $("empty").hidden = !!g || isAdmin;        // the admin has the upload button right above: no text needed
+  if (!g) { $("empty").textContent = "لسه مفيش خرايط مرفوعة. الأدمن بيرفع خريطة كل أسبوع."; return; }
   draw(g);
 }
 function draw(g) {
