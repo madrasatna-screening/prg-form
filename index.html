@@ -1563,6 +1563,10 @@ window.addEventListener("beforeprint", apply);
   .mine-tabs{display:flex;gap:8px;margin-bottom:10px}
   .mine-tabs button{border:0;border-radius:6px;padding:6px 14px;background:#cfd5dc;cursor:pointer;font:inherit}
   .mine-tabs button.on{background:#1f5fbf;color:#fff}
+  /* how many episodes each tab holds (with the search box: how many it finds there) */
+  .mine-tabs button .n{display:inline-block;min-width:24px;margin-inline-start:7px;padding:0 7px;border-radius:999px;background:rgba(0,0,0,.12);font-weight:700;text-align:center}
+  .mine-tabs button.on .n{background:rgba(255,255,255,.25)}
+  .mine-tabs button .n:empty{display:none}
   .st{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;white-space:nowrap}
   .st.submitted{background:#fff3cd;color:#7a5a00}
   .st.changes{background:#f8d7da;color:#8a1c28}
@@ -1680,8 +1684,8 @@ window.addEventListener("beforeprint", apply);
     <header><h2 id="mineTitle">تسليماتي</h2><button type="button" id="mineClose">إغلاق ✕</button></header>
     <div class="minebody">
       <div class="mine-tabs" id="mineTabs" hidden>
-        <button type="button" data-tab="wait" class="on">منتظرة المشاهدة</button>
-        <button type="button" data-tab="done">اتراجعت</button>
+        <button type="button" data-tab="wait" class="on">منتظرة المشاهدة<b class="n" id="nWait"></b></button>
+        <button type="button" data-tab="done">اتراجعت<b class="n" id="nDone"></b></button>
       </div>
       <div class="mine-legend">
         <span class="st submitted">تم التسليم</span>
@@ -1765,6 +1769,8 @@ const isWait = r => r.status === "submitted" || r.status === "fixed";
 function renderList() {
   document.getElementById("mineTitle").textContent = libMode ? "الحلقات للمشاهدة" : "تسليماتي";
   document.getElementById("mineTabs").hidden = false;
+  document.getElementById("nWait").textContent = rows.filter(r => isWait(r) && findHit(r)).length;
+  document.getElementById("nDone").textContent = rows.filter(r => !isWait(r) && findHit(r)).length;
   let list = rows;
   // the library sees the newest deliveries first, in both tabs
   const dir = libMode ? -1 : (tab === "wait" ? 1 : -1);
