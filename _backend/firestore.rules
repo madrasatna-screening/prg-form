@@ -1,0 +1,258 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'admin@prg.local';
+    }
+    function isAllowed() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/allowed/$(request.auth.uid));
+    }
+    function isLibrary() {
+      return isAllowed()
+        && get(/databases/$(database)/documents/allowed/$(request.auth.uid)).data.get('role', 'producer') == 'library';
+    }
+    function isShoot() {
+      return isAllowed()
+        && get(/databases/$(database)/documents/allowed/$(request.auth.uid)).data.get('role', 'producer') == 'shoot';
+    }
+    // الأدوار الكبيرة: Senior Producer و Senior Screener
+    function isSProducer() {
+      return isAllowed()
+        && get(/databases/$(database)/documents/allowed/$(request.auth.uid)).data.get('role', 'producer') == 'sproducer';
+    }
+    function isSScreener() {
+      return isAllowed()
+        && get(/databases/$(database)/documents/allowed/$(request.auth.uid)).data.get('role', 'producer') == 'sscreener';
+    }
+    // الـ Senior Post Producer: بيوزّع الحلقات على المونتيرين، وبيسلّم حلقات، وبيشوف التسليمات من غير تعديل
+    function isSPostProducer() {
+      return isAllowed()
+        && get(/databases/$(database)/documents/allowed/$(request.auth.uid)).data.get('role', 'producer') == 'spostproducer';
+    }
+    // المونتير (Editor): بيشوف الحلقات اللي عليه بس، ويدوس «بدأت» و«تم»
+    function isEditor() {
+      return isAllowed()
+        && get(/databases/$(database)/documents/allowed/$(request.auth.uid)).data.get('role', 'producer') == 'editor';
+    }
+    function isSenior() {
+      return isAllowed()
+        && get(/databases/$(database)/documents/allowed/$(request.auth.uid)).data.get('role', 'producer') in ['sproducer', 'sscreener', 'spostproducer'];
+    }
+    // اللي بيسلّم حلقات: أي مستخدم مفعّل غير منتج التصوير والـ Senior Producer والـ Senior Screener والمونتيرين
+    // (الـ Senior Post Producer بيسلّم زي منتج المونتاج)
+    function canDeliver() {
+      return isAllowed()
+        && !(get(/databases/$(database)/documents/allowed/$(request.auth.uid)).data.get('role', 'producer') in ['shoot', 'sproducer', 'sscreener', 'editor']);
+    }
+    function ownsWrite() {
+      return request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == request.auth.token.email.split('@')[0];
+    }
+    function sameStatus() {
+      return request.resource.data.get('status', 'submitted') == resource.data.get('status', 'submitted');
+    }
+    function statusMove() {
+      return resource.data.get('status', 'submitted') == 'changes'
+          && request.resource.data.status == 'fixed';
+    }
+
+    match /allowed/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      // الـ Senior Post Producer والـ Senior Producer بيقروا حسابات المونتيرين بس (علشان يختاروا منهم في التوزيع)
+      allow list: if (isSPostProducer() || isSProducer()) && resource.data.role == 'editor';
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (request.auth != null && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange','pwChangedAt'])
+            && request.resource.data.mustChange == false);
+    }
+
+    match /submissions/{id} {
+      allow create: if (isAdmin() || canDeliver()) && ownsWrite()
+                    && request.resource.data.get('status', 'submitted') == 'submitted';
+      allow update: if (isAdmin() || canDeliver()) && ownsWrite()
+                    && resource.data.uid == request.auth.uid
+                    && (sameStatus() || statusMove())
+                    && resource.data.get('status', 'submitted') != 'approved';
+      allow update: if isLibrary()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['status', 'round', 'lastReviewerName', 'lastReviewedAt'])
+                    && request.resource.data.status in ['changes', 'approved']
+                    && resource.data.get('status', 'submitted') != 'approved';
+      // الأدمن يعدّل بيانات التسليمة (تيرم، مقدم، منتج، تواريخ، قناة)
+      allow update: if isAdmin()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['channel', 'term', 'producer', 'presenter',
+                                   'receivingDate', 'broadcastDate', 'form', 'editedByAdmin']);
+      // الـ Senior Producer يعدّل نفس البيانات (من غير حذف)، والتعديل بيتسجّل باسمه
+      allow update: if isSProducer()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['channel', 'term', 'producer', 'presenter',
+                                   'receivingDate', 'broadcastDate', 'form', 'editedBy', 'editedAt'])
+                    && request.resource.data.editedBy is string
+                    && request.resource.data.editedBy.size() <= 80;
+      // الـ Senior Screener (والأدمن) يصلّح من «الرقابة»: يغيّر الحالة (تصليح نتيجة / ترجيع للمراجعة) ويسجّل ده في audit
+      allow update: if (isAdmin() || isSScreener())
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'audit'])
+                    && request.resource.data.get('status', 'submitted') in ['submitted', 'changes', 'fixed', 'approved'];
+      allow get: if isAdmin() || isLibrary() || isSenior()
+                 || (request.auth != null && (resource == null || resource.data.uid == request.auth.uid));
+      allow list: if isAdmin() || isLibrary() || isSenior()
+                  || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow delete: if isAdmin();
+
+      match /notes/{nid} {
+        allow read: if isAdmin() || isLibrary() || isSenior()
+                    || (request.auth != null
+                        && get(/databases/$(database)/documents/submissions/$(id)).data.uid == request.auth.uid);
+        allow create: if isLibrary() && request.resource.data.by == request.auth.uid;
+        allow update: if (isLibrary() && resource.data.by == request.auth.uid)
+                      || (request.auth != null
+                          && get(/databases/$(database)/documents/submissions/$(id)).data.uid == request.auth.uid
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'doneAt', 'reply', 'replyAt'])
+                          && request.resource.data.get('reply', '').size() <= 300);
+        // أي مشاهد يعتمد رد المنتج أو يرد عليه
+        allow update: if isLibrary()
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['libAck', 'libAckAt', 'libReply', 'libReplyAt'])
+                      && request.resource.data.get('libReply', '').size() <= 300;
+        // الـ Senior Screener (والأدمن) يصلّح نتيجة مشاهدة أو نص ملاحظة
+        allow update: if (isAdmin() || isSScreener())
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['result', 'text', 'supEditedBy', 'supEditedAt'])
+                      && request.resource.data.get('result', 'changes') in ['approved', 'changes']
+                      && request.resource.data.get('text', '').size() <= 2000;
+        allow delete: if isAdmin() || (isLibrary() && resource.data.by == request.auth.uid)
+                      || (isSScreener() && resource.data.kind == 'note');
+      }
+
+      // ===== صور المراجعة =====
+      match /attachments/{aid} {
+        allow create: if isLibrary()
+                      && request.resource.data.by == request.auth.uid
+                      && request.resource.data.data.size() < 400000;
+        allow read: if isAdmin() || isLibrary() || isSenior()
+                    || (request.auth != null
+                        && get(/databases/$(database)/documents/submissions/$(id)).data.uid == request.auth.uid);
+        allow delete: if isAdmin();
+      }
+    }
+
+    // ===== حالة تسليم الحلقات المتصوّرة (داشبورد التصوير عند منتج المونتاج): السيرفر بس اللي بيكتبها =====
+    match /delivered/{k} {
+      allow read: if isAdmin() || isAllowed();
+      allow write: if false;
+    }
+
+    // ===== قفل المشاهدة: مين فاتح أي حلقة دلوقتي (مستند لكل تبويب مفتوح) =====
+    match /locks/{lid} {
+      allow read: if isAdmin() || isLibrary() || isSScreener();
+      allow create, update: if isLibrary()
+                            && request.resource.data.by == request.auth.uid
+                            && request.resource.data.sub is string
+                            && request.resource.data.get('name', '').size() <= 80;
+      // صاحبه يمسحه لما يقفل، وأي مشاهد يمسح قفل قديم اتساب (أقدم من 10 دقايق)
+      allow delete: if isAdmin() || isSScreener()
+                    || (isLibrary() && (resource.data.by == request.auth.uid
+                                        || resource.data.at < request.time - duration.value(10, 'm')));
+    }
+
+    // ===== سجل التصوير: يوم واحد لكل استوديو، والمستند اسمه S{الاستوديو}_D{اليوم} =====
+    match /shoots/{sid} {
+      // التسجيل بيقرا منه المنتجين والمكتبة كمان (عشان استمارة التسليم تتأكد إن الحلقة اتصورت وتجيب المقدم)
+      allow read: if isAdmin() || isAllowed();
+      allow create: if (isShoot() || isAdmin())
+                    && request.resource.data.studio in [1, 2, 3]
+                    && request.resource.data.day is int
+                    && request.resource.data.day >= 1 && request.resource.data.day <= 999
+                    && sid == 'S' + string(request.resource.data.studio) + '_D'
+                              + (request.resource.data.day < 10 ? '0' : '') + string(request.resource.data.day)
+                    && request.resource.data.createdByUid == request.auth.uid
+                    && request.resource.data.lastByUid == request.auth.uid
+                    && request.resource.data.eps is list && request.resource.data.eps.size() <= 200;
+      // منتج التصوير والأدمن والـ Senior Producer (الأخير بيعدّل بس: مالوش إنشاء ولا حذف ولا نقل)
+      allow update: if (isShoot() || isAdmin() || isSProducer())
+                    && request.resource.data.lastByUid == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['date', 'term', 'channel', 'notes', 'eps', 'lastBy', 'lastByUid', 'lastAt', 'log'])
+                    && request.resource.data.eps is list && request.resource.data.eps.size() <= 200;
+      // الأدمن بيحذف أي يوم، ومنتج التصوير بيحذف الأيام اللي هو اللي عملها بس
+      allow delete: if isAdmin() || (isShoot() && resource.data.createdByUid == request.auth.uid);
+    }
+
+    // ===== القوائم المنسدلة (المقدمين والبرامج): الأدمن بيعدّلها من لوحة الأدمن، والكل بيقراها =====
+    match /settings/{sid} {
+      allow read: if isAdmin() || isAllowed();
+      allow write: if isAdmin();
+    }
+
+    // ===== توزيع الحلقات على المونتيرين: مستند لكل حلقة (نفس اسم مستند التسليم: الكود + التيرم) =====
+    match /edits/{eid} {
+      // الأدمن والـ Senior Post Producer والـ Senior Producer بيشوفوا الكل، والمونتير بيشوف حلقاته بس
+      allow list: if isAdmin() || isSPostProducer() || isSProducer()
+                  || (isEditor() && resource.data.editorUid == request.auth.uid);
+      // منتج المونتاج بيقرا مستند الحلقة اللي بيسلّمها بس (علشان اسم المونتير يتكتب لوحده)
+      allow get: if isAdmin() || isSPostProducer() || isSProducer() || canDeliver()
+                 || (isEditor() && resource.data.editorUid == request.auth.uid);
+      // الأدمن والـ Senior Post Producer والـ Senior Producer بيوزّعوا وينقلوا من مونتير لمونتير ويرجّعوا خطوة ويشيلوا
+      allow create: if (isAdmin() || isSPostProducer() || isSProducer()) && editOk()
+                    && request.resource.data.status == 'assigned'
+                    && isEditorUid(request.resource.data.editorUid);
+      allow update: if (isAdmin() || isSPostProducer() || isSProducer()) && editOk()
+                    && (request.resource.data.editorUid == resource.data.editorUid
+                        || isEditorUid(request.resource.data.editorUid));
+      allow delete: if isAdmin() || isSPostProducer() || isSProducer();
+      // المونتير: «بدأت» (لسه → شغال) و«تم» (شغال → خلص) على حلقاته بس، والوقت وقت السيرفر
+      allow update: if isEditor()
+                    && resource.data.editorUid == request.auth.uid
+                    && ((resource.data.status == 'assigned' && request.resource.data.status == 'started'
+                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'startedAt'])
+                         && request.resource.data.startedAt == request.time)
+                     || (resource.data.status == 'started' && request.resource.data.status == 'done'
+                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt'])
+                         && request.resource.data.doneAt == request.time));
+    }
+    function editOk() {
+      return request.resource.data.keys().hasOnly(['code', 'term', 'editorUid', 'editorName', 'status', 'assignedAt', 'assignedBy',
+                                                   'assignedByUid', 'startedAt', 'doneAt', 'presenter', 'shotOn', 'studio', 'day', 'channel'])
+          && request.resource.data.code is string && request.resource.data.code.size() > 0 && request.resource.data.code.size() <= 120
+          && request.resource.data.term is string && request.resource.data.term.size() <= 40
+          && request.resource.data.editorUid is string
+          && request.resource.data.editorName is string
+          && request.resource.data.editorName.size() > 0 && request.resource.data.editorName.size() <= 80
+          && request.resource.data.status in ['assigned', 'started', 'done'];
+    }
+    // الحساب اللي بتتوزّع عليه الحلقة لازم يكون مونتير
+    function isEditorUid(u) {
+      return exists(/databases/$(database)/documents/allowed/$(u))
+          && get(/databases/$(database)/documents/allowed/$(u)).data.get('role', '') == 'editor';
+    }
+
+    // ===== إشعار المونتير بالحلقات اللي اتوزّعت عليه: الصفحة بتكتب ملاحظة واحدة لكل توزيعة، والسيرفر بيبعت الإشعار ويمسحها =====
+    match /editsNotify/{nid} {
+      allow create: if (isAdmin() || isSPostProducer() || isSProducer())
+                    && request.resource.data.keys().hasOnly(['editorUid', 'editorName', 'n', 'codes', 'by', 'byUid', 'at', 'env'])
+                    && request.resource.data.editorUid is string
+                    && isEditorUid(request.resource.data.editorUid)
+                    && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 500
+                    && request.resource.data.codes is list && request.resource.data.codes.size() <= 50
+                    && request.resource.data.byUid == request.auth.uid
+                    && request.resource.data.at == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // ===== إشعارات الموبايل (تطبيق Operation): مستند لكل موبايل، واسمه هو عنوان الإشعارات بتاع الموبايل ده =====
+    // كل واحد بيسجّل موبايله باسمه هو بس، ومحدش بيقرا القايمة غير السيرفر (الـ function اللي بتبعت الإشعار)
+    match /pushTokens/{tok} {
+      allow create, update: if (isAdmin() || isAllowed())
+                            && tok.size() <= 400
+                            && request.resource.data.uid == request.auth.uid
+                            && request.resource.data.keys().hasOnly(['uid', 'name', 'at', 'ua'])
+                            && request.resource.data.get('name', '').size() <= 80
+                            && request.resource.data.get('ua', '').size() <= 300;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow read: if false;
+    }
+  }
+}
