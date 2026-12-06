@@ -1704,7 +1704,7 @@ function rvSave() {
 function rvLoad() { try { const d = JSON.parse(lsGet(rvKey()) || "null"); return d && Array.isArray(d.notes) && d.notes.length ? d.notes : null; } catch (e) { return null; } }
 // copies older than two weeks are thrown away
 try { Object.keys(localStorage).filter(k => k.startsWith(RV_PFX)).forEach(k => { try { if (Date.now() - (JSON.parse(localStorage.getItem(k)).at || 0) > 14 * 864e5) localStorage.removeItem(k); } catch (e) { localStorage.removeItem(k); } }); } catch (e) {}
-let rvT = null, rvBack = false;
+let rvT = null;
 const rvSoon = () => { clearTimeout(rvT); rvT = setTimeout(rvSave, 400); };
 ["input", "click", "paste", "drop", "keyup"].forEach(ev => document.addEventListener(ev, e => { if (libMode && e.target.closest?.("#sheet")) rvSoon(); }, true));
 setInterval(rvSave, 3000);
@@ -2052,7 +2052,7 @@ function paintPaper() {
   let keep = libMode ? readEd() : [];
   if (libMode && canEdit() && !rvTyped(keep).length) {
     const back = rvLoad();
-    if (back) { keep = back; if (!rvBack) { rvBack = true; setTimeout(() => toast("↩️ رجّعتلك الملاحظات اللي كنت كاتبها ومااتحفظتش"), 300); } }
+    if (back) keep = back;                    // the kept notes come back quietly
   }
   clearPaper();
   const list = notes.filter(n => n.kind === "note")
