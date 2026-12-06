@@ -75,6 +75,14 @@
   .scol:hover{outline-color:var(--sb2,rgba(0,0,0,.12))}
   .scol.sel{outline-color:var(--sm)}
   .scol .hint{font-size:12px;color:var(--sm);margin-top:8px}
+  /* the admin's name for each studio, under its number (producers mix the studios up) */
+  .slab{display:flex;align-items:center;gap:6px;margin:-2px 0 8px;font-size:13.5px;font-weight:700;color:var(--sd);min-width:0}
+  .slab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .slb{border:1px solid var(--sm);background:#fff;color:var(--sd);border-radius:6px;padding:2px 8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;flex:0 0 auto}
+  .slb.p{background:var(--sm);border-color:var(--sm);color:#fff}
+  .slb.add{border-style:dashed;background:transparent}
+  .slab.ed input{flex:1;min-width:0;font:inherit;font-size:13px;font-weight:400;padding:4px 6px;border:1px solid var(--sm);border-radius:6px;background:#fff}
+  #studioArea>.slab{margin:-4px 0 12px;font-size:14.5px}
   #studioArea{flex:1 1 100%;min-width:0;background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);border-top:5px solid var(--sm);padding:12px 14px}
   #studioArea>h2{margin:0 0 10px;font-size:17px;color:var(--sd);display:flex;align-items:center;gap:10px}
   #studioArea>h2 small{font-weight:400;font-size:13px;color:#4a5562}
@@ -345,7 +353,15 @@ const TERMS = ["التيرم الأول", "التيرم الثاني", "الصي
 const termOf = s => (s && s.term) || TERMS[0];          // days saved before the term field existed = first term
 const TERM_SHORT = { "التيرم الأول": "ت1", "التيرم الثاني": "ت2", "الصيف": "صيف" };
 $("fTerm").innerHTML = TERMS.map(t => `<option>${t}</option>`).join("");
-$("fStudio").innerHTML = STUDIOS.map(s => `<option value="${s}">استوديو ${s}</option>`).join("");
+/* the admin's name for each studio (settings/studios = { labels: { "1": "…" } }), shown under the studio's number */
+let SLABEL = {}, slEdit = 0, slDraft = null, stopLabels = null, shootsReady = false;
+const slab = n => String(SLABEL[n] || "").trim();
+function paintStudioOpts() {
+  const v = $("fStudio").value;
+  $("fStudio").innerHTML = STUDIOS.map(s => `<option value="${s}">استوديو ${s}${slab(s) ? " — " + esc(slab(s)) : ""}</option>`).join("");
+  if (v) $("fStudio").value = v;
+}
+paintStudioOpts();
 
 /* ---------- state ---------- */
 const idOf = (studio, day) => "S" + studio + "_D" + pad(day);
@@ -422,7 +438,7 @@ function renderSide() {
     const list = Object.entries(shoots).filter(([, s]) => s.studio === n).sort((a, b) => b[1].day - a[1].day);
     const eps = list.reduce((t, [, s]) => t + (s.eps || []).length, 0);
     return `<div class="scol s${n}${sView === n ? " sel" : ""}" data-studio="${n}"><h3>استوديو ${n} <small>${list.length} ${list.length >= 2 && list.length <= 10 ? "أيام" : "يوم"} · ${nEps(eps)}</small>`
-      + `</h3><div class="slist">`
+      + `</h3>${slabHtml(n, true)}<div class="slist">`
       + (list.length ? list.map(([id, s]) => {
           const d = s.date ? s.date.split("-").reverse().join("/") : "";   // 03/12/2026
           return `<button type="button" class="dayrow ${id === curId ? "on" : ""}" data-open="${id}"><b>Day${pad(s.day)}</b><span>${esc(d)} · ${nEps((s.eps || []).length)}</span></button>`;
@@ -514,6 +530,29 @@ function diffEps(before, after) {
   return ch;
 }
 const dmyS = ymd => ymd ? ymd.split("-").reverse().join("/") : "—";
+// under a studio's number: its name; the admin writes or changes it right here (in the studio boxes)
+function slabHtml(n, editable) {
+  const t = slab(n), adm = !!(editable && me && me.admin);
+  if (adm && slEdit === n) return `<div class="slab ed"><input id="slIn" maxlength="60" value="${esc(slDraft ?? t)}" placeholder="مثلًا: مدرستنا 2 · الإعدادي"><button type="button" class="slb p" data-slsave="${n}">حفظ</button><button type="button" class="slb" data-slcancel>إلغاء</button></div>`;
+  if (t) return `<div class="slab"><span title="${esc(t)}">📌 ${esc(t)}</span>${adm ? `<button type="button" class="slb" data-sledit="${n}" title="غيّر العنوان">✏️</button>` : ""}</div>`;
+  return adm ? `<div class="slab"><button type="button" class="slb add" data-sledit="${n}">＋ اكتب عنوان للاستوديو</button></div>` : "";
+}
+async function onLabel(e) {
+  const ed = e.target.closest("[data-sledit]"), sv = e.target.closest("[data-slsave]");
+  if (ed) { slEdit = +ed.dataset.sledit; slDraft = null; renderSide(); const i = $("slIn"); if (i) { i.focus(); i.select(); } return; }
+  if (e.target.closest("[data-slcancel]")) { slEdit = 0; slDraft = null; renderSide(); return; }
+  if (sv) await saveLabel(+sv.dataset.slsave);
+}
+async function saveLabel(n) {
+  const i = $("slIn"); if (!i || i.disabled) return;
+  const v = i.value.trim().replace(/\s+/g, " ").slice(0, 60);
+  i.disabled = true;
+  try {
+    await setDoc(doc(db, "settings", "studios"), { labels: { [n]: v }, updatedAt: serverTimestamp(), updatedBy: me.name }, { merge: true });
+    SLABEL = { ...SLABEL, [n]: v }; slEdit = 0; slDraft = null;
+    renderSide(); renderStudio(); paintStudioOpts();
+  } catch (err) { i.disabled = false; alert("العنوان ماتحفظش (" + (err.code || err.message) + ")."); }
+}
 /* one studio's details: every day of it with its episodes (to read); a day opens from here too */
 let sView = null;
 let fixedStudio = false;      // a new day started from a studio's own box: its studio is already chosen
@@ -524,7 +563,7 @@ function renderStudio() {
   const eps = list.reduce((t, [, s]) => t + (s.eps || []).length, 0);
   a.innerHTML = `<h2>استوديو ${n} <small>${list.length} ${list.length >= 2 && list.length <= 10 ? "أيام" : "يوم"} · ${nEps(eps)}</small>`
     + (readOnly || (me && me.sup) ? "" : `<button type="button" class="btn p" data-new="${n}">＋ يوم جديد في استوديو ${n}</button>`)
-    + `</h2>`
+    + `</h2>` + slabHtml(n, false)
     + (list.length ? list.map(([id, s]) => `<div class="sday"><h4>Day${pad(s.day)} <small>${esc(s.date ? s.date.split("-").reverse().join("/") : "")} · ${esc(termOf(s))} · ${nEps((s.eps || []).length)}</small><button type="button" data-open="${id}">فتح اليوم</button></h4>`
         + `<table><tr><th style="width:24%">الكود</th><th style="width:24%">الفئة</th><th style="width:12%">المقدم</th><th style="width:12%">المخرج</th><th style="width:12%">المنتج</th><th>الملاحظات</th></tr>`
         + (s.eps || []).map(e => `<tr><td class="c" title="${esc(e.code)}">${esc(e.code)}</td><td>${esc([e.ptype, e.grade, e.subject].filter(Boolean).join(" · "))}</td><td>${esc(e.presenter || "")}</td><td>${esc(e.director || "")}</td><td>${esc(e.producer || "")}</td><td class="n">${esc(e.notes || "—")}</td></tr>`).join("")
@@ -588,6 +627,7 @@ function onPick(e) {
   openDay(b.dataset.open); $("dayArea").scrollIntoView({ behavior: "smooth" });
 }
 $("days").addEventListener("click", e => {
+  if (e.target.closest(".slab")) { onLabel(e); return; }    // the studio's name (and its editor) is not a click on the box
   if (!e.target.closest("[data-new],[data-open]")) {       // a click on the studio box (not on a day): show the studio's details
     const c = e.target.closest("[data-studio]"); if (!c || !confirmLeave()) return;
     dirty = false; curId = null; model = null; sView = +c.dataset.studio; tab = sView; render();
@@ -596,6 +636,12 @@ $("days").addEventListener("click", e => {
   onPick(e);
 });
 $("studioArea").addEventListener("click", onPick);
+$("days").addEventListener("input", e => { if (e.target.id === "slIn") slDraft = e.target.value; });
+$("days").addEventListener("keydown", e => {
+  if (e.target.id !== "slIn") return;
+  if (e.key === "Enter") { e.preventDefault(); saveLabel(slEdit); }
+  if (e.key === "Escape") { slEdit = 0; slDraft = null; renderSide(); }
+});
 $("closeDay").onclick = () => { if (confirmLeave()) { dirty = false; closeDay(); } };
 // back to the studios only (after a day is deleted)
 function closeDay() { curId = null; model = null; editing = true; sView = null; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -716,6 +762,8 @@ $("out").onclick = () => { if (confirmLeave()) { dirty = false; signOut(auth); }
 
 onAuthStateChanged(auth, async u => {
   if (stopShoots) { stopShoots(); stopShoots = null; }
+  if (stopLabels) { stopLabels(); stopLabels = null; }
+  shootsReady = false; slEdit = 0; slDraft = null;
   if (!u) { $("app").hidden = true; $("login").hidden = false; return; }
   let a = {};
   if (u.email !== ADMIN) {
@@ -733,8 +781,12 @@ onAuthStateChanged(auth, async u => {
   if (a.mustChange === true) openPw(true);
   loadSharedLists();
   let first = true;
+  stopLabels = onSnapshot(doc(db, "settings", "studios"), s => {
+    SLABEL = (s.exists() && s.data().labels) || {};
+    paintStudioOpts(); if (shootsReady) { renderSide(); renderStudio(); }
+  }, () => {});
   stopShoots = onSnapshot(collection(db, "shoots"), snap => {
-    shoots = {}; snap.docs.forEach(d => { shoots[d.id] = d.data(); });
+    shoots = {}; snap.docs.forEach(d => { shoots[d.id] = d.data(); }); shootsReady = true;
     if (me && me.sup) producersFromDays();
     if (first) { first = false; render(); return; }     // the page opens on the studios; a day opens when it's picked (or «يوم تصوير جديد»)
     // someone else saved the day open here while it has unsaved changes: say so now, not only at save time
