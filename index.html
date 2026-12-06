@@ -1687,6 +1687,29 @@ const fmtD = d => d ? d.toLocaleDateString("en-GB") : "";
 const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
 const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
 const toast = t => { const el = document.getElementById("mineToast"); el.textContent = t; el.hidden = false; setTimeout(() => el.hidden = true, 3500); };
+/* the library's notes are kept on this device while they are being written (every few seconds and at every change),
+   so a refresh, a cut connection or the computer switching off loses nothing: the notes come back when the episode
+   is opened again. One copy per episode and review round; it is removed once the review is saved. */
+const RV_PFX = LS_DRAFT.replace(/draft_v1$/, "rvdraft_");
+const rvKey = () => sub ? RV_PFX + sub.id + "_" + (sub.round || 0) : "";
+const rvTyped = l => l.filter(n => n.tc || n.text || n.cats.length || (n.imgs && n.imgs.length));
+let rvDone = false;                         // the review was saved: nothing more is kept until the page reloads
+function rvSave() {
+  if (rvDone || !libMode || !sub || !canEdit() || !tbody) return;
+  const k = rvKey(), list = rvTyped(readEd());
+  if (!list.length) { lsSet(k, ""); return; }
+  const put = l => localStorage.setItem(k, JSON.stringify({ at: Date.now(), notes: l }));
+  try { put(list); } catch (e) { try { put(list.map(n => ({ ...n, imgs: [] }))); } catch (x) {} }   // too big with the pictures: the words at least
+}
+function rvLoad() { try { const d = JSON.parse(lsGet(rvKey()) || "null"); return d && Array.isArray(d.notes) && d.notes.length ? d.notes : null; } catch (e) { return null; } }
+// copies older than two weeks are thrown away
+try { Object.keys(localStorage).filter(k => k.startsWith(RV_PFX)).forEach(k => { try { if (Date.now() - (JSON.parse(localStorage.getItem(k)).at || 0) > 14 * 864e5) localStorage.removeItem(k); } catch (e) { localStorage.removeItem(k); } }); } catch (e) {}
+let rvT = null, rvBack = false;
+const rvSoon = () => { clearTimeout(rvT); rvT = setTimeout(rvSave, 400); };
+["input", "click", "paste", "drop", "keyup"].forEach(ev => document.addEventListener(ev, e => { if (libMode && e.target.closest?.("#sheet")) rvSoon(); }, true));
+setInterval(rvSave, 3000);
+addEventListener("pagehide", rvSave);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") rvSave(); });
 
 /* ---------- toolbar button ---------- */
 const tb = document.querySelector(".toolbar");
@@ -2026,7 +2049,11 @@ function vinHtml() {
   return '<select class="vin"><option value="">اختر اسمك</option>' + viewerList.map(n => '<option' + (n === vname ? " selected" : "") + '>' + esc(n) + '</option>').join("") + "</select>";
 }
 function paintPaper() {
-  const keep = libMode ? readEd() : [];
+  let keep = libMode ? readEd() : [];
+  if (libMode && canEdit() && !rvTyped(keep).length) {
+    const back = rvLoad();
+    if (back) { keep = back; if (!rvBack) { rvBack = true; setTimeout(() => toast("↩️ رجّعتلك الملاحظات اللي كنت كاتبها ومااتحفظتش"), 300); } }
+  }
   clearPaper();
   const list = notes.filter(n => n.kind === "note")
     .sort((a, b) => (a.round - b.round) || ((a.at || 0) - (b.at || 0)));
@@ -2321,6 +2348,7 @@ document.getElementById("yesNew")?.addEventListener("click", () => closeOpen());
 /* ---------- library: save a review ---------- */
 async function submitReview(result) {
   if (!libMode || !sub || !canEdit()) return;
+  const rvk = rvKey();                        // this round's kept copy (the round moves on once saved)
   stopRec();
   const name = (document.querySelector(".vin")?.value || "").trim();
   if (!name) { alert("اختار اسمك تحت SCREENER في خانة المشاهدة (هو اللي هيتسجل)."); return; }
@@ -2360,6 +2388,7 @@ async function submitReview(result) {
             ids.length ? { imgs: ids, thumbs: n.imgs.map(m => m.thumb) } : {}));
       });
     });
+    rvDone = true; clearTimeout(rvT); lsSet(rvk, "");
     toast(result === "approved" ? "✅ اتسجّلت صالحة للإذاعة" : "💾 اتحفظت الملاحظات وراحت للمنتج");
     setTimeout(leaveOpen, 900);
   } catch (err) {
