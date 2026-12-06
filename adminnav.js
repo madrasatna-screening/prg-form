@@ -1,5 +1,5 @@
 /* One navigation bar, the same on every page:
-   متابعة الحلقات · التصوير · المونتاج (التسليمات · الاستمارة) · الرقابة · الإعدادات
+   متابعة الحلقات · التصوير · المونتاج (التسليمات · المونتيرين) · الرقابة · الإعدادات
    It shows for the admin (everything) and for the senior roles (only their departments);
    everyone else never sees it. */
 import "./datefmt.js";   // every date box shows day/month/year
@@ -55,7 +55,7 @@ const GRID_ICON = '<svg class="aico" viewBox="0 0 64 64" aria-hidden="true"><def
 const GROUPS = [
   ["📊 متابعة الحلقات", [[SITE + "prg-form/dashboard.html", "حالة الحلقات", [A, SP, SPP]], [SITE + "prg-form/grid.html", GRID_ICON + "الخريطة", [A, SP, SPP]]]],
   ["🎬 التصوير", [[SITE + "prg-form/shoot.html", "سجل التصوير", [A, SP]]]],
-  ["🎞️ المونتاج", [[SITE + "prg-form/admin.html", "📋 التسليمات", [A, SP, SPP]], [SITE + "prg-form/editors.html", "✂️ المونتيرين", [A, SP, SPP, ED]], [SITE + "prg-form/index.html", "📝 الاستمارة", [A]]]],
+  ["🎞️ المونتاج", [[SITE + "prg-form/admin.html", "📋 التسليمات", [A, SP, SPP]], [SITE + "prg-form/editors.html", "✂️ المونتيرين", [A, SP, SPP, ED]]]],
   [CENSOR_ICON + "الرقابة", [[SITE + "prg-form/dashboard.html?p=review", "تقرير المشاهدة", [A, SP, SS]]]],
   ["⚙️ الإعدادات", [[SITE + "prg-form/admin.html?p=manage", "المستخدمين والقوائم", [A]]]]
 ];
