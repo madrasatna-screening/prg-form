@@ -241,7 +241,7 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, query, where, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, query, where, onSnapshot, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBR-MeJoQ1MAIATbB9rW5ut14VXjixpM_c",
@@ -483,6 +483,12 @@ $("bGo").onclick = async () => {
   })));
   const bad = todo.filter((r, i) => res[i].status === "rejected");
   rows.forEach(r => { if (!bad.includes(r)) sel.delete(r.id); });
+  // the editor's phone: one notification for the lot (the server sends it from this note, then removes the note)
+  const good = todo.filter(r => !bad.includes(r));
+  if (good.length) addDoc(collection(db, "editsNotify"), {
+    editorUid: ed.uid, editorName: ed.name, n: good.length, codes: good.slice(0, 50).map(r => r.code),
+    by: ME.name, byUid: ME.uid, at: serverTimestamp(), env: location.pathname.includes("prg-form-dev") ? "dev" : "live"
+  }).catch(e => console.warn("editsNotify:", e.code || e.message));
   b.disabled = false; b.textContent = "وزّع";
   if (bad.length) {
     const why = res.find(x => x.status === "rejected").reason;
