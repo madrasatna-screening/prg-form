@@ -58,12 +58,15 @@ async function send(roles, title, body, page, tag, uid) {
       },
     });
     // phones that uninstalled the app or turned notifications off: forget them
+    const failed = new Map();                                    // any other failure: how many phones, per cause
     await Promise.all(res.responses.map((r, k) => {
       const code = r.error && r.error.code;
       if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") return part[k].ref.delete();
-      if (r.error) console.error("push failed", part[k].get("name"), code);
+      if (r.error) failed.set(code || r.error.message, (failed.get(code || r.error.message) || 0) + 1);
       return null;
     }));
+    // an Error (with its stack) reaches Error Reporting, which e-mails the admin the first time a cause shows up
+    failed.forEach((n, why) => console.error(new Error("push failed (" + why + ") for " + n + " phone(s) · " + tag)));
     console.log(tag, uid ? "owner" : roles.join("+"), "sent", res.successCount, "of", part.length);
   }
 }

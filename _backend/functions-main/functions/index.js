@@ -56,7 +56,8 @@ exports.notifyTelegram = onDocumentWritten(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: CHAT_ID.value(), text, parse_mode: "HTML", disable_web_page_preview: true }),
     });
-    if (!res.ok) console.error("telegram failed", res.status, await res.text());
+    // an Error (with its stack) reaches Error Reporting, which e-mails the admin the first time it happens
+    if (!res.ok) console.error(new Error("telegram failed " + res.status + ": " + (await res.text()).slice(0, 300)));
   }
 );
 
@@ -80,6 +81,38 @@ exports.adminSetPassword = onCall({ region: REGION }, async req => {
   await admin.firestore().doc("allowed/" + uid).set(
     { mustChange: true, pwResetAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
   return { ok: true };
+});
+
+/* ---------- admin: add a user («المستخدمين» ← «إضافة») ----------
+   Accounts are made here, not in the page, so sign-up can stay closed in Firebase Authentication
+   (nobody can make an account with the site's key). Only admin@prg.local may call it.
+   A name that belonged to a stopped user (no allowed doc) comes back with the new password;
+   a name of an active user is refused (its password is changed from «تعديل» instead). */
+const ROLES = ["producer", "library", "shoot", "sproducer", "sscreener", "spostproducer", "editor"];
+exports.adminCreateUser = onCall({ region: REGION }, async req => {
+  if (!req.auth || req.auth.token.email !== ADMIN_EMAIL) throw new HttpsError("permission-denied", "admin only");
+  const d = req.data || {};
+  const username = String(d.username || "").trim().toLowerCase();
+  const password = String(d.password || "");
+  const displayName = String(d.displayName || "").trim().replace(/\s+/g, " ").slice(0, 80);
+  const role = String(d.role || "");
+  if (!/^[a-z0-9._-]{3,30}$/.test(username) || username === "admin") throw new HttpsError("invalid-argument", "bad username");
+  if (password.length < 6) throw new HttpsError("invalid-argument", "password too short");
+  if (!ROLES.includes(role)) throw new HttpsError("invalid-argument", "bad role");
+  const email = username + "@prg.local", db = admin.firestore();
+  let user = null, again = false;
+  try { user = await admin.auth().getUserByEmail(email); }
+  catch (e) { if (e.code !== "auth/user-not-found") throw e; }
+  if (user) {
+    if ((await db.doc("allowed/" + user.uid).get()).exists) throw new HttpsError("already-exists", "active user");
+    await admin.auth().updateUser(user.uid, { password, disabled: false });
+    again = true;
+  } else {
+    user = await admin.auth().createUser({ email, password });
+  }
+  await db.doc("allowed/" + user.uid).set({
+    username, displayName, role, createdAt: admin.firestore.FieldValue.serverTimestamp(), mustChange: true });
+  return { uid: user.uid, again };
 });
 
 /* ---------- which shot episodes were delivered: delivered/{code~term} ----------
