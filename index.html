@@ -1541,6 +1541,10 @@ window.addEventListener("beforeprint", apply);
   #openbar{direction:rtl;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;line-height:1.7;padding:9px 16px;background:#fff8e1;border-bottom:2px solid #e0b100;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   #openbar[hidden]{display:none}
   #openbar .ob-t{flex:1;min-width:220px}
+  #openbar .ob-2{display:flex;flex-direction:column;gap:2px;line-height:1.5}
+  #openbar .ob-l1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #openbar .ob-code{font-size:19px;font-weight:800;font-family:Consolas,Menlo,"Segoe UI",monospace;letter-spacing:.2px;word-break:break-all}
+  @media (max-width:600px){#openbar .ob-2{flex-basis:100%}}   /* phones: the two lines get the whole width, the buttons go under them */
   #openbar button{border:0;border-radius:6px;padding:6px 12px;background:#e3e6ea;cursor:pointer;font:inherit}
   #openbar button.ok{background:#1d7a3a;color:#fff} #openbar button.pr{background:#1f5fbf;color:#fff}
   #openbar button:disabled{opacity:.55;cursor:default}
@@ -2204,7 +2208,7 @@ function paintBar() {
   const st = LABEL[sub.status] ? sub.status : "submitted";
   let txt, extra = "";
   if (libMode) {
-    txt = { submitted: "حلقة جديدة منتظرة مشاهدتك. اكتب ملاحظاتك في الجدول (الصفوف الصفراء)، أو اعتمد لو مفيش ملاحظات.",
+    txt = { submitted: "اكتب ملاحظاتك في الجدول أو اعتمد لو مفيش ملاحظات.",
             changes: "المنتج لسه بينفّذ الملاحظات.",
             fixed: "المنتج نفّذ الملاحظات. راجعها واكتب ملاحظات جديدة، أو اعتمد.",
             approved: "✅ صالحة للإذاعة. الحلقة اتقفلت." }[st];
@@ -2215,7 +2219,11 @@ function paintBar() {
             fixed: "✔ بعتّ التعديلات، منتظرة مراجعة المكتبة.",
             approved: "✅ صالحة للإذاعة. الحلقة دي اتقفلت ومينفعش تتعدّل." }[st];
   }
-  bar.innerHTML = `<span class="st ${st}">${LABEL[st]}</span><span class="ob-t"><b dir="ltr">${esc(sub.code)}</b> — ${txt}</span>${extra}${libMode ? "" : '<button type="button" class="ok" id="obPdf">📄 حفظ PDF</button>'}<button type="button" id="obClose">إغلاق الاستمارة</button>`;
+  // the library sees two lines: the state and the episode's code (big), then what to do
+  const head = libMode
+    ? `<span class="ob-t ob-2"><span class="ob-l1"><span class="st ${st}">${LABEL[st]}</span><b class="ob-code" dir="ltr">${esc(sub.code)}</b></span><span class="ob-l2">${txt}</span></span>`
+    : `<span class="st ${st}">${LABEL[st]}</span><span class="ob-t"><b dir="ltr">${esc(sub.code)}</b> — ${txt}</span>`;
+  bar.innerHTML = `${head}${extra}${libMode ? "" : '<button type="button" class="ok" id="obPdf">📄 حفظ PDF</button>'}<button type="button" id="obClose">إغلاق الاستمارة</button>`;
   bar.hidden = false;
   if (rec) document.getElementById("lbMic")?.classList.add("rec");
 }
