@@ -52,7 +52,7 @@
     // the admin always starts on «📊 متابعة الحلقات» (phone app, bookmark, typed or shared link), but not when he
     // taps «📝 الاستمارة» on one of the site's own pages: then that page is the referrer
     if (r === "admin" && !document.referrer.startsWith(location.origin + "/")) HOME.admin = "dashboard.html";
-    // the Senior Post Producer the same way: he starts on «✂️ المونتيرين», and his «📝 الاستمارة» tab opens the form
+    // the Senior Post Producer the same way: he starts on «المونتيرين», and his «📝 الاستمارة» tab opens the form
     if (r === "spostproducer" && !document.referrer.startsWith(location.origin + "/")) HOME.spostproducer = "editors.html";
     // once per app session only: a page that sends a wrong role back here can never make a loop
     if (HOME[r] && !sessionStorage.getItem("prg2_jumped")) { sessionStorage.setItem("prg2_jumped", "1"); location.replace(HOME[r]); return; }
@@ -2479,7 +2479,7 @@ onAuthStateChanged(auth, u => {
     if (a.role === "sscreener") { location.replace("dashboard.html?p=review"); return; }
     // the editors (المونتيرين) and the Senior Post Producer who hands them the episodes have their own page
     if (a.role === "editor") { location.replace("editors.html"); return; }
-    // the Senior Post Producer also delivers: he starts on «✂️ المونتيرين» (once per app session, not when he came
+    // the Senior Post Producer also delivers: he starts on «المونتيرين» (once per app session, not when he came
     // from the site's own pages, e.g. his «📝 الاستمارة» tab), and otherwise uses this form like a Post Producer
     if (a.role === "spostproducer") {
       try {

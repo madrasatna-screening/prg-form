@@ -92,6 +92,7 @@
   .chip.done{background:#ddf1e2;color:#14592a;border-color:#b5dcc0}
   .chip.dlv{background:#e3edfb;color:#1f4f99;border-color:#b9cdee}
   .who{font-size:13px;font-weight:700;color:#1d2733}
+  .eico{width:1.3em;height:1.3em;flex:0 0 auto;margin-inline-end:.3em;vertical-align:-.28em}
   /* tabs and filters */
   .tabs{display:flex;gap:6px;background:#fff;border-radius:10px;padding:5px;box-shadow:0 1px 6px rgba(0,0,0,.08);width:max-content;max-width:100%}
   .tabs button{border:0;background:transparent;border-radius:7px;padding:8px 16px;font:inherit;font-size:14.5px;font-weight:700;color:#3a4552;cursor:pointer}
@@ -289,6 +290,8 @@ function dur(a, b) {
   const d = Math.floor(h / 24), rh = h % 24;
   return cnt(d, "يوم", "يومين", "أيام") + (rh ? " و" + cnt(rh, "ساعة", "ساعتين", "ساعات") : "");
 }
+// beside an editor's name: the timeline icon of «المونتيرين» in the top bar
+const ED_ICON = '<svg class="eico" viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="11.6" width="58" height="44" rx="8" fill="#1d2733" opacity=".3"/><rect x="3" y="10" width="58" height="44" rx="8" fill="#4a5a6c" stroke="#2f3b4a" stroke-width="1.2"/><rect x="7" y="14" width="50" height="36" rx="4.5" fill="#17202a"/><path d="M12 17.5v2.2M18 17.5v1.4M24 17.5v2.2M30 17.5v1.4M42 17.5v2.2M48 17.5v1.4M54 17.5v2.2" stroke="#7d8ea2" stroke-width="1.2" stroke-linecap="round"/><rect x="10" y="22.5" width="17" height="8.5" rx="2" fill="#4f8fe8"/><rect x="28.6" y="22.5" width="11.4" height="8.5" rx="2" fill="#a06fdc"/><rect x="41.6" y="22.5" width="12.4" height="8.5" rx="2" fill="#35b5aa"/><rect x="14" y="33" width="21" height="7.5" rx="2" fill="#f3a93b"/><rect x="38" y="33" width="11" height="7.5" rx="2" fill="#e8665b"/><rect x="10" y="42.5" width="44" height="5" rx="1.8" fill="#5cbf60"/><path d="M13 45v0M15.5 43.8v2.4M18 44.3v1.4M20.5 43.4v3.2M23 44v2M25.5 43.6v2.8M28 44.4v1.2M30.5 43.5v3M33 44.1v1.8M38.5 43.7v2.6M41 44.3v1.4M43.5 43.4v3.2M46 44v2M48.5 43.7v2.6M51 44.3v1.4" stroke="#1f5d27" stroke-width="1.1" stroke-linecap="round"/><path d="M36 16.5v33.5" stroke="#ff3b30" stroke-width="1.9" stroke-linecap="round"/><path d="M32 11.8h8l-4 5.2z" fill="#ff3b30" stroke="#b81e2b" stroke-width=".6" stroke-linejoin="round"/></svg>';
 const ST = { assigned: "لسه مابدأش", started: "شغال عليها", done: "خلص المونتاج" };
 
 let ROLE = "", ME = null, RO = false;
@@ -428,7 +431,7 @@ function renderDist() {
   $("dShow").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === show); b.querySelector("b").textContent = n[b.dataset.v]; });
   const list = show === "free" ? free : show === "taken" ? taken : base;
   $("dHint").hidden = RO || !list.length;
-  const chip = r => { const a = EDM[r.id]; return a ? `<span class="chip ${esc(a.status)}">✂️ ${esc(a.editorName)} · ${ST[a.status] || ""}</span>` : `<span class="chip free">لسه ماتوزّعتش</span>`; };
+  const chip = r => { const a = EDM[r.id]; return a ? `<span class="chip ${esc(a.status)}">${ED_ICON}${esc(a.editorName)} · ${ST[a.status] || ""}</span>` : `<span class="chip free">لسه ماتوزّعتش</span>`; };
   const tag = RO ? "div" : "label";
   $("dList").innerHTML = list.length ? list.map(r => `<${tag} class="ep${sel.has(r.id) ? " sel" : ""}" data-id="${esc(r.id)}">
       ${RO ? "" : `<input type="checkbox" class="ck" data-ck="${esc(r.id)}"${sel.has(r.id) ? " checked" : ""}>`}
@@ -522,7 +525,7 @@ function renderFollow() {
     const act = c.list.filter(x => x.status !== "done").sort((a, b) => (a.status === "started" ? 0 : 1) - (b.status === "started" ? 0 : 1) || byTime("assignedAt", 1)(a, b));
     const done = c.list.filter(x => x.status === "done").sort(byTime("doneAt", -1));
     const n = k => c.list.filter(x => x.status === k).length;
-    return `<div class="ed"><header><h3>✂️ ${esc(c.name)}</h3><span class="n"><span class="chip assigned">لسه<b>${n("assigned")}</b></span><span class="chip started">شغال<b>${n("started")}</b></span><span class="chip done">خلص<b>${n("done")}</b></span></span></header>
+    return `<div class="ed"><header><h3>${ED_ICON}${esc(c.name)}</h3><span class="n"><span class="chip assigned">لسه<b>${n("assigned")}</b></span><span class="chip started">شغال<b>${n("started")}</b></span><span class="chip done">خلص<b>${n("done")}</b></span></span></header>
       <div class="rows">${act.length ? act.map(row).join("") : `<div class="none">مفيش حلقات عليه دلوقتي.</div>`}</div>
       ${done.length ? `<details><summary>خلصهم (${done.length})</summary><div class="rows">${done.map(row).join("")}</div></details>` : ""}</div>`;
   }).join("") : `<div class="empty">لسه مفيش مونتيرين.${RO ? "" : " اعمل حساب بدور «Editor» من «⚙️ الإعدادات ← المستخدمين»."}</div>`;
