@@ -498,8 +498,17 @@ const filt = new Set();
 const PHONE = matchMedia("(max-width:600px)");
 // printing (or saving as PDF): always the whole week on one landscape page, whatever the screen
 let printing = false;
-addEventListener("beforeprint", () => { if (!printing) { printing = true; paint(); } });
-addEventListener("afterprint", () => { printing = false; paint(); });
+// the PDF is named after the week's own file (its full name and week number), e.g. «M2 GRID 2026_1st TERM - WK14 from 12 December»:
+// browsers name a saved PDF after the page title, so the title becomes that name while printing
+const pageTitle = document.title;
+function pdfName(g) {
+  let n = String(g.file || "").replace(/\.xlsx?$/i, "").trim() || [g.header, g.title].filter(Boolean).join(" - ") || g.channel;
+  if (g.week && !new RegExp("w(?:ee)?k[\\s_.-]*0?" + g.week + "(?!\\d)", "i").test(n)) n += " - WK" + g.week;
+  return n.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+}
+const printTitle = on => { const g = on && (GRIDS || []).find(x => x.id === curId); document.title = g ? pdfName(g) : pageTitle; };
+addEventListener("beforeprint", () => { printTitle(true); if (!printing) { printing = true; paint(); } });
+addEventListener("afterprint", () => { printing = false; printTitle(false); paint(); });
 PHONE.addEventListener?.("change", () => paint());
 const weekLabel = g => "الأسبوع " + (g.week || "؟") + " · " + (g.term || "") + (g.days && g.days.length ? " · " + dm(g.days[0]) + " – " + dm(g.days[g.days.length - 1]) : "");
 const sortWeeks = (a, b) => String((b.days || [])[0] || "").localeCompare(String((a.days || [])[0] || "")) || (b.week || 0) - (a.week || 0);
@@ -566,7 +575,7 @@ function draw(g) {
 }
 $("chs").addEventListener("click", e => { const b = e.target.closest("[data-ch]"); if (!b) return; curCh = b.dataset.ch; lsSet(LS_CH, curCh); curId = ""; paint(); });
 $("wk").onchange = () => { curId = $("wk").value; paint(); };
-$("prBtn").onclick = () => { printing = true; paint(); window.print(); };
+$("prBtn").onclick = () => { printing = true; printTitle(true); paint(); window.print(); };
 $("legend").addEventListener("change", e => { const i = e.target.closest("input[data-st]"); if (!i) return; if (i.checked) filt.add(i.dataset.st); else filt.delete(i.dataset.st); paint(); });
 $("legend").addEventListener("click", e => { if (e.target.closest("#lgAll")) { filt.clear(); paint(); } });
 $("gdays").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (!b) return; curDay = +b.dataset.day; paint(); });
