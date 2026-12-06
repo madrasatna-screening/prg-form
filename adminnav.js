@@ -236,7 +236,7 @@ const VAPID = "BDbcMZMW5VHZrtI--mDgqhKboMAwJ96TxIyYlFx4TR8hfwI3Jb9E7iEs8NRzh3T0y
 const PUSH_ROLES = [A, SP, SS, "producer", "library", ED, SPP];
 const PUSH_WHAT = { producer: "أول ما يوم تصوير جديد يتضاف، وأول ما نتيجة مشاهدة حلقتك تطلع", library: "أول ما حلقة تتسلّم", [SS]: "أول ما حلقة تتسلّم",
                     [A]: "بأيام التصوير والتسليمات ونتايج المشاهدة", [SP]: "بأيام التصوير والتسليمات ونتايج المشاهدة",
-                    [ED]: "أول ما حلقات جديدة تتوزّع عليك", [SPP]: "أول ما نتيجة مشاهدة حلقة من اللي سلّمتها تطلع" };
+                    [ED]: "أول ما حلقات جديدة تتوزّع عليك", [SPP]: "أول ما يوم تصوير جديد يتضاف، وأول ما نتيجة مشاهدة حلقة من اللي سلّمتها تطلع" };
 const PUSH_LIVE = !location.pathname.includes("prg-form-dev") && window.top === window;   // test site: never (it shares this address)
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
