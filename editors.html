@@ -47,15 +47,26 @@
   .msg:empty{display:none}
   .msg.err{color:#b3261e;font-weight:600}
   .hello{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 6px rgba(0,0,0,.08);font-size:14.5px;line-height:1.7}
-  .cnt{display:flex;gap:8px;flex-wrap:wrap}
-  .cnt span{background:#fff;border-radius:10px;padding:8px 14px;box-shadow:0 1px 6px rgba(0,0,0,.08);font-size:13px;font-weight:600;color:#3a4552}
-  .cnt b{font-size:20px;margin-left:6px;color:#1d2733}
-  h2.sh{font-size:15px;margin:6px 2px 0;color:#2f3b4a}
+  /* the editor's page: one column, the three counts as equal tiles, then one panel per list */
+  #mine{display:flex;flex-direction:column;gap:12px;width:100%;max-width:820px;margin:0 auto}
+  .cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .cnt span{display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border-radius:10px;padding:10px 6px 9px;
+            box-shadow:0 1px 6px rgba(0,0,0,.08);font-size:13px;font-weight:600;color:#3a4552;border-top:4px solid #9aa4b0;text-align:center}
+  .cnt span.c-work{border-top-color:#e0a43a}
+  .cnt span.c-done{border-top-color:#2e9e57}
+  .cnt b{font-size:26px;line-height:1.15;color:#1d2733}
+  .sec{background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:12px;display:flex;flex-direction:column;gap:10px}
+  .sec .sh{margin:0;font-size:15.5px;font-weight:700;color:#2f3b4a}
+  .sec .ep{box-shadow:none;border:1px solid #dfe3e8}
+  .sec .ep.sel{border-color:#1f5fbf}
+  .sec .empty{box-shadow:none;background:#f6f7f9;padding:10px;font-size:13px;color:#6b7684}
+  details.sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+  details.sec>summary::-webkit-details-marker{display:none}
+  details.sec>summary::after{content:"◂";margin-inline-start:auto;color:#6b7684;font-size:14px}
+  details.sec[open]>summary::after{content:"▾"}
+  details.sec:not([open]){gap:0}
   .elist{display:flex;flex-direction:column;gap:8px}
   .empty{background:#fff;border-radius:10px;padding:16px;text-align:center;color:#4a5562;font-size:14px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
-  details.done{background:transparent}
-  details.done>summary{cursor:pointer;font-size:15px;font-weight:700;color:#2f3b4a;padding:6px 2px;list-style-position:inside}
-  details.done[open]>summary{margin-bottom:8px}
   /* one episode */
   .ep{display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 5px rgba(0,0,0,.07);border:2px solid transparent}
   .ep.sel{border-color:#1f5fbf;background:#f4f8ff}
@@ -181,9 +192,9 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
     <section id="mine" hidden>
       <div class="hello">أهلاً <b id="meName"></b> 👋 دي الحلقات اللي عليك. دوس «بدأت» أول ما تبدأ المونتاج، و«تم» أول ما تخلص.</div>
       <div class="cnt" id="mCnt"></div>
-      <h2 class="sh">لسه مابدأتهاش</h2><div class="elist" id="mWait"></div>
-      <h2 class="sh">شغال عليها</h2><div class="elist" id="mWork"></div>
-      <details class="done" id="mDoneBox"><summary>خلصتها (<span id="mDoneN">0</span>)</summary><div class="elist" id="mDone"></div></details>
+      <div class="sec"><h2 class="sh">▶️ لسه مابدأتهاش</h2><div class="elist" id="mWait"></div></div>
+      <div class="sec"><h2 class="sh">🎬 شغال عليها</h2><div class="elist" id="mWork"></div></div>
+      <details class="sec" id="mDoneBox"><summary class="sh"><span>✅ خلصتها (<span id="mDoneN">0</span>)</span></summary><div class="elist" id="mDone"></div></details>
     </section>
 
     <!-- ===== the admin and the Senior Post Producer: who does which episode, and how far each one got ===== -->
@@ -305,7 +316,7 @@ function renderMine() {
   const wait = all.filter(x => x.status === "assigned").sort(byTime("assignedAt", 1));
   const work = all.filter(x => x.status === "started").sort(byTime("startedAt", 1));
   const done = all.filter(x => x.status === "done").sort(byTime("doneAt", -1));
-  $("mCnt").innerHTML = `<span><b>${wait.length}</b>لسه مابدأتهاش</span><span><b>${work.length}</b>شغال عليها</span><span><b>${done.length}</b>خلصتها</span>`;
+  $("mCnt").innerHTML = `<span><b>${wait.length}</b>لسه مابدأتهاش</span><span class="c-work"><b>${work.length}</b>شغال عليها</span><span class="c-done"><b>${done.length}</b>خلصتها</span>`;
   const meta = x => [x.presenter, x.shotOn ? "اتصورت " + dmy(x.shotOn) : "", x.term !== TERM1 ? x.term : ""].filter(Boolean).map(esc).join(" · ");
   const card = (x, side, more) => `<div class="ep" data-id="${esc(x.id)}"><span class="main"><span class="cd">${esc(x.code)}</span>
       <span class="meta">${meta(x)}${more ? "<br>" + more : ""}${x.pend ? '<br>⏳ مستني النت علشان يتسجّل' : ""}</span>${ERR[x.id] ? `<span class="eperr">${esc(ERR[x.id])}</span>` : ""}</span>
