@@ -363,12 +363,18 @@ function gridOf({ cells, merges }, fileName) {
    found by grade + episode number among the Azaker codes in the system */
 // the subject: the specific ones first, so a subject the page doesn't know is shown as «مش مفهوم»
 // instead of landing on another subject's code (e.g. French science must never become Science_AR)
+const DE = /ألمان|german|deutsch|(^|[^a-z])(gr|de)([^a-z]|$)/i;
 const FR = /فرنس|french|fran[cç]ais|(^|[^a-z])fr([^a-z]|$)/i, EN = /إنجليزي|انجليزي|english|(^|[^a-z])en([^a-z]|$)/i, AR = /عربي|arabic|(^|[^a-z])ar([^a-z]|$)/i;
 function subjectOf(x) {
-  const lang = (fr, en, ar) => FR.test(x) ? fr : EN.test(x) ? en : AR.test(x) ? ar : "";
-  if (/حاسب|(^|[^a-z])ict([^a-z]|$)|computer/i.test(x)) return lang("ICT_FR", "ICT_EN", "ICT_AR");
-  if (/دين|religion/i.test(x)) return /مسيح|christian/i.test(x) ? "Christian_Religion" : /إسلام|اسلام|islam/i.test(x) ? "Islamic_Religion" : "";
-  if (/تربية فنية|(^|[^a-z])art([^a-z]|$)/i.test(x)) return "Art";
+  const lang = (fr, en, ar) => DE.test(x) ? fr.replace(/_FR$/, "_GR") : FR.test(x) ? fr : EN.test(x) ? en : AR.test(x) ? ar : "";   // German = _GR
+  // ICT: the language as written, else like the other subjects: Arabic words = the Arabic one, English only = the English one
+  if (/حاسب|كمبيوتر|تكنولوجيا|(^|[^a-z])ict([^a-z]|$)|computer/i.test(x)) return lang("ICT_FR", "ICT_EN", "ICT_AR") || (/[\u0600-\u06FF]/.test(x) ? "ICT_AR" : "ICT_EN");
+  if (/مسيح|christian/i.test(x)) return "Christian_Religion";          // «التربية المسيحية»
+  if (/إسلام|اسلام|islam/i.test(x)) return "Islamic_Religion";           // «التربية الإسلامية»
+  if (/دين|religion/i.test(x)) return "";                                // religion without saying which: not guessed
+  if (/فني|(^|[^a-z])art([^a-z]|$)/i.test(x)) return "Art";              // «التربية الفنية» / «تربية فنية»
+  // «(دمج)», the inclusion version: the subject's own code + _Damg (Prep03_Arabic_Damg_Nmozg01, …_Science_EN_Damg_…)
+  if (/دمج/.test(x)) { const b = subjectOf(x.replace(/\(?\s*دمج\s*\)?/g, " ")); return b ? b + "_Damg" : ""; }
   if (/علوم|science/i.test(x)) return lang("Science_FR", "Science_EN", "Science_AR") || (/علوم/.test(x) ? "Science_AR" : "Science_EN");
   if (/رياضيات|math/i.test(x)) return lang("Math_FR", "Math_EN", "Math_AR") || (/رياضيات/.test(x) ? "Math_AR" : "Math_EN");
   if (/دراسات|social/i.test(x)) return "Social";
@@ -395,9 +401,16 @@ function mapCell(text, channel) {
   const fixed = fix && fix !== grade ? grade : "";
   if (fix) grade = fix;
   const n = pad(+eps[1]);
-  if (/أذاكر|اذاكر|azaker/i.test(t))
-    return { ok: true, num, fixed, code: "Azaker_" + grade + "_…_Eps" + n, re: new RegExp("^Azaker_" + grade + "(?:_.+)?_Eps" + n + "$") };
   const rest = t.slice(g.index + g[0].length).replace(/\bEps?\.?\s*\d+/i, "");
+  // «أذاكر لأولادي إزاي»: by the subject when the grid writes it («… إزاي عربي»), in either language version
+  // of that subject; else by grade + episode number only
+  if (/أذاكر|اذاكر|azaker/i.test(t)) {
+    const az = subjectOf(rest.replace(/أذاكر\s*لأولادي\s*[إا]زاي|اذاكر\s*لاولادي\s*ازاي|azaker/gi, " "));
+    const base = az.replace(/_(AR|EN|FR)$/, "");
+    return az
+      ? { ok: true, num, fixed, code: "Azaker_" + grade + "_" + az + "_Eps" + n, re: new RegExp("^Azaker_" + grade + "_" + base + "(?:_(?:AR|EN|FR))?_Eps" + n + "$") }
+      : { ok: true, num, fixed, code: "Azaker_" + grade + "_…_Eps" + n, re: new RegExp("^Azaker_" + grade + "(?:_.+)?_Eps" + n + "$") };
+  }
   const sj = subjectOf(rest.replace(/_?(نماذج استرشادية|نماذج|model\s*exams?)/gi, " "));
   if (!sj) return { ok: false, num, why: "مش لاقي المادة" };
   const daleel = /دليل|daleel/i.test(t), nmozg = /نماذج|model/i.test(t);
@@ -600,7 +613,9 @@ function upPreview() {
     + `<p>${esc(g.days.length)} أيام: من ${esc((dayName(g.days[0]) || "") + " " + dm(g.days[0]))} لـ ${esc((dayName(g.days[g.days.length - 1]) || "") + " " + dm(g.days[g.days.length - 1]))} · من ${hm(g.from)} لـ ${hm(g.to)}</p>`
     + `<p><b>${g.cells.length}</b> مربع: <b>${ok.length}</b> اتفهموا` + (bad.length ? `، و<b style="color:#b3261e">${bad.length}</b> مش مفهومين` : "") + `.</p>`
     + `<p>منهم <b>${inSys}</b> لاقيتهم في سجل التصوير أو التسليمات (${esc(term || "—")}).`
-    + (ok.length && inSys / ok.length < .2 ? ` <b style="color:#b3261e">ده قليل، اتأكد من القناة والتيرم.</b>` : "") + `</p>`
+    + (ok.length && inSys / ok.length < .2
+        ? (g.days[0] && g.days[0] <= ymdOf(new Date()) ? ` <b style="color:#b3261e">ده قليل، اتأكد من القناة والتيرم.</b>`
+                                                       : ` <span style="color:#4a5562">(الأسبوع لسه ماجاش، فطبيعي يكون قليل)</span>`) : "") + `</p>`
     + (bad.length ? `<p class="note">⚠️ المربعات اللي مش مفهومة (هتظهر بإطار أحمر متقطع):</p>` + li(bad.map(x => `<li dir="auto">${esc(g.cells[st.indexOf(x)].t.replace(/\n+/g, " · "))} <small>(${esc(x.m.why)})</small></li>`)) : "")
     + (dups.length ? `<p class="note">⚠️ أكواد متكررة في نفس الأسبوع:</p>` + li(dups.map(k => `<li class="code">${esc(k)} × ${seen[k]}</li>`)) : "")
     + (fixed.length ? `<p class="note">ℹ️ ${fixed.length} مربع برقم (${esc([...new Set(fixed.map(x => x.m.num))].join("، "))}) مكتوب فيه صف غلط، واتصلّح من الرقم.</p>` : "");
