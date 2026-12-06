@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the site installs as the «Operation» app on phones (icons + manifest; sw.js is registered in adminnav.js) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- the phone app's opening screen on iPhone (one picture per screen size, in splash/): the logo on the page colour -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1320x2868.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1206x2622.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1260x2736.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1290x2796.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1179x2556.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1284x2778.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1170x2532.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1125x2436.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1242x2688.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/828x1792.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/1242x2208.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/750x1334.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/640x1136.png">
+<meta name="theme-color" content="#1d2733">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Operation">
+<!-- open the connections to Firebase while the page is still loading (faster start on phones) -->
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+<title>المونتيرين</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,"Noto Sans Arabic",sans-serif;background:#e6e8eb;color:#111}
+  .devbar{background:#b45309;color:#fff;text-align:center;font:600 13px "Segoe UI",Tahoma,Arial,sans-serif;padding:5px}
+  .toolbar{position:sticky;top:0;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:#1d2733;color:#fff}
+  .toolbar h1{font-size:17px;margin:0 0 0 auto;font-weight:600}
+  body.has-nav .toolbar:not(:has(>:not(h1,#out))){display:none}   /* the top bar already has the title and the logout */
+  .btn{border:0;border-radius:6px;padding:9px 14px;min-height:40px;font:inherit;font-size:14px;cursor:pointer;background:#3a4756;color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  .btn.p{background:#1f5fbf}
+  .btn.lt{background:#eef0f2;color:#1d2733;border:1px solid #cfd3d8}
+  .btn:disabled{opacity:.6;cursor:default}
+  .wrap{max-width:1100px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;gap:12px}
+  .msg{font-size:13px;color:#4a5562}
+  .msg:empty{display:none}
+  .msg.err{color:#b3261e;font-weight:600}
+  .hello{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 6px rgba(0,0,0,.08);font-size:14.5px;line-height:1.7}
+  .cnt{display:flex;gap:8px;flex-wrap:wrap}
+  .cnt span{background:#fff;border-radius:10px;padding:8px 14px;box-shadow:0 1px 6px rgba(0,0,0,.08);font-size:13px;font-weight:600;color:#3a4552}
+  .cnt b{font-size:20px;margin-left:6px;color:#1d2733}
+  h2.sh{font-size:15px;margin:6px 2px 0;color:#2f3b4a}
+  .elist{display:flex;flex-direction:column;gap:8px}
+  .empty{background:#fff;border-radius:10px;padding:16px;text-align:center;color:#4a5562;font-size:14px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+  details.done{background:transparent}
+  details.done>summary{cursor:pointer;font-size:15px;font-weight:700;color:#2f3b4a;padding:6px 2px;list-style-position:inside}
+  details.done[open]>summary{margin-bottom:8px}
+  /* one episode */
+  .ep{display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 5px rgba(0,0,0,.07);border:2px solid transparent}
+  .ep.sel{border-color:#1f5fbf;background:#f4f8ff}
+  .ep .ck{flex:0 0 auto;width:22px;height:22px;margin:0;accent-color:#1f5fbf;cursor:pointer}
+  .ep .main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .ep .cd{font:700 15.5px Consolas,Menlo,monospace;direction:ltr;text-align:right;unicode-bidi:isolate;word-break:break-all}
+  .ep .meta{font-size:13px;color:#4a5562;line-height:1.6}
+  .ep .meta .late{color:#b3261e;font-weight:700}
+  .ep .side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:left}
+  .ep .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .ep .acts .btn{min-height:34px;padding:6px 10px;font-size:13px}
+  .ep .big{min-height:46px;padding:10px 18px;font-size:15.5px;font-weight:700;min-width:120px}
+  .ep .big.go{background:#1f5fbf}
+  .ep .big.fin{background:#1d7a3a}
+  .ep .big.sure{background:#b45309}
+  label.ep{cursor:pointer}
+  .ep .eperr{display:block;margin-top:4px;background:#fbe3e1;color:#8f1f17;border-radius:6px;padding:5px 8px;font-size:13px;font-weight:600}
+  .badge{display:inline-block;background:#6b3fa0;color:#fff;border-radius:4px;font-size:11px;padding:1px 6px;margin-inline-start:6px;font-family:"Segoe UI",Tahoma,Arial,sans-serif;vertical-align:2px}
+  .chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;border:1px solid #cfd3d8;background:#eef0f2;color:#3a4552;white-space:nowrap}
+  .chip.free{background:#fff;color:#4a5562;border-style:dashed}
+  .chip.assigned{background:#eef0f2;color:#3a4552}
+  .chip.started{background:#fdf1d6;color:#7a4a00;border-color:#efd8a3}
+  .chip.done{background:#ddf1e2;color:#14592a;border-color:#b5dcc0}
+  .chip.dlv{background:#e3edfb;color:#1f4f99;border-color:#b9cdee}
+  .who{font-size:13px;font-weight:700;color:#1d2733}
+  /* tabs and filters */
+  .tabs{display:flex;gap:6px;background:#fff;border-radius:10px;padding:5px;box-shadow:0 1px 6px rgba(0,0,0,.08);width:max-content;max-width:100%}
+  .tabs button{border:0;background:transparent;border-radius:7px;padding:8px 16px;font:inherit;font-size:14.5px;font-weight:700;color:#3a4552;cursor:pointer}
+  .tabs button.on{background:#1f5fbf;color:#fff}
+  .filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+  .filters label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+  .filters label.q{flex:1 1 200px}
+  .filters label.q input{flex:1;min-width:0}
+  input,select{font:inherit;font-size:14px;border:1px solid #9aa4b0;border-radius:4px;padding:6px 8px;background:#fff;min-height:36px;min-width:0}
+  .chs{display:flex;gap:6px;flex-wrap:wrap}
+  .chs button{border:1px solid #cfd3d8;background:#fff;color:#1d2733;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .chs button b{font-weight:800;margin-inline-start:4px}
+  .chs button.on{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
+  .hint{font-size:13px;color:#4a5562;padding:0 2px}
+  body.ro .hint,body.ro .ck,body.ro .acts{display:none!important}
+  /* the bar with the ticked episodes: right above the list, and it stays in sight while the list scrolls
+     (under the top bar on computers, at the very top on phones, where the top bar scrolls away) */
+  .bulk{position:sticky;top:var(--anav-h,0px);z-index:8;background:#1d2733;color:#fff;border-radius:12px;padding:10px 12px;
+        display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px}
+  .bulk label{display:flex;align-items:center;gap:6px;flex:1 1 230px}
+  .bulk select{flex:1;min-width:0}
+  .bulk b{font-size:17px}
+  #tDist{display:flex;flex-direction:column;gap:10px}
+  /* «متابعة المونتيرين»: one card per editor */
+  .eds{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
+  .ed{background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:hidden}
+  .ed>header{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:10px 12px;background:#f4f5f6;border-bottom:1px solid #dde1e6}
+  .ed>header h3{margin:0;font-size:16px}
+  .ed>header .n{display:flex;gap:5px;flex-wrap:wrap}
+  .ed .rows{display:flex;flex-direction:column}
+  .ed .r{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 12px;border-top:1px solid #eef0f2;font-size:13px}
+  .ed .r:first-child{border-top:0}
+  .ed .r .cd{font:700 14px Consolas,Menlo,monospace;direction:ltr;text-align:right;unicode-bidi:isolate;word-break:break-all}
+  .ed .r .cs{display:flex;gap:4px;flex-wrap:wrap;margin:3px 0 2px}
+  .ed .r .t{color:#4a5562;line-height:1.6}
+  .ed .r .acts{display:flex;gap:4px;flex:0 0 auto}
+  .ed .r .acts button{border:1px solid #cfd3d8;background:#fff;border-radius:6px;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer;color:#1d2733}
+  .ed .r .acts button.d{color:#b3261e}
+  .ed details{border-top:1px solid #dde1e6}
+  .ed details>summary{cursor:pointer;padding:8px 12px;font-size:13px;font-weight:700;color:#14592a}
+  .ed .none{padding:12px;font-size:13px;color:#4a5562}
+  #login{max-width:340px;margin:12vh auto;background:#fff;padding:22px;border-radius:12px}
+  #login input{width:100%;margin-bottom:10px;padding:10px}
+  .err{color:#b00020;font-size:13px;min-height:18px}
+  [hidden]{display:none!important}
+  @media (max-width:600px){
+    .wrap{padding:12px 8px 40px}
+    .bulk{top:0}
+    .toolbar{padding:8px 10px}
+    .ep{flex-wrap:wrap;padding:10px}
+    .ep .main{flex-basis:calc(100% - 40px)}
+    .ep .side{flex-basis:100%;align-items:stretch;text-align:right}
+    .ep .side .big{width:100%}
+    .ep .side .chip{align-self:flex-start}
+    .ep .acts{justify-content:flex-start}
+    .tabs{width:100%}
+    .tabs button{flex:1;padding:8px 6px}
+    .eds{grid-template-columns:1fr}
+    .ed .r{flex-direction:column;gap:6px}
+  }
+</style>
+</head>
+<body>
+
+<!-- while the sign-in is being checked: the app's logo in the middle (the same picture the phone app opens with),
+     instead of the login box flashing on every page change -->
+<style>#bootload{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:0;color:transparent}
+:root{--logo:url(data:image/png;base64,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)}
+#bootload::before{content:"";width:140px;aspect-ratio:420/413;background:var(--logo) center/contain no-repeat}
+/* the sign-in box: the same logo on top and just «تسجيل الدخول», the same on every page */
+#login h2::before{content:"";display:block;width:96px;aspect-ratio:420/413;margin:0 auto 12px;background:var(--logo) center/contain no-repeat}
+body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{display:none}</style>
+<div id="bootload">جاري التحميل…</div>
+<div id="login" hidden>
+  <h2 style="margin-top:0;text-align:center">تسجيل الدخول</h2>
+  <form id="lf">
+    <input id="lu" placeholder="اسم المستخدم" dir="ltr" autocapitalize="none">
+    <input id="lp" type="password" placeholder="الباسورد" dir="ltr" autocomplete="current-password">
+    <div class="err" id="lm"></div>
+    <button class="btn p" style="width:100%;justify-content:center" type="submit">دخول</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="toolbar">
+    <h1>المونتيرين</h1>
+    <button class="btn" id="out" type="button">تسجيل خروج</button>
+  </div>
+
+  <div class="wrap">
+    <div class="msg" id="msg"></div>
+
+    <!-- ===== the editor's own page: his episodes, «بدأت» then «تم» ===== -->
+    <section id="mine" hidden>
+      <div class="hello">أهلاً <b id="meName"></b> 👋 دي الحلقات اللي عليك. دوس «بدأت» أول ما تبدأ المونتاج، و«تم» أول ما تخلص.</div>
+      <div class="cnt" id="mCnt"></div>
+      <h2 class="sh">لسه مابدأتهاش</h2><div class="elist" id="mWait"></div>
+      <h2 class="sh">شغال عليها</h2><div class="elist" id="mWork"></div>
+      <details class="done" id="mDoneBox"><summary>خلصتها (<span id="mDoneN">0</span>)</summary><div class="elist" id="mDone"></div></details>
+    </section>
+
+    <!-- ===== the admin and the Senior Post Producer: who does which episode, and how far each one got ===== -->
+    <section id="boss" hidden>
+      <div class="tabs" role="tablist">
+        <button type="button" data-t="dist" class="on">توزيع الحلقات</button>
+        <button type="button" data-t="follow">متابعة المونتيرين</button>
+      </div>
+
+      <div id="tDist">
+        <div class="filters">
+          <div class="chs" id="dShow">
+            <button type="button" data-v="free" class="on">لسه ماتوزّعتش <b></b></button>
+            <button type="button" data-v="taken">متوزّعة <b></b></button>
+            <button type="button" data-v="all">الكل <b></b></button>
+          </div>
+          <label>التيرم <select id="dTerm"><option value="">الكل</option></select></label>
+          <label>القناة <select id="dCh"><option value="">الكل</option></select></label>
+          <label class="q">🔍 <input id="dQ" type="search" placeholder="كود أو مقدم" dir="auto"></label>
+        </div>
+        <div class="hint" id="dHint">علّم على الحلقات، واختار المونتير من الشريط اللي هيظهر، ودوس «وزّع».</div>
+        <!-- the episodes ticked: who gets them (stays in sight while the list scrolls) -->
+        <div class="bulk" id="bulk" hidden>
+          <span>اخترت <b id="bN">0</b></span>
+          <label>وزّعهم على <select id="bEd"></select></label>
+          <button class="btn p" type="button" id="bGo">وزّع</button>
+          <button class="btn lt" type="button" id="bClr">إلغاء</button>
+        </div>
+        <div class="elist" id="dList"></div>
+      </div>
+
+      <div id="tFollow" hidden>
+        <div class="filters">
+          <label>التيرم <select id="fTerm"><option value="">الكل</option></select></label>
+          <span class="msg">الحلقة بتختفي من «توزيع الحلقات» أول ما تتسلّم للمكتبة، وبتفضل هنا عند المونتير.</span>
+        </div>
+        <div class="eds" id="fList"></div>
+      </div>
+    </section>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBR-MeJoQ1MAIATbB9rW5ut14VXjixpM_c",
+  authDomain: "prg-screening.firebaseapp.com",
+  projectId: "prg-screening",
+  storageBucket: "prg-screening.firebasestorage.app",
+  messagingSenderId: "927135609781",
+  appId: "1:927135609781:web:c35a1027e813c8734f5ffc"
+};
+const ADMIN = "admin@prg.local", LATE_DAYS = 4;
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+
+/* ---------- the same rules as «متابعة الحلقات» (dashboard.html), so both pages count the same episodes ---------- */
+// Arabic counting: 1 ساعة · 2 ساعتين · 3–10 ساعات · 11+ ساعة
+const cnt = (n, one, two, few) => n === 1 ? one : n === 2 ? two : n + " " + (n <= 10 ? few : one);
+const chOf = g => /الابتدائي/.test(g || "") ? "مدرستنا 1" : /الإعدادي/.test(g || "") ? "مدرستنا 2" : "";
+const TERM1 = "التيرم الأول", termOf = x => (x && x.term) || TERM1;
+const dayStart = ymd => { const [y, m, d] = ymd.split("-").map(Number); return new Date(y, m - 1, d); };
+function daysSince(ymd) {
+  if (!ymd) return 0;
+  const now = new Date();
+  return Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - dayStart(ymd)) / 864e5);
+}
+const ageText = n => n < 0 ? (n === -1 ? "بكرة" : "بعد " + cnt(-n, "يوم", "يومين", "أيام")) : n === 0 ? "النهارده" : "من " + cnt(n, "يوم", "يومين", "أيام");
+const dmy = ymd => ymd ? ymd.split("-").reverse().join("/") : "";
+/* one assignment per episode (code + term): its id is the delivery's id (index.html subId) */
+const termKey = t => t === "التيرم الثاني" ? "T2" : t === "الصيف" ? "S" : "";
+const subId = (code, term) => encodeURIComponent(code) + (termKey(term) ? "~" + termKey(term) : "");
+
+/* times: «الأحد 6/12 · 3:15 م», and how long between two of them */
+const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const tOf = v => v?.toDate ? v.toDate() : null;
+const clock = d => { const h = d.getHours(); return (h % 12 || 12) + ":" + pad(d.getMinutes()) + " " + (h < 12 ? "ص" : "م"); };
+const when = d => d ? DAYS[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + " · " + clock(d) : "";
+function dur(a, b) {
+  if (!a || !b) return "";
+  const m = Math.max(0, Math.round((b - a) / 6e4));
+  if (m < 60) return m ? cnt(m, "دقيقة", "دقيقتين", "دقايق") : "أقل من دقيقة";
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return cnt(h, "ساعة", "ساعتين", "ساعات") + (r ? " و" + cnt(r, "دقيقة", "دقيقتين", "دقايق") : "");
+  const d = Math.floor(h / 24), rh = h % 24;
+  return cnt(d, "يوم", "يومين", "أيام") + (rh ? " و" + cnt(rh, "ساعة", "ساعتين", "ساعات") : "");
+}
+const ST = { assigned: "لسه مابدأش", started: "شغال عليها", done: "خلص المونتاج" };
+
+let ROLE = "", ME = null, RO = false;
+let SH = null, SB = null, EDS = null, unsubs = [];
+let EDITORS = [];            // the editor accounts (admin and Senior Post Producer): [{ uid, name }]
+let W = [], WMAP = {}, EDM = {}, deliveryFor = () => null;
+const sel = new Set();
+let show = "free", tab = "dist";
+
+function stopLive() { unsubs.forEach(f => f()); unsubs = []; SH = SB = EDS = null; sel.clear(); }
+const fail = err => { $("msg").textContent = "مقدرتش أحمّل: " + (err.code || err.message); $("msg").className = "msg err"; };
+
+/* ==================== the editor: his own episodes ==================== */
+function startMine() {
+  $("mine").hidden = false; $("boss").hidden = true;
+  $("meName").textContent = ME.name;
+  unsubs.push(onSnapshot(query(collection(db, "edits"), where("editorUid", "==", ME.uid)), s => {
+    EDS = s; if ($("msg").textContent === "جاري التحميل…") $("msg").textContent = ""; renderMine();
+  }, fail));
+}
+const byTime = (k, dir) => (a, b) => dir * ((tOf(a[k])?.getTime() || 0) - (tOf(b[k])?.getTime() || 0));
+function renderMine() {
+  clearTimeout(armT); armed = null;          // the list is drawn again: a first tap waiting for its second is dropped
+  const all = EDS.docs.map(d => ({ id: d.id, pend: !!d.metadata?.hasPendingWrites, ...d.data({ serverTimestamps: "estimate" }) }));
+  const wait = all.filter(x => x.status === "assigned").sort(byTime("assignedAt", 1));
+  const work = all.filter(x => x.status === "started").sort(byTime("startedAt", 1));
+  const done = all.filter(x => x.status === "done").sort(byTime("doneAt", -1));
+  $("mCnt").innerHTML = `<span><b>${wait.length}</b>لسه مابدأتهاش</span><span><b>${work.length}</b>شغال عليها</span><span><b>${done.length}</b>خلصتها</span>`;
+  const meta = x => [x.presenter, x.shotOn ? "اتصورت " + dmy(x.shotOn) : "", x.term !== TERM1 ? x.term : ""].filter(Boolean).map(esc).join(" · ");
+  const card = (x, side, more) => `<div class="ep" data-id="${esc(x.id)}"><span class="main"><span class="cd">${esc(x.code)}</span>
+      <span class="meta">${meta(x)}${more ? "<br>" + more : ""}${x.pend ? '<br>⏳ مستني النت علشان يتسجّل' : ""}</span>${ERR[x.id] ? `<span class="eperr">${esc(ERR[x.id])}</span>` : ""}</span>
+      <span class="side">${side}</span></div>`;
+  $("mWait").innerHTML = wait.length ? wait.map(x => card(x, `<button type="button" class="btn big go" data-act="start" data-id="${esc(x.id)}">▶️ بدأت</button>`,
+      "اتوزّعت عليك " + esc(when(tOf(x.assignedAt))))).join("") : `<div class="empty">مفيش حلقات مستنياك دلوقتي.</div>`;
+  $("mWork").innerHTML = work.length ? work.map(x => card(x, `<button type="button" class="btn big fin" data-act="done" data-id="${esc(x.id)}">✅ تم</button>`,
+      "بدأت: " + esc(when(tOf(x.startedAt))))).join("") : `<div class="empty">مفيش حلقة شغال عليها دلوقتي.</div>`;
+  $("mDoneN").textContent = done.length;
+  $("mDone").innerHTML = done.length ? done.map(x => card(x, `<span class="chip done">✓ خلصت</span>`,
+      "بدأت: " + esc(when(tOf(x.startedAt))) + "<br>خلصت: " + esc(when(tOf(x.doneAt))) + (x.startedAt && x.doneAt ? " · أخدت " + esc(dur(tOf(x.startedAt), tOf(x.doneAt))) : ""))).join("")
+    : `<div class="empty">لسه مفيش.</div>`;
+}
+/* «بدأت» / «تم»: the first tap asks to tap again (an editor can't take a tap back), the second saves the time.
+   A save that fails says so on the episode itself (the page may be scrolled far from the top) */
+let armed = null, armT = 0;
+const ERR = {};
+function disarm() { clearTimeout(armT); if (armed && armed.isConnected) { armed.classList.remove("sure"); armed.innerHTML = armed.dataset.txt; } armed = null; }
+$("mine").addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+  if (armed !== b) {
+    disarm(); armed = b; if (ERR[b.dataset.id]) { delete ERR[b.dataset.id]; b.closest(".ep")?.querySelector(".eperr")?.remove(); } b.dataset.txt = b.innerHTML; b.classList.add("sure");
+    b.textContent = "دوس تاني للتأكيد";
+    armT = setTimeout(disarm, 4000); return;
+  }
+  clearTimeout(armT); armed = null;
+  const start = b.dataset.act === "start";
+  b.classList.remove("sure"); b.disabled = true; b.textContent = "⏳ لحظة…";
+  try {
+    await updateDoc(doc(db, "edits", b.dataset.id), start ? { status: "started", startedAt: serverTimestamp() } : { status: "done", doneAt: serverTimestamp() });
+  } catch (err) {
+    ERR[b.dataset.id] = "⚠️ معرفتش أسجّل «" + (start ? "بدأت" : "تم") + "» (" + (err.code || err.message) + "). جرّب تاني، ولو فضلت كده كلّم الـ Senior Post Producer.";
+    if (EDS) renderMine();
+  }
+});
+
+/* ==================== the admin, the Senior Post Producer and the Senior Producer: they hand the episodes out ==================== */
+async function startBoss() {
+  $("boss").hidden = false; $("mine").hidden = true;
+  if (!RO) {
+    try {
+      const s = await getDocs(query(collection(db, "allowed"), where("role", "==", "editor")));
+      EDITORS = s.docs.map(d => ({ uid: d.id, name: String(d.data().displayName || d.data().username || "").trim().replace(/\s+/g, " ") }))
+        .filter(x => x.name).sort((a, b) => a.name.localeCompare(b.name, "ar"));
+    } catch (err) { EDITORS = []; fail(err); }
+  }
+  const go = () => { if (SH && SB && EDS) build(); };
+  unsubs.push(
+    onSnapshot(collection(db, "shoots"), s => { SH = s; go(); }, fail),
+    onSnapshot(collection(db, "submissions"), s => { SB = s; go(); }, fail),
+    onSnapshot(collection(db, "edits"), s => { EDS = s; go(); }, fail)
+  );
+}
+function build() {
+  // dashboard.html build(): a delivery counts for a shoot only if it was sent on or after the shooting day
+  const subs = {};
+  SB.docs.forEach(d => { const x = d.data(); if (x.code) { const k = x.code + "|" + termOf(x); (subs[k] = subs[k] || []).push(x); } });
+  deliveryFor = (code, term, ymd) => {
+    const from = ymd ? dayStart(ymd) : new Date(0);
+    let best = null;
+    (subs[code + "|" + term] || []).forEach(x => {
+      const ts = x.ts?.toDate?.() || null, last = x.lastPrintedAt?.toDate?.() || ts;
+      const at = ts && ts >= from ? ts : last && last >= from ? last : null;
+      if (!at) return;
+      if (!best || (!best.x.status && x.status) || (!!best.x.status === !!x.status && at < best.at)) best = { x, at };
+    });
+    return best;
+  };
+  // «اتصورت ولسه ماتسلّمتش»: every episode of the shooting log with no delivery yet
+  W = []; WMAP = {};
+  SH.docs.forEach(d => {
+    const s = d.data();
+    (s.eps || []).forEach(e => {
+      if (!e.code || deliveryFor(e.code, termOf(s), s.date)) return;
+      const r = { id: subId(e.code, termOf(s)), code: e.code, term: termOf(s), retake: !!e.retake, presenter: e.presenter || "",
+                  studio: s.studio, day: s.day, date: s.date || "", channel: s.channel || chOf(e.grade), days: daysSince(s.date) };
+      if (WMAP[r.id] && WMAP[r.id].date >= r.date) return;     // the same episode twice in the log: its latest day
+      if (WMAP[r.id]) W.splice(W.indexOf(WMAP[r.id]), 1);
+      W.push(r); WMAP[r.id] = r;
+    });
+  });
+  W.sort((a, b) => a.date.localeCompare(b.date) || (a.studio - b.studio) || (a.day - b.day) || a.code.localeCompare(b.code));
+  EDM = {};
+  EDS.docs.forEach(d => { EDM[d.id] = { id: d.id, ...d.data({ serverTimestamps: "estimate" }) }; });
+  [...sel].forEach(id => { if (!WMAP[id]) sel.delete(id); });   // delivered meanwhile
+  fillSel("dTerm", [...new Set(W.map(r => r.term).concat(Object.values(EDM).map(x => x.term)))]);
+  fillSel("fTerm", [...new Set(Object.values(EDM).map(x => x.term || TERM1))]);
+  fillSel("dCh", [...new Set(W.map(r => r.channel).filter(Boolean))].sort());
+  if ($("msg").textContent === "جاري التحميل…") $("msg").textContent = "";
+  render();
+}
+function fillSel(id, vals) {
+  const s = $(id), cur = s.value;
+  const want = ["", ...vals.filter(Boolean).sort((a, b) => a.localeCompare(b, "ar"))];
+  if ([...s.options].map(o => o.value).join("|") === want.join("|")) return;
+  s.innerHTML = want.map(v => `<option value="${esc(v)}">${v ? esc(v) : "الكل"}</option>`).join("");
+  s.value = want.includes(cur) ? cur : "";
+}
+const render = () => { renderDist(); renderFollow(); paintBulk(); };
+
+/* ---- «توزيع الحلقات» ---- */
+const qNorm = t => String(t || "").toLowerCase().replace(/[_-]+/g, " ").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+function renderDist() {
+  const tm = $("dTerm").value, ch = $("dCh").value, qs = qNorm($("dQ").value).split(/\s+/).filter(Boolean);
+  const base = W.filter(r => (!tm || r.term === tm) && (!ch || r.channel === ch)
+    && qs.every(w => qNorm([r.code, r.presenter, EDM[r.id]?.editorName].join(" ")).includes(w)));
+  const free = base.filter(r => !EDM[r.id]), taken = base.filter(r => EDM[r.id]);
+  const n = { free: free.length, taken: taken.length, all: base.length };
+  $("dShow").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === show); b.querySelector("b").textContent = n[b.dataset.v]; });
+  const list = show === "free" ? free : show === "taken" ? taken : base;
+  $("dHint").hidden = RO || !list.length;
+  const chip = r => { const a = EDM[r.id]; return a ? `<span class="chip ${esc(a.status)}">✂️ ${esc(a.editorName)} · ${ST[a.status] || ""}</span>` : `<span class="chip free">لسه ماتوزّعتش</span>`; };
+  const tag = RO ? "div" : "label";
+  $("dList").innerHTML = list.length ? list.map(r => `<${tag} class="ep${sel.has(r.id) ? " sel" : ""}" data-id="${esc(r.id)}">
+      ${RO ? "" : `<input type="checkbox" class="ck" data-ck="${esc(r.id)}"${sel.has(r.id) ? " checked" : ""}>`}
+      <span class="main"><span class="cd">${esc(r.code)}${r.retake ? '<span class="badge">إعادة</span>' : ""}</span>
+        <span class="meta">${esc(r.presenter) || "—"} · استوديو ${esc(r.studio)} · <span dir="ltr">Day${pad(r.day)}</span> · ${esc(dmy(r.date))}
+          · <span class="${!EDM[r.id] && r.days >= LATE_DAYS ? "late" : ""}">${esc(ageText(r.days))}</span>${r.term !== TERM1 ? " · " + esc(r.term) : ""}</span></span>
+      <span class="side">${chip(r)}</span></${tag}>`).join("")
+    : `<div class="empty">${show === "free" && W.length ? "كل الحلقات اللي اتصورت ولسه ماتسلّمتش متوزّعة ✓" : "مفيش حلقات بالفلتر ده."}</div>`;
+}
+$("dList").addEventListener("change", e => {
+  const c = e.target.closest("[data-ck]"); if (!c) return;
+  if (c.checked) sel.add(c.dataset.ck); else sel.delete(c.dataset.ck);
+  c.closest(".ep").classList.toggle("sel", c.checked); paintBulk();
+});
+$("dShow").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; show = b.dataset.v; renderDist(); });
+["dTerm", "dCh"].forEach(k => $(k).addEventListener("change", renderDist));
+$("dQ").addEventListener("input", renderDist);
+$("fTerm").addEventListener("change", renderFollow);
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-t]"); if (!b) return; tab = b.dataset.t;
+  document.querySelectorAll(".tabs [data-t]").forEach(x => x.classList.toggle("on", x === b));
+  $("tDist").hidden = tab !== "dist"; $("tFollow").hidden = tab !== "follow"; paintBulk();
+});
+
+/* who is busy: what each editor has not finished yet */
+const activeOf = uid => Object.values(EDM).filter(x => x.editorUid === uid && x.status !== "done").length;
+function paintBulk() {
+  const on = !RO && tab === "dist" && sel.size > 0;
+  $("bulk").hidden = !on;
+  if (!on) return;
+  $("bN").textContent = sel.size + (sel.size === 1 ? " حلقة" : sel.size === 2 ? " حلقتين" : " حلقات");
+  const s = $("bEd"), cur = s.value;
+  s.innerHTML = `<option value="">— اختار المونتير —</option>` + EDITORS.map(x => { const n = activeOf(x.uid); return `<option value="${esc(x.uid)}">${esc(x.name)}${n ? " (عليه " + n + ")" : ""}</option>`; }).join("");
+  if (EDITORS.some(x => x.uid === cur)) s.value = cur;
+  if (!EDITORS.length) s.innerHTML = `<option value="">مفيش حسابات مونتيرين لسه</option>`;
+}
+$("bClr").onclick = () => { sel.clear(); renderDist(); paintBulk(); };
+$("bGo").onclick = async () => {
+  const uid = $("bEd").value, ed = EDITORS.find(x => x.uid === uid);
+  if (!ed) { $("bEd").focus(); $("bEd").style.outline = "3px solid #e0a43a"; setTimeout(() => { $("bEd").style.outline = ""; }, 1500); return; }
+  const rows = [...sel].map(id => WMAP[id]).filter(Boolean);
+  const todo = rows.filter(r => !EDM[r.id] || EDM[r.id].editorUid !== uid);
+  const moving = todo.filter(r => EDM[r.id]);
+  if (moving.length && !confirm((moving.length === 1 ? "حلقة من دول متوزّعة" : moving.length + " حلقات من دول متوزّعين") + " على مونتير تاني:\n"
+      + moving.map(r => r.code + " ← عند " + EDM[r.id].editorName).join("\n") + "\n\nهتتنقل لـ «" + ed.name + "» وتبدأ عنده من الأول. أكمّل؟")) return;
+  const b = $("bGo"); b.disabled = true; b.textContent = "⏳ لحظة…"; $("msg").textContent = "";
+  const res = await Promise.allSettled(todo.map(r => setDoc(doc(db, "edits", r.id), {
+    code: r.code, term: r.term, editorUid: ed.uid, editorName: ed.name, status: "assigned",
+    assignedAt: serverTimestamp(), assignedBy: ME.name, assignedByUid: ME.uid, startedAt: null, doneAt: null,
+    presenter: r.presenter, shotOn: r.date, studio: Number(r.studio) || 0, day: Number(r.day) || 0, channel: r.channel || ""
+  })));
+  const bad = todo.filter((r, i) => res[i].status === "rejected");
+  rows.forEach(r => { if (!bad.includes(r)) sel.delete(r.id); });
+  b.disabled = false; b.textContent = "وزّع";
+  if (bad.length) {
+    const why = res.find(x => x.status === "rejected").reason;
+    $("msg").className = "msg err";
+    $("msg").textContent = "⚠️ معرفتش أوزّع " + bad.map(r => r.code).join("، ") + " (" + (why?.code || why?.message || "") + ").";
+  } else { $("msg").className = "msg"; $("msg").textContent = "✓ اتوزّعت على «" + ed.name + "»."; setTimeout(() => { if ($("msg").textContent.startsWith("✓")) $("msg").textContent = ""; }, 3000); }
+  renderDist(); paintBulk();
+};
+
+/* ---- «متابعة المونتيرين»: one card per editor ---- */
+function renderFollow() {
+  const tm = $("fTerm").value;
+  const items = Object.values(EDM).filter(x => !tm || (x.term || TERM1) === tm);
+  const by = {};
+  EDITORS.forEach(e => { by[e.uid] = { name: e.name, list: [] }; });
+  items.forEach(x => { (by[x.editorUid] = by[x.editorUid] || { name: x.editorName, list: [] }).list.push(x); });
+  const cards = Object.values(by).sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  const now = new Date();
+  const row = x => {
+    const s = tOf(x.startedAt), f = tOf(x.doneAt), a = tOf(x.assignedAt);
+    const dlv = deliveryFor(x.code, x.term || TERM1, x.shotOn || "");
+    const t = x.status === "done" ? "بدأ " + when(s) + "<br>خلص " + when(f) + (s && f ? " · أخد " + dur(s, f) : "")
+            : x.status === "started" ? "بدأ " + when(s) + (s ? " · بقاله " + dur(s, now) : "")
+            : "اتوزّعت " + when(a) + (x.assignedBy ? " · " + esc(x.assignedBy) : "");
+    const acts = (x.status !== "assigned" ? `<button type="button" data-undo="${esc(x.id)}" title="لو داس بالغلط">↩️ رجّع خطوة</button>` : "")
+               + `<button type="button" class="d" data-rm="${esc(x.id)}">شيل</button>`;
+    return `<div class="r"><div><div class="cd">${esc(x.code)}</div><div class="cs"><span class="chip ${esc(x.status)}">${ST[x.status] || ""}</span>${dlv ? '<span class="chip dlv">اتسلّمت للمكتبة</span>' : ""}</div>
+      <div class="t">${esc(x.presenter || "")}${x.presenter ? "<br>" : ""}${t}</div></div><span class="acts">${acts}</span></div>`;
+  };
+  $("fList").innerHTML = cards.length ? cards.map(c => {
+    const act = c.list.filter(x => x.status !== "done").sort((a, b) => (a.status === "started" ? 0 : 1) - (b.status === "started" ? 0 : 1) || byTime("assignedAt", 1)(a, b));
+    const done = c.list.filter(x => x.status === "done").sort(byTime("doneAt", -1));
+    const n = k => c.list.filter(x => x.status === k).length;
+    return `<div class="ed"><header><h3>✂️ ${esc(c.name)}</h3><span class="n"><span class="chip assigned">لسه ${n("assigned")}</span><span class="chip started">شغال ${n("started")}</span><span class="chip done">خلص ${n("done")}</span></span></header>
+      <div class="rows">${act.length ? act.map(row).join("") : `<div class="none">مفيش حلقات عليه دلوقتي.</div>`}</div>
+      ${done.length ? `<details><summary>خلصهم (${done.length})</summary><div class="rows">${done.map(row).join("")}</div></details>` : ""}</div>`;
+  }).join("") : `<div class="empty">لسه مفيش مونتيرين.${RO ? "" : " اعمل حساب بدور «Editor» من «⚙️ الإعدادات ← المستخدمين»."}</div>`;
+}
+$("fList").addEventListener("click", async e => {
+  const u = e.target.closest("[data-undo]"), r = e.target.closest("[data-rm]");
+  const x = EDM[(u || r)?.dataset.undo || (u || r)?.dataset.rm]; if (!x || RO) return;
+  $("msg").textContent = "";
+  try {
+    if (u) {
+      const back = x.status === "done" ? { status: "started", doneAt: null } : { status: "assigned", startedAt: null };
+      if (!confirm(x.code + "\nترجّعها لـ «" + ST[back.status] + "» عند " + x.editorName + "؟\n(" + (x.status === "done" ? "وقت «تم» هيتمسح" : "وقت «بدأت» هيتمسح") + ")")) return;
+      u.disabled = true; await updateDoc(doc(db, "edits", x.id), back);
+    } else {
+      if (!confirm(x.code + "\nتشيلها من عند " + x.editorName + "؟ هترجع «لسه ماتوزّعتش» لو لسه ماتسلّمتش.")) return;
+      r.disabled = true; await deleteDoc(doc(db, "edits", x.id));
+    }
+  } catch (err) {
+    $("msg").className = "msg err"; $("msg").textContent = "⚠️ معرفتش أعدّل (" + (err.code || err.message) + ").";
+    if (u) u.disabled = false; if (r) r.disabled = false;
+  }
+});
+// «بقاله …» keeps moving while the page is open
+setInterval(() => { if (EDS && !$("boss").hidden && tab === "follow") renderFollow(); }, 60000);
+
+/* ==================== sign-in ==================== */
+$("lf").addEventListener("submit", async e => {
+  e.preventDefault(); $("lm").textContent = "";
+  const name = $("lu").value.trim().toLowerCase().split("@")[0];
+  try { await signInWithEmailAndPassword(auth, name + "@prg.local", $("lp").value); $("lp").value = ""; }
+  catch (err) { $("lm").textContent = err.code === "auth/network-request-failed" ? "مفيش اتصال بالنت" : "اسم المستخدم أو الباسورد غلط"; }
+});
+$("out").onclick = () => signOut(auth);
+// an account this page is not for goes to its own page
+const HOME = { producer: "index.html", library: "index.html", shoot: "shoot.html", sscreener: "dashboard.html?p=review" };
+async function roleOfUser(u) {
+  if (!u) return "";
+  if (u.email === ADMIN) { ME = { uid: u.uid, name: "الأدمن" }; return "admin"; }
+  try {
+    const a = await getDoc(doc(db, "allowed", u.uid)); const x = a.exists() ? a.data() : {};
+    ME = { uid: u.uid, name: (x.displayName || u.email.split("@")[0]).trim() };
+    return x.role || "producer";
+  } catch (e) { return ""; }
+}
+onAuthStateChanged(auth, async u => {
+  stopLive();
+  const role = await roleOfUser(u);
+  if (auth.currentUser !== u) return;
+  // the editor sees his own episodes; the admin, the Senior Post Producer and the Senior Producer hand them out
+  // (RO = a role that only looks: none for now, the page keeps it for a role added later)
+  const ok = ["admin", "spostproducer", "sproducer", "editor"].includes(role);
+  ROLE = ok ? role : ""; RO = false;
+  document.body.classList.toggle("ro", RO);
+  if (u && ok) {
+    $("login").hidden = true; $("app").hidden = false;
+    $("msg").className = "msg"; $("msg").textContent = "جاري التحميل…";
+    if (role === "editor") startMine(); else startBoss();
+  } else if (u) {
+    $("app").hidden = true;
+    if (HOME[role]) { location.replace(HOME[role]); return; }
+    $("login").hidden = false;
+    $("lm").textContent = "الصفحة دي مش ضمن صلاحيات الحساب ده."; await signOut(auth);
+  } else { $("app").hidden = true; $("login").hidden = false; }
+});
+</script>
+<script type="module" src="adminnav.js"></script>
+</body>
+</html>

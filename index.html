@@ -48,7 +48,7 @@
   if (/[?&]pdfonly=1/.test(location.search)) return;
   try {
     const r = localStorage.getItem("prg2_role") || "";
-    const HOME = { shoot: "shoot.html", sproducer: "dashboard.html", sscreener: "dashboard.html?p=review" };
+    const HOME = { shoot: "shoot.html", sproducer: "dashboard.html", sscreener: "dashboard.html?p=review", editor: "editors.html", spostproducer: "editors.html" };
     // the admin always starts on «📊 متابعة الحلقات» (phone app, bookmark, typed or shared link), but not when he
     // taps «📝 الاستمارة» on one of the site's own pages: then that page is the referrer
     if (r === "admin" && !document.referrer.startsWith(location.origin + "/")) HOME.admin = "dashboard.html";
@@ -1205,9 +1205,9 @@ edCss.textContent = "#edbar{width:210mm;max-width:calc(100% - 16px);box-sizing:b
   + "body.prodlock #edbar{pointer-events:none;opacity:.75}"          // a delivery opened to read only
   + "@media print{#edbar{display:none!important}}";
 document.head.appendChild(edCss);
-let edNames = [], edCur = "";
-try { edCur = localStorage.getItem(LS_ED) || ""; } catch (e) {}
-const edKeep = v => { edCur = v; try { localStorage.setItem(LS_ED, v); } catch (e) {} };
+let edNames = [], edCur = "", edAuto = false;    // edAuto: the name came from «المونتيرين» (not picked by the producer)
+try { edCur = localStorage.getItem(LS_ED) || ""; edAuto = !!edCur && localStorage.getItem(LS_ED + "_auto") === "1"; } catch (e) {}
+const edKeep = (v, auto) => { edCur = v; edAuto = !!(auto && v); try { localStorage.setItem(LS_ED, v); localStorage.setItem(LS_ED + "_auto", edAuto ? "1" : ""); } catch (e) {} };
 function edPaint() {
   const box = edBar.querySelector(".edf"), list = edNames.slice();
   if (edCur && !list.includes(edCur)) list.push(edCur);
@@ -1226,15 +1226,40 @@ edBar.addEventListener("input", e => { if (e.target.id === "edName") { edKeep(e.
 edBar.addEventListener("change", e => { if (e.target.id === "edName") edKeep(e.target.value); });
 window.opEditor = {
   lists(n) { edNames = Array.isArray(n) ? n.filter(Boolean) : []; edPaint(); },
-  show(on) { edBar.hidden = !on; },
+  show(on) { edBar.hidden = !on; if (on) setTimeout(prefillEditor, 0); },
   set(v) { edKeep(v || ""); edPaint(); },
   fill(v) { if (!edCur && v) this.set(v); },          // the opened delivery's name, unless one is chosen already
+  // the editor the episode was handed to: only into an empty strip or over an earlier name put there the same way
+  // (a name the producer picked himself stays); "" takes such a name away again (another code, no editor for it)
+  auto(v) { v = String(v || "").trim(); if ((edCur && !edAuto) || v === edCur) return; edKeep(v, true); edPaint(); },
   get: () => edCur.trim().replace(/\s+/g, " ").slice(0, 80),
   field: () => edBar.querySelector("#edName"),
   shown: () => !edBar.hidden && !document.body.classList.contains("libmode")
 };
 edPaint();
-document.getElementById("yesNew")?.addEventListener("click", () => window.opEditor.set(""));   // a new form starts with no name
+document.getElementById("yesNew")?.addEventListener("click", () => { window.opEditor.set(""); edLook = ""; });   // a new form starts with no name
+
+/* the episode's editor from «المونتيرين» (editors.html): when the admin or the Senior Post Producer handed this
+   code + term to an editor (edits/{the delivery's id}), his name fills the strip by itself; the producer can still change it */
+let edLook = "", edLookP = Promise.resolve();
+// keep: a retake's new code (CODE_R1) with no editor of its own keeps the name of the episode it re-shoots
+function prefillEditor(keep) {
+  if (!window.opEditor?.shown() || !auth.currentUser) return Promise.resolve();
+  const code = (document.querySelector('[data-k="desc1"]')?.value || "").trim();
+  const term = (document.querySelector('[data-k="term"]')?.value || "").trim() || TERM1;
+  const key = code + "|" + term;
+  if (key === edLook) return edLookP;                        // already looked up, or on its way: the same answer
+  edLook = key;
+  if (!code) { window.opEditor.auto(""); return (edLookP = Promise.resolve()); }
+  return (edLookP = (async () => {
+    let name = "";
+    try { const x = await getDoc(doc(db, "edits", subId(code, term))); name = x.exists() ? String(x.data().editorName || "") : ""; }
+    catch (e) { if (edLook === key) edLook = ""; return; }    // offline / no access: the strip stays as it is
+    if (edLook === key && (name || !keep)) window.opEditor.auto(name);   // still the same code (it may have changed while reading)
+  })());
+}
+document.addEventListener("change", e => { if (e.target.closest && e.target.closest('[data-k="ptype"],[data-k="grade"],[data-k="subject"],[data-k="episode"],[data-k="desc1"],[data-k="term"]')) setTimeout(prefillEditor, 50); });
+document.addEventListener("input", e => { if (e.target.closest && e.target.closest('[data-k="grade"],[data-k="subject"],[data-k="episode"],[data-k="desc1"]')) setTimeout(prefillEditor, 350); });
 
 /* "تسليم للمكتبة": this is what counts as a delivery and sends it to the library */
 subBtn?.addEventListener("click", async () => {
@@ -1261,6 +1286,7 @@ subBtn?.addEventListener("click", async () => {
     let nc = ""; try { nc = await nextRetakeCode(d.code, d.term); } catch (e) { alert("مقدرتش أجهّز كود الإعادة. اتأكد من النت وجرّب تاني."); return; }
     d.code = nc; if (d.form) d.form.desc1 = nc;
     const dIn = document.querySelector('[data-k="desc1"]'); if (dIn) { dIn.value = nc; dIn.dispatchEvent(new Event("input", { bubbles: true })); }
+    prefillEditor(true);                                   // the retake's own editor, if it was handed to one
     pm = ""; try { pm = await precheck(u, d); } catch (e) {}
   }
   if (pm) { alert(pm.replace(/^RETAKE\|/, "")); return; }
@@ -1276,6 +1302,12 @@ subBtn?.addEventListener("click", async () => {
       d.presenter = shot.presenter; if (d.form) d.form.presenter = shot.presenter;
       const pIn = document.querySelector('[data-k="presenter"]'); if (pIn) { pIn.value = shot.presenter; pIn.dispatchEvent(new Event("input", { bubbles: true })); }
     } else { d.presenterMismatch = true; d.shootPresenter = shot.presenter; }
+  }
+  // the editor of the code being delivered: wait for the lookup when the code has just changed (or just became a retake)
+  await prefillEditor().catch(() => {});
+  if (edF && !window.opEditor.get()) {
+    const f = window.opEditor.field(); if (f) { f.style.outline = "2px solid #d22"; try { f.scrollIntoView({ block: "center" }); f.focus(); } catch (e) {} }
+    alert("اختار اسم المونتير (فوق الاستمارة) قبل التسليم.\n" + d.code); return;
   }
   const ed = window.opEditor?.shown() ? window.opEditor.get() : "";
   if (ed) d.editor = ed;
@@ -2437,6 +2469,8 @@ onAuthStateChanged(auth, u => {
     // the senior roles work from the top bar's pages, not from the form
     if (a.role === "sproducer") { location.replace("dashboard.html"); return; }
     if (a.role === "sscreener") { location.replace("dashboard.html?p=review"); return; }
+    // the editors (المونتيرين) and the Senior Post Producer who hands them the episodes have their own page
+    if (a.role === "editor" || a.role === "spostproducer") { location.replace("editors.html"); return; }
     const lib = a.role === "library" && a.mustChange !== true;
     const name = (a.displayName || u.email.split("@")[0]).trim();
     // every screener has his own account and signs with its name; a list of names left on an account from the time

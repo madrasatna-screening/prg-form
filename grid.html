@@ -708,7 +708,7 @@ $("lf").addEventListener("submit", async e => {
 });
 $("out").onclick = () => signOut(auth);
 // a senior account that opens a page it doesn't have goes to its own first page
-const HOME = { sscreener: "dashboard.html?p=review" };
+const HOME = { sscreener: "dashboard.html?p=review", editor: "editors.html" };
 async function roleOfUser(u) {
   if (!u) return "";
   if (u.email === ADMIN) { window.PRG_NAME = "الأدمن"; return "admin"; }
@@ -717,7 +717,7 @@ async function roleOfUser(u) {
 onAuthStateChanged(auth, async u => {
   const role = await roleOfUser(u);
   if (auth.currentUser !== u) return;
-  const ok = role === "admin" || role === "sproducer";          // the admin uploads; the Senior Producer looks
+  const ok = role === "admin" || role === "sproducer" || role === "spostproducer";   // the admin uploads; the seniors look
   isAdmin = role === "admin";
   document.body.classList.toggle("not-admin", !isAdmin);
   if (u && ok) { $("login").hidden = true; $("app").hidden = false; startLive(); }

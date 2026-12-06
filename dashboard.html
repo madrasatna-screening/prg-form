@@ -317,7 +317,7 @@ $("lf").addEventListener("submit", async e => {
 });
 $("out").onclick = () => signOut(auth);
 // a senior account that opens a page it doesn't have goes to its own first page
-const HOME = { sproducer: "dashboard.html", sscreener: "dashboard.html?p=review" };
+const HOME = { sproducer: "dashboard.html", sscreener: "dashboard.html?p=review", spostproducer: "editors.html", editor: "editors.html" };
 async function roleOfUser(u) {
   if (!u) return "";
   if (u.email === ADMIN) { window.PRG_NAME = "الأدمن"; return "admin"; }
@@ -327,8 +327,8 @@ const REVIEW_PAGE = (q => q.get("p") === "review" || q.get("tab") === "report")(
 onAuthStateChanged(auth, async u => {
   const role = await roleOfUser(u);
   if (auth.currentUser !== u) return;
-  // حالة الحلقات: admin + Senior Producer · تقرير المشاهدة: admin + Senior Producer + Senior Screener
-  const ok = role === "admin" || role === "sproducer" || (role === "sscreener" && REVIEW_PAGE);
+  // حالة الحلقات: admin + Senior Producer + Senior Post Producer · تقرير المشاهدة: admin + Senior Producer + Senior Screener
+  const ok = role === "admin" || role === "sproducer" || (role === "spostproducer" && !REVIEW_PAGE) || (role === "sscreener" && REVIEW_PAGE);
   window.PRG_ROLE = ok ? role : "";
   document.body.classList.toggle("not-admin", role !== "admin");
   if (u && ok) {

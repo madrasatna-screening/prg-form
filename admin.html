@@ -51,8 +51,8 @@
   #login input{width:100%;margin-bottom:10px}
   .sum a{color:#1f5fbf;cursor:pointer;text-decoration:underline}
   [hidden]{display:none!important}
-/* «التسليمات» for the Senior Producer: he edits the delivery data, but never deletes */
-body.ro-subs [data-del]{display:none!important}
+/* «التسليمات» for the Senior Producer: he edits the delivery data, but never deletes; the Senior Post Producer only looks */
+body.ro-subs [data-del],body.ro-edit [data-edit]{display:none!important}
 </style>
 </head>
 <body>
@@ -115,14 +115,14 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
           <div><label>اسم المستخدم (إنجليزي)</label><input id="nu" dir="ltr" autocapitalize="none" placeholder="ahmed"></div>
           <div><label>الباسورد (6 حروف على الأقل)</label><input id="np" dir="ltr"></div>
           <div><label>الاسم بالعربي (بيظهر في الاستمارة)</label><input id="nn" placeholder="أحمد ضياء"></div>
-          <div><label>الدور</label><select id="nr"><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option></select></div>
+          <div><label>الدور</label><select id="nr"><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option><option value="spostproducer">Senior Post Producer</option><option value="editor">Editor (مونتير)</option></select></div>
           <button class="btn p" type="submit">إضافة</button>
         </form>
         <div class="msg" id="um"></div>
         <div class="msg">لو الاسم موجود قبل كده وكان موقوف، اكتب نفس باسورده وهيتفعّل تاني. أول ما المستخدم يدخل بالباسورد اللي إنت كتبته، الاستمارة هتطلب منه يغيّره.</div>
       </div>
       <div class="card"><b>المستخدمين المفعّلين</b> <span id="uc"></span>
-        <div class="row" style="margin:8px 0"><div><label>عرض</label><select id="ufil"><option value="">الكل</option><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option></select></div></div>
+        <div class="row" style="margin:8px 0"><div><label>عرض</label><select id="ufil"><option value="">الكل</option><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option><option value="spostproducer">Senior Post Producer</option><option value="editor">Editor (مونتير)</option></select></div></div>
         <div class="scroll"><table id="ut"></table></div>
         <div class="msg">لتغيير باسورد مستخدم: امسحه من Firebase Console (Authentication ← Users)، وأضفه هنا من جديد.</div>
       </div>
@@ -158,7 +158,7 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, query, orderBy, limit, getDocs, getDoc, onSnapshot, doc, setDoc, updateDoc, deleteDoc, serverTimestamp }
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, query, orderBy, limit, getDocs, getDoc, onSnapshot, doc, setDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 
@@ -201,7 +201,7 @@ $("lf").addEventListener("submit", async e => {
 $("out").onclick = () => signOut(auth);
 
 // a senior account that opens a page it doesn't have goes to its own first page
-const HOME = { sproducer: "dashboard.html", sscreener: "dashboard.html?p=review" };
+const HOME = { sproducer: "dashboard.html", sscreener: "dashboard.html?p=review", spostproducer: "editors.html", editor: "editors.html" };
 let myName = "الأدمن";
 async function roleOfUser(u) {
   if (!u) return "";
@@ -211,9 +211,10 @@ async function roleOfUser(u) {
 onAuthStateChanged(auth, async u => {
   const role = await roleOfUser(u);
   if (auth.currentUser !== u) return;
-  // the admin opens both pages; the Senior Producer opens «التسليمات» only
-  if (u && (role === "admin" || (role === "sproducer" && SECTION === "subs"))) {
+  // the admin opens both pages; the Senior Producer and the Senior Post Producer open «التسليمات» only (the second one to look)
+  if (u && (role === "admin" || ((role === "sproducer" || role === "spostproducer") && SECTION === "subs"))) {
     document.body.classList.toggle("ro-subs", role !== "admin");
+    document.body.classList.toggle("ro-edit", role === "spostproducer");
     $("login").hidden = true; $("app").hidden = false;
     if (!$("ff").value && !$("fto").value) $("ff").value = monthOf(new Date()) + "-01";   // opens on this month
     startSubs();
@@ -417,7 +418,8 @@ async function loadUsers() {
 }
 $("ufil").addEventListener("change", loadUsers);
 /* the role is shown as text in the table; it changes only from «تعديل», with a save button and a confirmation */
-const ROLE_NAMES = { producer: "Post Producer", library: "Screener", shoot: "Producer", sproducer: "Senior Producer", sscreener: "Senior Screener" };
+const ROLE_NAMES = { producer: "Post Producer", library: "Screener", shoot: "Producer", sproducer: "Senior Producer", sscreener: "Senior Screener",
+                     spostproducer: "Senior Post Producer", editor: "Editor (مونتير)" };
 const roleOf = u => ROLE_NAMES[u.role] ? u.role : "producer";
 $("ut").addEventListener("click", async e => {
   const ue = e.target.closest("[data-uedit]"); if (ue) { editUser(ue.dataset.uedit); return; }
@@ -457,7 +459,7 @@ function editUser(uid) {
       const name = box.querySelector("#eu_name").value.trim().replace(/\s+/g, " ");
       if (!name) return m("#eu_nmsg", "اكتب الاسم.", false);
       t.disabled = true;
-      try { await updateDoc(doc(db, "allowed", uid), { displayName: name }); m("#eu_nmsg", "✓ اتحفظ. التسليمات القديمة هتفضل بالاسم القديم.", true); loadUsers(); }
+      try { await updateDoc(doc(db, "allowed", uid), { displayName: name }); if (roleOf(u) === "editor") await addEditorName(name); m("#eu_nmsg", "✓ اتحفظ. التسليمات القديمة هتفضل بالاسم القديم.", true); loadUsers(); }
       catch (err) { m("#eu_nmsg", "معرفتش أحفظ: " + (err.code || err.message), false); }
       t.disabled = false;
     }
@@ -470,6 +472,7 @@ function editUser(uid) {
         await updateDoc(doc(db, "allowed", uid), { role: r });
         // a library account signs reviews with its own name (no shared list of screener names)
         if (r === "library") await updateDoc(doc(db, "allowed", uid), { viewers: [] });
+        if (r === "editor") await addEditorName(u.displayName || "");
         u.role = r; m("#eu_rmsg", "✓ اتغيّر الدور لـ «" + ROLE_NAMES[r] + "».", true); loadUsers();
       } catch (err) { m("#eu_rmsg", "معرفتش أغيّر الدور: " + (err.code || err.message), false); }
       t.disabled = false;
@@ -490,6 +493,12 @@ function editUser(uid) {
   document.body.appendChild(box);
 }
 
+/* an editor account's name also goes into the editors list of «القوائم» (the montage producer picks from it),
+   so the name he is handed episodes under and the one written on the delivery are the same */
+async function addEditorName(n) {
+  n = String(n || "").trim().replace(/\s+/g, " ");
+  if (n) await setDoc(doc(db, "settings", "lists"), { editors: arrayUnion(n), updatedAt: serverTimestamp() }, { merge: true }).catch(e => console.warn("editors list:", e));
+}
 const umsg = (t, ok) => { $("um").textContent = t; $("um").className = "msg " + (ok ? "ok" : "err"); };
 $("uf").addEventListener("submit", async e => {
   e.preventDefault();
@@ -498,6 +507,8 @@ $("uf").addEventListener("submit", async e => {
   if (name === "admin") return umsg("الاسم ده محجوز", false);
   if (pw.length < 6) return umsg("الباسورد لازم يكون 6 حروف على الأقل", false);
   if (($("nr").value === "library" || $("nr").value === "sscreener") && !$("nn").value.trim()) return umsg("اكتب الاسم بالعربي: ده اللي بيظهر تحت SCREENER وفي رسالة «بتتشاهد مع…»", false);
+  if ($("nr").value === "editor" && !$("nn").value.trim()) return umsg("اكتب اسم المونتير بالعربي: ده اللي بيظهر في توزيع الحلقات وفي خانة «اسم المونتير»", false);
+  if ($("nr").value === "spostproducer" && !$("nn").value.trim()) return umsg("اكتب الاسم بالعربي: ده اللي بيتكتب على الحلقات اللي بيوزّعها", false);
   try {
     let uid, again = false;
     try { uid = (await createUserWithEmailAndPassword(secAuth, email, pw)).user.uid; }
@@ -506,6 +517,7 @@ $("uf").addEventListener("submit", async e => {
       uid = (await signInWithEmailAndPassword(secAuth, email, pw)).user.uid; again = true;   // existing user: re-activate
     }
     await setDoc(doc(db, "allowed", uid), { username: name, displayName: $("nn").value.trim(), role: $("nr").value, createdAt: serverTimestamp(), mustChange: true });
+    if ($("nr").value === "editor") await addEditorName($("nn").value);
     await signOut(secAuth);
     umsg(again ? "المستخدم اتفعّل تاني" : "المستخدم اتضاف", true);
     $("nu").value = ""; $("np").value = ""; $("nn").value = ""; $("nr").value = "producer";
