@@ -25,7 +25,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Operation">
-<title>التسليمات</title>
+<title>Operation</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#eef0f3;color:#111}
@@ -241,7 +241,6 @@ const SECTION = new URLSearchParams(location.search).get("p") === "manage" ? "ma
 const IN_SECTION = { subs: ["subs"], manage: ["users", "lists"] }[SECTION];
 document.querySelectorAll("[data-tab]").forEach(b => b.hidden = !IN_SECTION.includes(b.dataset.tab));
 $("tabsBar").hidden = IN_SECTION.length < 2;
-if (SECTION === "manage") document.title = document.title.replace("التسليمات", "الإعدادات");
 
 /* ---------- submissions (live: the list updates by itself, no refresh button) ---------- */
 let subsUnsub = null, subsReadyDone;
