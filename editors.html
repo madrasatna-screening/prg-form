@@ -87,7 +87,7 @@
   .tabs button.on{background:#1f5fbf;color:#fff}
   .filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
   .filters label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
-  .filters label.q{flex:1 1 200px}
+  .filters label.q{flex:0 1 340px}
   .filters label.q input{flex:1;min-width:0}
   input,select{font:inherit;font-size:14px;border:1px solid #9aa4b0;border-radius:4px;padding:6px 8px;background:#fff;min-height:36px;min-width:0}
   .chs{display:flex;gap:6px;flex-wrap:wrap}
@@ -103,13 +103,17 @@
   .bulk label{display:flex;align-items:center;gap:6px;flex:1 1 230px}
   .bulk select{flex:1;min-width:0}
   .bulk b{font-size:17px}
+  #boss,#tFollow{display:flex;flex-direction:column;gap:12px}      /* the tabs, the filters and the list: the same space between them */
   #tDist{display:flex;flex-direction:column;gap:10px}
   /* «متابعة المونتيرين»: one card per editor */
   .eds{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
   .ed{background:#fff;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:hidden}
-  .ed>header{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:10px 12px;background:#f4f5f6;border-bottom:1px solid #dde1e6}
-  .ed>header h3{margin:0;font-size:16px}
-  .ed>header .n{display:flex;gap:5px;flex-wrap:wrap}
+  /* every card's top is the same: the name on its own line, the three counts under it */
+  .ed>header{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:10px 12px;background:#f4f5f6;border-bottom:1px solid #dde1e6}
+  .ed>header h3{margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ed>header .n{display:flex;gap:5px}
+  .ed>header .n .chip{flex:1;text-align:center;padding:3px 6px}
+  .ed>header .n .chip b{font-size:13.5px;margin-inline-start:4px}
   .ed .rows{display:flex;flex-direction:column}
   .ed .r{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 12px;border-top:1px solid #eef0f2;font-size:13px}
   .ed .r:first-child{border-top:0}
@@ -121,7 +125,7 @@
   .ed .r .acts button.d{color:#b3261e}
   .ed details{border-top:1px solid #dde1e6}
   .ed details>summary{cursor:pointer;padding:8px 12px;font-size:13px;font-weight:700;color:#14592a}
-  .ed .none{padding:12px;font-size:13px;color:#4a5562}
+  .ed .none{padding:9px 12px;font-size:12.5px;color:#8a949e}
   #login{max-width:340px;margin:12vh auto;background:#fff;padding:22px;border-radius:12px}
   #login input{width:100%;margin-bottom:10px;padding:10px}
   .err{color:#b00020;font-size:13px;min-height:18px}
@@ -421,7 +425,8 @@ function renderDist() {
         <span class="meta">${esc(r.presenter) || "—"} · استوديو ${esc(r.studio)} · <span dir="ltr">Day${pad(r.day)}</span> · ${esc(dmy(r.date))}
           · <span class="${!EDM[r.id] && r.days >= LATE_DAYS ? "late" : ""}">${esc(ageText(r.days))}</span>${r.term !== TERM1 ? " · " + esc(r.term) : ""}</span></span>
       <span class="side">${chip(r)}</span></${tag}>`).join("")
-    : `<div class="empty">${show === "free" && W.length ? "كل الحلقات اللي اتصورت ولسه ماتسلّمتش متوزّعة ✓" : "مفيش حلقات بالفلتر ده."}</div>`;
+    : `<div class="empty">${!W.length ? "مفيش حلقات اتصورت ولسه ماتسلّمتش دلوقتي ✓<br>أول ما حلقة تتسجّل في سجل التصوير هتظهر هنا."
+        : show === "free" && base.length ? "كل الحلقات اللي اتصورت ولسه ماتسلّمتش متوزّعة ✓" : "مفيش حلقات بالفلتر ده."}</div>`;
 }
 $("dList").addEventListener("change", e => {
   const c = e.target.closest("[data-ck]"); if (!c) return;
@@ -500,7 +505,7 @@ function renderFollow() {
     const act = c.list.filter(x => x.status !== "done").sort((a, b) => (a.status === "started" ? 0 : 1) - (b.status === "started" ? 0 : 1) || byTime("assignedAt", 1)(a, b));
     const done = c.list.filter(x => x.status === "done").sort(byTime("doneAt", -1));
     const n = k => c.list.filter(x => x.status === k).length;
-    return `<div class="ed"><header><h3>✂️ ${esc(c.name)}</h3><span class="n"><span class="chip assigned">لسه ${n("assigned")}</span><span class="chip started">شغال ${n("started")}</span><span class="chip done">خلص ${n("done")}</span></span></header>
+    return `<div class="ed"><header><h3>✂️ ${esc(c.name)}</h3><span class="n"><span class="chip assigned">لسه<b>${n("assigned")}</b></span><span class="chip started">شغال<b>${n("started")}</b></span><span class="chip done">خلص<b>${n("done")}</b></span></span></header>
       <div class="rows">${act.length ? act.map(row).join("") : `<div class="none">مفيش حلقات عليه دلوقتي.</div>`}</div>
       ${done.length ? `<details><summary>خلصهم (${done.length})</summary><div class="rows">${done.map(row).join("")}</div></details>` : ""}</div>`;
   }).join("") : `<div class="empty">لسه مفيش مونتيرين.${RO ? "" : " اعمل حساب بدور «Editor» من «⚙️ الإعدادات ← المستخدمين»."}</div>`;
