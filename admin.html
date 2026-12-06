@@ -115,14 +115,14 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
           <div><label>اسم المستخدم (إنجليزي)</label><input id="nu" dir="ltr" autocapitalize="none" placeholder="ahmed"></div>
           <div><label>الباسورد (6 حروف على الأقل)</label><input id="np" dir="ltr"></div>
           <div><label>الاسم بالعربي (بيظهر في الاستمارة)</label><input id="nn" placeholder="أحمد ضياء"></div>
-          <div><label>الدور</label><select id="nr"><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option><option value="spostproducer">Senior Post Producer</option><option value="editor">Editor (مونتير)</option></select></div>
+          <div><label>الدور</label><select id="nr"><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option><option value="spostproducer">Senior Post Producer</option><option value="editor">Editor</option></select></div>
           <button class="btn p" type="submit">إضافة</button>
         </form>
         <div class="msg" id="um"></div>
         <div class="msg">لو الاسم موجود قبل كده وكان موقوف، اكتب نفس باسورده وهيتفعّل تاني. أول ما المستخدم يدخل بالباسورد اللي إنت كتبته، الاستمارة هتطلب منه يغيّره.</div>
       </div>
       <div class="card"><b>المستخدمين المفعّلين</b> <span id="uc"></span>
-        <div class="row" style="margin:8px 0"><div><label>عرض</label><select id="ufil"><option value="">الكل</option><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option><option value="spostproducer">Senior Post Producer</option><option value="editor">Editor (مونتير)</option></select></div></div>
+        <div class="row" style="margin:8px 0"><div><label>عرض</label><select id="ufil"><option value="">الكل</option><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option><option value="spostproducer">Senior Post Producer</option><option value="editor">Editor</option></select></div></div>
         <div class="scroll"><table id="ut"></table></div>
         <div class="msg">لتغيير باسورد مستخدم: امسحه من Firebase Console (Authentication ← Users)، وأضفه هنا من جديد.</div>
       </div>
@@ -419,7 +419,7 @@ async function loadUsers() {
 $("ufil").addEventListener("change", loadUsers);
 /* the role is shown as text in the table; it changes only from «تعديل», with a save button and a confirmation */
 const ROLE_NAMES = { producer: "Post Producer", library: "Screener", shoot: "Producer", sproducer: "Senior Producer", sscreener: "Senior Screener",
-                     spostproducer: "Senior Post Producer", editor: "Editor (مونتير)" };
+                     spostproducer: "Senior Post Producer", editor: "Editor" };
 const roleOf = u => ROLE_NAMES[u.role] ? u.role : "producer";
 $("ut").addEventListener("click", async e => {
   const ue = e.target.closest("[data-uedit]"); if (ue) { editUser(ue.dataset.uedit); return; }
