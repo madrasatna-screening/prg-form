@@ -55,7 +55,7 @@ const GRID_ICON = '<svg class="aico" viewBox="0 0 64 64" aria-hidden="true"><def
 const GROUPS = [
   ["📊 متابعة الحلقات", [[SITE + "prg-form/dashboard.html", "حالة الحلقات", [A, SP, SPP]], [SITE + "prg-form/grid.html", GRID_ICON + "الخريطة", [A, SP, SPP]]]],
   ["🎬 التصوير", [[SITE + "prg-form/shoot.html", "سجل التصوير", [A, SP]]]],
-  ["🎞️ المونتاج", [[SITE + "prg-form/admin.html", "📋 التسليمات", [A, SP, SPP]], [SITE + "prg-form/editors.html", "✂️ المونتيرين", [A, SP, SPP, ED]]]],
+  ["🎞️ المونتاج", [[SITE + "prg-form/admin.html", "📋 التسليمات", [A, SP, SPP]], [SITE + "prg-form/editors.html", "✂️ المونتيرين", [A, SP, SPP, ED]], [SITE + "prg-form/index.html", "📝 الاستمارة", [SPP]]]],
   [CENSOR_ICON + "الرقابة", [[SITE + "prg-form/dashboard.html?p=review", "تقرير المشاهدة", [A, SP, SS]]]],
   ["⚙️ الإعدادات", [[SITE + "prg-form/admin.html?p=manage", "المستخدمين والقوائم", [A]]]]
 ];
@@ -233,10 +233,10 @@ onAuthStateChanged(auth, async u => {
 // the project's PUBLIC Web Push key (Firebase → Project settings → Cloud Messaging → Web Push certificates)
 const VAPID = "BDbcMZMW5VHZrtI--mDgqhKboMAwJ96TxIyYlFx4TR8hfwI3Jb9E7iEs8NRzh3T0y44Npoks3R4pgbGc23Xk-D8";
 // who is asked to turn them on, and what each one gets (the functions notifyShootDay / notifySubmission send them)
-const PUSH_ROLES = [A, SP, SS, "producer", "library", ED];
+const PUSH_ROLES = [A, SP, SS, "producer", "library", ED, SPP];
 const PUSH_WHAT = { producer: "أول ما يوم تصوير جديد يتضاف، وأول ما نتيجة مشاهدة حلقتك تطلع", library: "أول ما حلقة تتسلّم", [SS]: "أول ما حلقة تتسلّم",
                     [A]: "بأيام التصوير والتسليمات ونتايج المشاهدة", [SP]: "بأيام التصوير والتسليمات ونتايج المشاهدة",
-                    [ED]: "أول ما حلقات جديدة تتوزّع عليك" };
+                    [ED]: "أول ما حلقات جديدة تتوزّع عليك", [SPP]: "أول ما نتيجة مشاهدة حلقة من اللي سلّمتها تطلع" };
 const PUSH_LIVE = !location.pathname.includes("prg-form-dev") && window.top === window;   // test site: never (it shares this address)
 const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
