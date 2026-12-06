@@ -119,12 +119,12 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
           <button class="btn p" type="submit">إضافة</button>
         </form>
         <div class="msg" id="um"></div>
-        <div class="msg">لو الاسم موجود قبل كده وكان موقوف، اكتب نفس باسورده وهيتفعّل تاني. أول ما المستخدم يدخل بالباسورد اللي إنت كتبته، الاستمارة هتطلب منه يغيّره.</div>
+        <div class="msg">لو الاسم ده كان لمستخدم موقوف، هيتفعّل تاني بالباسورد اللي إنت كتبته. أول ما المستخدم يدخل بيه، الموقع هيطلب منه يغيّره.</div>
       </div>
       <div class="card"><b>المستخدمين المفعّلين</b> <span id="uc"></span>
         <div class="row" style="margin:8px 0"><div><label>عرض</label><select id="ufil"><option value="">الكل</option><option value="producer">Post Producer</option><option value="library">Screener</option><option value="shoot">Producer</option><option value="sproducer">Senior Producer</option><option value="sscreener">Senior Screener</option><option value="spostproducer">Senior Post Producer</option><option value="editor">Editor</option></select></div></div>
         <div class="scroll"><table id="ut"></table></div>
-        <div class="msg">لتغيير باسورد مستخدم: امسحه من Firebase Console (Authentication ← Users)، وأضفه هنا من جديد.</div>
+        <div class="msg">لتغيير باسورد مستخدم: دوس «تعديل» قصاده.</div>
       </div>
     </section>
 
@@ -156,7 +156,7 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword }
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, query, orderBy, limit, getDocs, getDoc, onSnapshot, doc, setDoc, updateDoc, deleteDoc, serverTimestamp, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -183,7 +183,6 @@ const dbFor = a => {
 };
 const auth = getAuth(app), db = dbFor(app);
 // second app instance, used only to create accounts without signing the admin out
-const secAuth = getAuth(initializeApp(firebaseConfig, "secondary"));
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -431,6 +430,7 @@ $("ut").addEventListener("click", async e => {
 /* edit a user: the Arabic name, and a new temporary password (for someone who forgot theirs) */
 let USERS = {};
 const setPassword = httpsCallable(getFunctions(app, "europe-west1"), "adminSetPassword");
+const createUser = httpsCallable(getFunctions(app, "europe-west1"), "adminCreateUser");
 function editUser(uid) {
   const u = USERS[uid]; if (!u) return;
   const box = document.createElement("div");
@@ -510,22 +510,16 @@ $("uf").addEventListener("submit", async e => {
   if ($("nr").value === "editor" && !$("nn").value.trim()) return umsg("اكتب اسم المونتير بالعربي: ده اللي بيظهر في توزيع الحلقات وفي خانة «اسم المونتير»", false);
   if ($("nr").value === "spostproducer" && !$("nn").value.trim()) return umsg("اكتب الاسم بالعربي: ده اللي بيتكتب على الحلقات اللي بيوزّعها", false);
   try {
-    let uid, again = false;
-    try { uid = (await createUserWithEmailAndPassword(secAuth, email, pw)).user.uid; }
-    catch (err) {
-      if (err.code !== "auth/email-already-in-use") throw err;
-      uid = (await signInWithEmailAndPassword(secAuth, email, pw)).user.uid; again = true;   // existing user: re-activate
-    }
-    await setDoc(doc(db, "allowed", uid), { username: name, displayName: $("nn").value.trim(), role: $("nr").value, createdAt: serverTimestamp(), mustChange: true });
+    // the server makes the account and its «allowed» entry (sign-up is closed to the site itself)
+    const r = (await createUser({ username: name, password: pw, displayName: $("nn").value.trim(), role: $("nr").value })).data || {};
     if ($("nr").value === "editor") await addEditorName($("nn").value);
-    await signOut(secAuth);
-    umsg(again ? "المستخدم اتفعّل تاني" : "المستخدم اتضاف", true);
+    umsg(r.again ? "المستخدم اتفعّل تاني بالباسورد الجديد" : "المستخدم اتضاف", true);
     $("nu").value = ""; $("np").value = ""; $("nn").value = ""; $("nr").value = "producer";
     loadUsers();
   } catch (err) {
-    umsg(err.code === "auth/invalid-credential" || err.code === "auth/wrong-password"
-      ? "الاسم موجود بباسورد تاني. امسحه من Firebase Console وأضفه من جديد."
-      : "خطأ: " + (err.code || err.message), false);
+    umsg(err.code === "functions/already-exists"
+      ? "الاسم ده لمستخدم مفعّل دلوقتي. لو عايز تغيّر باسورده دوس «تعديل» قصاده."
+      : "خطأ: " + (err.code || err.message) + " (لو حصل تاني اعمل ريفريش للصفحة وجرّب)", false);
   }
 });
 
