@@ -1525,6 +1525,9 @@ window.addEventListener("beforeprint", apply);
   .minebody td button[data-open],.minebody td button[data-pdf]{min-width:96px;text-align:center}
   .minebody td button[data-pdf]{background:#1d7a3a;margin-right:4px}
   .mine-empty{padding:30px;text-align:center;color:#555}
+  .mine-empty button{margin-top:10px;border:1px solid #1f5fbf;background:#fff;color:#1f5fbf;border-radius:8px;padding:7px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .mine-find{margin:0 0 10px}
+  .mine-find input{width:100%;max-width:460px;box-sizing:border-box;padding:9px 12px;font-size:15px;border:1px solid #9aa4b0;border-radius:8px;font-family:inherit}
   .mine-tabs{display:flex;gap:8px;margin-bottom:10px}
   .mine-tabs button{border:0;border-radius:6px;padding:6px 14px;background:#cfd5dc;cursor:pointer;font:inherit}
   .mine-tabs button.on{background:#1f5fbf;color:#fff}
@@ -1650,6 +1653,7 @@ window.addEventListener("beforeprint", apply);
         <span class="st fixed">تم التعديل</span>
         <span class="st approved">صالحة للإذاعة</span>
       </div>
+      <div class="mine-find"><input type="search" id="mineFind" placeholder="🔍 دوّر على حلقة بالكود أو المنتج… مثلًا Prep01 Arabic 14" autocomplete="off" dir="auto"></div>
       <div id="mineTable"></div>
     </div>
   </div>
@@ -1690,7 +1694,11 @@ const setBtn = n => { btn.innerHTML = (libMode ? "📋 للمشاهدة" : "📋
 setBtn(0);
 
 const ov = document.getElementById("mineov"), tbl = document.getElementById("mineTable");
-let rows = [], tab = "wait", firstLoad = true;
+let rows = [], tab = "wait", firstLoad = true, findQ = "";
+// the search box over the list: every word typed must be in the code, the producer, the presenter or the term
+// (Prep01 Arabic 14 → Prep01_Arabic_Eps14); Arabic spellings are matched loosely (أ/إ/ا, ة/ه, ى/ي)
+const findNorm = t => String(t || "").toLowerCase().replace(/[_\-]+/g, " ").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+const findHit = r => { const toks = findNorm(findQ).split(/\s+/).filter(Boolean); if (!toks.length) return true; const h = findNorm([r.code, r.producer, r.presenter, r.term].join(" ")); return toks.every(t => h.includes(t)); };
 let stopList = null, stopRole = null, stopSub = null, stopNotes = null;
 let openId = lsGet(LS_OPEN), sub = null, notes = [], vname = "", viewerList = [];
 const isWait = r => r.status === "submitted" || r.status === "fixed";
@@ -1699,8 +1707,15 @@ function renderList() {
   document.getElementById("mineTitle").textContent = libMode ? "الحلقات للمشاهدة" : "تسليماتي";
   document.getElementById("mineTabs").hidden = false;
   let list = rows;
-  list = rows.filter(r => tab === "wait" ? isWait(r) : !isWait(r))
-    .sort((a, b) => ((tab === "wait" ? 1 : -1) * ((a.last || a.date || 0) - (b.last || b.date || 0))));
+  // the library sees the newest deliveries first, in both tabs
+  const dir = libMode ? -1 : (tab === "wait" ? 1 : -1);
+  list = rows.filter(r => (tab === "wait" ? isWait(r) : !isWait(r)) && findHit(r))
+    .sort((a, b) => dir * ((a.last || a.date || 0) - (b.last || b.date || 0)));
+  if (!list.length && findQ.trim()) {
+    const other = rows.filter(r => (tab === "wait" ? !isWait(r) : isWait(r)) && findHit(r)).length, otherName = tab === "wait" ? "اتراجعت" : "منتظرة المشاهدة";
+    tbl.innerHTML = '<div class="mine-empty">مفيش حلقة بالبحث ده هنا.' + (other ? `<br><button type="button" data-go-tab="${tab === "wait" ? "done" : "wait"}">فيه ${other} في «${otherName}» ←</button>` : "") + "</div>";
+    return;
+  }
   if (!list.length) { tbl.innerHTML = '<div class="mine-empty">' + (!libMode && !rows.length ? "لسه ماسلّمتش أي حلقة." : tab === "wait" ? "مفيش حلقات منتظرة المشاهدة." : "مفيش حلقات اتراجعت.") + "</div>"; return; }
   tbl.innerHTML = "<table><tr><th>التاريخ</th><th>الكود</th><th>" + (libMode ? "المنتج" : "القناة") + "</th><th>الحالة</th><th>المراجعات</th><th></th></tr>"
     + list.map(r => {
@@ -1718,7 +1733,9 @@ document.getElementById("mineTabs").addEventListener("click", e => {
 });
 tbl.addEventListener("click", e => {
   const b = e.target.closest("[data-open]"); if (b) openSub(b.dataset.open);
+  const g = e.target.closest("[data-go-tab]"); if (g) document.querySelector(`#mineTabs [data-tab="${g.dataset.goTab}"]`)?.click();
 });
+document.getElementById("mineFind").addEventListener("input", e => { findQ = e.target.value; renderList(); });
 /* «📄 PDF»: the delivery is drawn in a hidden frame and downloaded; the form on screen stays as it is */
 function subPdf(btn) {
   const r = rows.find(x => x.id === btn.dataset.pdf); if (!r) return;
