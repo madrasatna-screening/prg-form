@@ -111,6 +111,28 @@
   .err{color:#b00020;font-size:13px;min-height:18px}
   [hidden]{display:none!important}
   body.not-admin .admin-only{display:none!important}
+  /* printing / PDF: the week on one A4 landscape page, colours kept, nothing but the legend and the map */
+  @page{size:A4 landscape;margin:7mm}
+  @media print{
+    html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .toolbar,.filters,.anav,.asub,.ahead,.anpush,.dlg,#empty,.lgall,.devbar,#bootload,.gdays{display:none!important}
+    .wrap{max-width:none;padding:0;gap:2.5mm}
+    .legend{box-shadow:none;border:1px solid #c9ced4;border-radius:2mm;padding:1mm 3mm;gap:1mm 5mm;font-size:8pt}
+    .lg{padding:0;border:0!important;background:none!important;gap:1.5mm}
+    .sw{width:3.8mm;height:3.8mm;border-radius:.8mm}
+    .lg input:checked+.sw::after{font-size:8pt}
+    .gcard{box-shadow:none;border:1px solid #b9c0c8;border-radius:2mm;break-inside:avoid}
+    .ghead{padding:1.2mm 3mm;font-size:10pt}
+    .ghead span{font-size:9pt}
+    .gwrap{overflow:visible}
+    #grid{min-width:0!important;height:177mm;grid-template-rows:9mm repeat(var(--rows),minmax(0,1fr))!important;padding-bottom:1mm}
+    .gh{font-size:9pt;line-height:1.2}
+    .gh span{font-size:7.5pt}
+    .gc{margin:.5mm;padding:.3mm .6mm;border-radius:1.2mm;font-size:6.9pt;line-height:1.12;gap:0;box-shadow:none!important}
+    .gc .n{display:none}
+    .gc.lng{font-size:5.6pt}
+    .gc .warn{font-size:6pt;top:0;left:.5mm}
+  }
   @media (max-width:600px){
     .wrap{padding:12px 8px}
     .toolbar{padding:8px 10px}
@@ -148,6 +170,7 @@ body:has(#login:not([hidden])) #bootload,body:has(#app:not([hidden])) #bootload{
   <div class="toolbar">
     <h1>الخريطة – حالة حلقات الأسبوع</h1>
     <button class="btn p admin-only" id="upBtn" type="button">⬆️ رفع خريطة الأسبوع</button>
+    <button class="btn" id="prBtn" type="button" hidden>🖨️ طباعة / PDF</button>
     <input type="file" id="upFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
     <button class="btn" id="out" type="button">تسجيل خروج</button>
   </div>
@@ -473,6 +496,10 @@ let curCh = lsGet(LS_CH), curId = "", isAdmin = false, shown = [], curDay = -1, 
 const filt = new Set();
 // phones show one day at a time (the whole week is too narrow to read there)
 const PHONE = matchMedia("(max-width:600px)");
+// printing (or saving as PDF): always the whole week on one landscape page, whatever the screen
+let printing = false;
+addEventListener("beforeprint", () => { if (!printing) { printing = true; paint(); } });
+addEventListener("afterprint", () => { printing = false; paint(); });
 PHONE.addEventListener?.("change", () => paint());
 const weekLabel = g => "الأسبوع " + (g.week || "؟") + " · " + (g.term || "") + (g.days && g.days.length ? " · " + dm(g.days[0]) + " – " + dm(g.days[g.days.length - 1]) : "");
 const sortWeeks = (a, b) => String((b.days || [])[0] || "").localeCompare(String((a.days || [])[0] || "")) || (b.week || 0) - (a.week || 0);
@@ -489,6 +516,7 @@ function paint() {
   $("wk").disabled = list.length < 2;
   $("wk").closest("label").hidden = !list.length;            // no week uploaded yet: no empty box
   $("delBtn").hidden = !isAdmin || !curId;
+  $("prBtn").hidden = !curId;
   const g = list.find(x => x.id === curId);
   $("gcard").hidden = $("legend").hidden = !g;
   $("empty").hidden = !!g || isAdmin;        // the admin has the upload button right above: no text needed
@@ -498,7 +526,7 @@ function paint() {
 function draw(g) {
   const today = ymdOf(new Date());
   if (dayFor !== g.id) { dayFor = g.id; curDay = Math.max(0, g.days.indexOf(today)); }
-  const vis = PHONE.matches ? [curDay] : g.days.map((_, i) => i), N = vis.length, colOf = d => vis.indexOf(d) + 1;
+  const vis = PHONE.matches && !printing ? [curDay] : g.days.map((_, i) => i), N = vis.length, colOf = d => vis.indexOf(d) + 1;
   $("gdays").innerHTML = g.days.map((d, i) => `<button type="button" data-day="${i}" class="${i === curDay ? "on" : ""}${d === today ? " today" : ""}">${esc(enDate(d, { weekday: "short" }))} <span>${esc(isYmd(d) ? enDate(d, { month: "short", day: "numeric" }) : "")}</span></button>`).join("");
   // the same code twice in one week is almost always a typo in the grid
   const seen = {}; g.cells.forEach(c => { const m = mapCell(c.t, g.channel); if (m.ok && !m.re) seen[m.code] = (seen[m.code] || 0) + 1; });
@@ -521,7 +549,8 @@ function draw(g) {
     const main = [top.slice(num.length).trim()].concat(lines.slice(1)).filter(Boolean);
     const dup = x.m && x.m.ok && !x.m.re && seen[x.m.code] > 1;
     const warn = dup || x.m?.fixed || x.st === "bad" || x.st === "amb";
-    h.push(`<button type="button" class="gc s-${x.st}" data-i="${i}" style="grid-column:${colOf(c.d)};grid-row:${rowOf(c.s)}"`
+    const lng = main.join(" ").length > 54 ? " lng" : "";   // a very long name: a smaller letter on the printed page
+    h.push(`<button type="button" class="gc s-${x.st}${lng}" data-i="${i}" style="grid-column:${colOf(c.d)};grid-row:${rowOf(c.s)}"`
       + ` title="${esc((x.code || x.m?.code || "") + " · " + ST[x.st])}">`
       + (warn ? `<span class="warn">⚠️</span>` : "")
       + main.map((l, j) => `<span dir="auto"${j ? "" : ' class="t"'}>${esc(l)}</span>`).join("")
@@ -531,11 +560,13 @@ function draw(g) {
   el.style.gridTemplateColumns = `repeat(${N}, minmax(${PHONE.matches ? 0 : 112}px, 1fr))`;
   el.style.gridTemplateRows = `48px repeat(${starts.length}, 70px)`;
   el.style.minWidth = PHONE.matches ? "" : (N * 112) + "px";
+  el.style.setProperty("--rows", starts.length);           // the printed page shares its height among the rows
   el.innerHTML = h.join("");
   el._dups = seen;
 }
 $("chs").addEventListener("click", e => { const b = e.target.closest("[data-ch]"); if (!b) return; curCh = b.dataset.ch; lsSet(LS_CH, curCh); curId = ""; paint(); });
 $("wk").onchange = () => { curId = $("wk").value; paint(); };
+$("prBtn").onclick = () => { printing = true; paint(); window.print(); };
 $("legend").addEventListener("change", e => { const i = e.target.closest("input[data-st]"); if (!i) return; if (i.checked) filt.add(i.dataset.st); else filt.delete(i.dataset.st); paint(); });
 $("legend").addEventListener("click", e => { if (e.target.closest("#lgAll")) { filt.clear(); paint(); } });
 $("gdays").addEventListener("click", e => { const b = e.target.closest("[data-day]"); if (!b) return; curDay = +b.dataset.day; paint(); });
