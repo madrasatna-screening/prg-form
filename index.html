@@ -2439,8 +2439,10 @@ onAuthStateChanged(auth, u => {
     if (a.role === "sscreener") { location.replace("dashboard.html?p=review"); return; }
     const lib = a.role === "library" && a.mustChange !== true;
     const name = (a.displayName || u.email.split("@")[0]).trim();
-    viewerList = Array.isArray(a.viewers) ? a.viewers : [];
-    if (!viewerList.length) vname = name;            // a personal library account signs with its own name
+    // every screener has his own account and signs with its name; a list of names left on an account from the time
+    // of the shared library account is no longer offered
+    viewerList = [];
+    vname = name;
     me = { uid: u.uid, name }; nfFirst = true; nfPrev = new Set(); nfLoad(); bell.hidden = false;
     if (lib === libMode && stopList) return;
     libMode = lib; applyMode(); watchLocks(libMode);
