@@ -160,6 +160,10 @@
   .ro .edit-only{display:none!important}
   .view .ed2{display:none!important}
   td textarea.epn{width:100%;min-height:34px;resize:vertical;font:inherit;font-size:12.5px;padding:4px 6px}
+  td input.pin{border-color:#1f5fbf;box-shadow:0 0 0 2px rgba(31,95,191,.15)}
+  /* the episode just added: a short yellow flash, so it is seen at the end of the list */
+  #eps tr.fresh{animation:fresh 1.8s ease-out}
+  @keyframes fresh{0%,45%{background:#fff3b0}100%{background:transparent}}
 </style>
 </head>
 <body>
@@ -472,8 +476,31 @@ function renderHead() {
 }
 const opts = (list, v, blank = true) => (blank ? `<option value=""></option>` : "") + list.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("")
   + (v && !list.includes(v) ? `<option selected>${esc(v)}</option>` : "");
+/* a teacher who is not in the admin's list: the producer picks «✏️ اسم مش في القايمة…» and types the name
+   (it is saved with the episode only; the admin adds it to «القوائم» if it will come again) */
+const NEWP = "__typed__";
+const nameKey = s => String(s || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, "");
+const dayPresenters = () => { const l = [...PRESENTERS]; model.eps.forEach(x => { if (x.presenter && !l.includes(x.presenter)) l.push(x.presenter); }); return l; };
+function presCell(e, dis, pres) {
+  if (e._typing && !dis) return `<td data-l="المقدم"><input data-f="presenter" class="pin" maxlength="60" autocomplete="off" placeholder="اكتب اسم المقدم" value="${esc(PRESENTERS.includes(e.presenter) ? "" : e.presenter || "")}"></td>`;
+  return `<td data-l="المقدم"><select data-f="presenter" ${dis}>${opts(pres, e.presenter)}${dis ? "" : `<option value="${NEWP}">✏️ اسم مش في القايمة…</option>`}</select></td>`;
+}
+// the typed name is kept when it's done (Enter, or leaving the box); empty = back to the name it had
+function setTyped(i, raw) {
+  const ep = model.eps[i]; if (!ep || !ep._typing) return;
+  ep._typing = false;
+  let v = String(raw || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (v) { const k = nameKey(v), hit = dayPresenters().find(p => nameKey(p) === k); if (hit) v = hit; }   // «أحمد» typed = «احمد» in the list
+  if (v && v !== ep.presenter) { ep.presenter = v; touch(); }
+  renderEps();
+}
+// a box still being typed in when a button is pressed (phones don't always leave it first)
+function flushActive() {
+  const a = document.activeElement;
+  if (a && a.dataset && a.dataset.f && $("eps").contains(a)) a.dispatchEvent(new Event("change", { bubbles: true }));
+}
 function renderEps() {
-  const ch = model.channel;
+  const ch = model.channel, pres = dayPresenters();
   // the column titles follow the programs in the day: "الصف", or "الصف / اسم البرنامج" when the day mixes them
   const heads = k => [...new Set(model.eps.map(e => (progOf(e) || PTYPES[0])[k]).filter(Boolean))].join(" / ") || "—";
   $("thL1").textContent = heads("l1"); $("thL2").textContent = heads("l2");
@@ -491,7 +518,7 @@ function renderEps() {
       ${sub("subject", t.l2, subs, e.subject)}
       <td data-l="الحلقة"><input data-f="episode" type="number" min="1" value="${esc(e.episode)}" ${dis}></td>
       <td class="cd" data-l="الكود"><span class="code">${esc(code) || "—"}</span>${e.retake ? `<span class="badge" title="${esc(e.retakeOf)}">إعادة</span>` : ""}</td>
-      <td data-l="المقدم"><select data-f="presenter" ${dis}>${opts(PRESENTERS, e.presenter)}</select></td>
+      ${presCell(e, dis, pres)}
       <td data-l="المخرج"><select data-f="director" ${dis}>${opts(DIRECTORS, e.director)}</select></td>
       <td data-l="المنتج">${me && (me.admin || me.sup) ? `<select data-f="producer" ${dis}>${opts(PRODUCERS, e.producer)}</select>` : `<select disabled title="اسم المنتج بيتكتب لوحده من حسابه"><option>${esc(e.producer || "—")}</option></select>`}</td>
       <td class="nt" data-l="الملاحظات"><textarea class="epn" data-f="notes" rows="1" placeholder="—" ${dis}>${esc(e.notes || "")}</textarea></td>
@@ -590,6 +617,12 @@ $("fNotes").oninput = () => { model.notes = $("fNotes").value; touch(); };
 $("eps").addEventListener("change", e => {
   const el = e.target.closest("[data-f]"); if (!el) return;
   const i = +el.closest("tr").dataset.i, ep = model.eps[i];
+  if (el.dataset.f === "presenter" && el.value === NEWP) {
+    ep._typing = true; renderEps();
+    const x = $("eps").querySelector(`tr[data-i="${i}"] input.pin`); if (x) { x.focus(); x.select(); }
+    return;
+  }
+  if (el.matches("input.pin")) { setTyped(i, el.value); return; }
   if (el.value.trim() === (ep[el.dataset.f] || "")) return;                                              // nothing really changed
   if (el.dataset.f === "notes") { ep.notes = el.value.trim(); touch(); return; }
   const prev = progOf(ep);
@@ -603,6 +636,13 @@ $("eps").addEventListener("change", e => {
   markRetake(ep);
   touch(); renderEps();
 });
+$("eps").addEventListener("keydown", e => {
+  if (!e.target.matches("input.pin")) return;
+  const i = +e.target.closest("tr").dataset.i;
+  if (e.key === "Enter") { e.preventDefault(); setTyped(i, e.target.value); }
+  if (e.key === "Escape") { e.preventDefault(); setTyped(i, ""); }
+});
+$("eps").addEventListener("focusout", e => { if (e.target.matches("input.pin")) setTyped(+e.target.closest("tr").dataset.i, e.target.value); });
 $("eps").addEventListener("click", e => {
   const b = e.target.closest("[data-del]"); if (!b) return;
   const i = +b.dataset.del, ep = model.eps[i];
@@ -611,12 +651,15 @@ $("eps").addEventListener("click", e => {
   touch(); renderEps();
 });
 $("addEp").onclick = () => {
+  flushActive();
   const last = model.eps[model.eps.length - 1], n = blankEp();
   if (last) { n.ptype = last.ptype; n.grade = last.grade; n.subject = last.subject; n.presenter = last.presenter; n.director = last.director; n.producer = me.admin || me.sup ? (last.producer || n.producer) : n.producer;
               if (/^\d+$/.test(last.episode)) n.episode = String(+last.episode + 1); }
   model.eps.push(n);
   markRetake(n);
   touch(); renderEps();
+  const tr = $("eps").lastElementChild;
+  if (tr) { tr.classList.add("fresh"); tr.scrollIntoView({ behavior: "smooth", block: "center" }); }
 };
 $("stabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = +b.dataset.tab; renderSide(); });
 function onPick(e) {
@@ -679,6 +722,7 @@ $("editDay").onclick = () => {
 };
 
 $("save").onclick = async () => {
+  flushActive();
   const m = model, miss = [];
   if (!m.date) miss.push("التاريخ");
   if (!m.term) miss.push("التيرم");
